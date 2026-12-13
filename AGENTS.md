@@ -85,13 +85,17 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service where children can talk to strangers as **high risk**. Under 16 may not use high-risk services; 16–17 need parental consent. So:
 
 1. **18+ only.** That avoids building parental-consent flows.
-2. **Age gate, one tap:** before the first match, "Saya 18+ dan setuju aturan" / "I'm 18+ and agree to the rules". Remembered per device. If Komdigi later requires stronger checks, revisit.
+2. **Age gate, one tap:** before the first match, "Saya 18+ dan setuju aturan" / "I'm 18+ and agree to the rules". Asked on the first tap of "Mulai ngobrol", with four short rules, and remembered on the device (`localStorage`). If Komdigi later requires stronger checks, revisit. Built 2026-12-13.
 3. **PSE registration: not doing it for now** (owner's call). Known risk: under Permenkominfo 5/2020, Komdigi can block an unregistered service in Indonesia. Revisit if the app takes off or a notice arrives; registering then is possible.
 4. **Privacy policy** under UU PDP: anonymous device ID, no chat content stored, what reports keep and for how long.
-5. **Before encryption starts** (first ~6 messages), the server holds back links, phone numbers, @usernames and "m or f".
-6. **Report:** one tap. The server keeps the reporter and reported device, the pre-encryption messages and the time, for 30 days. Encrypted messages can't be seen; that's the accepted trade-off.
+5. **Before encryption starts** (first ~6 messages), the server holds back links, phone numbers, @usernames and "m or f". Not built yet.
+6. **Report:** from the chat's ⋯ menu, then one tap on a reason (spam, abuse, sexual, minor, other). A report also blocks. The server keeps the reporter and reported device, the reason, the chat's first 6 messages (`chat.Plain`, the ones before encryption) and the time, for 30 days. Encrypted messages can't be seen; that's the accepted trade-off. Built 2026-12-13.
 7. **Auto-ban:** 3 reports from different devices within 24 h bans the device for 30 days.
-8. **Block:** ends the chat; those two devices are never matched again.
+8. **Block:** from the ⋯ menu, no second confirmation. It ends the chat; those two devices are never matched again.
+   - Block and report also work after the chat ended, until the person looks for someone new.
+   - The other person only ever sees the normal ending ("Orang asingnya udah selesai ngobrol"), never that they were blocked or reported.
+   - A banned device sees when its ban ends when it taps "Mulai ngobrol".
+   - The database stores device IDs hashed (SHA-256), never the raw ID the cookie carries. A daily task deletes old reports and ended bans; blocks stay. Rules: `server/domain/safety`; storage: `server/models/safety.go`.
 9. **Bots:** Cloudflare Turnstile, invisible mode, once a day for a new device.
 
 ### Analytics (PROPOSED)
@@ -121,6 +125,7 @@ Server-side daily counters only, never content: chats started, chat length, leve
 | Header | Online count chip on the **left**, language (and any other) buttons on the **right** | DECIDED |
 | Motion | Subtle, purposeful (marching dots, arrowhead nudge). Always respect `prefers-reduced-motion` | DECIDED |
 | Wordmark | "stranger / level", lowercase, 2 lines | IN MOCKUP |
+| Chat opening line | The time the chat started ("21.42"). Older chats (only once history exists): the day ("Kemarin", "Senin"), then the date past a week | DECIDED (day and date: PROPOSED) |
 
 ### Design tokens
 
@@ -206,6 +211,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - Rejoin: a dropped person is marked away and the partner is held for 5 minutes. With end-to-end encryption, the room key is kept in the tab's `sessionStorage` so a reload can still read the chat.
 - Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
 - Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
+- Block and report: `block` and `report{reason}` end the chat with `ended{reason: blocked|reported}` for the sender and `ended{reason: left}` for the partner. `find` from a banned device gets `banned{until}`. The hub reaches the database only through the `realtime.Safety` interface (`models.Safety`; tests use memory).
 - `SERVER_MAX_CONNECTIONS` must stay well above the online count (default 8192 is too low); `LimitNOFILE` is raised in the systemd unit.
 
 ### Deploys without downtime (`deploy/`)
@@ -243,6 +249,8 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   main.go, bootstrap/, routes/, services/, commands/, jobs/
   domain/level/             level table, thresholds, milestones
   domain/chat/              turns, rate limit, message log
+  domain/safety/            report reasons, ban rules
+  models/                   safety.go: blocks, reports, bans in SQLite
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
   handlers/                 device/, socket/, online/, spa/
   database/migrations/
@@ -250,7 +258,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state + chat UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state + chat UI), safety/ (18+ check, report, block, ban sheets), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
 ```

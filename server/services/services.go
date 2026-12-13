@@ -6,6 +6,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 
+	"app/models"
 	"app/realtime"
 )
 
@@ -15,7 +16,7 @@ type Services struct {
 
 func New(env *config.Env, app *laravel.App) Services {
 	return Services{
-		Realtime: realtime.NewHub(),
+		Realtime: realtime.NewHub(models.NewSafety(app.Context(context.Background()))),
 	}
 }
 

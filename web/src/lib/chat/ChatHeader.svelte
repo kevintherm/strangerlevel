@@ -6,7 +6,11 @@
   import Glass from './Glass.svelte';
   import LevelRow from './LevelRow.svelte';
 
-  let { onclose, height = $bindable(0) }: { onclose: () => void; height?: number } = $props();
+  let {
+    onclose,
+    onmore,
+    height = $bindable(0),
+  }: { onclose: () => void; onmore: () => void; height?: number } = $props();
 
   const status = $derived(
     chat.phase === 'ended'
@@ -32,6 +36,11 @@
       <p class="name">{i18n.t('stranger')}</p>
       <p class="status"><span class="dot" class:live={status.live}></span>{status.text}</p>
     </div>
+    {#if chat.ended !== 'reported'}
+      <button class="round" type="button" onclick={onmore} aria-label={i18n.t('moreLabel')}>
+        <Icon name="more" />
+      </button>
+    {/if}
   </div>
   <LevelRow />
 </Glass>

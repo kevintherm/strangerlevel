@@ -20,6 +20,7 @@ export const light: { color: Override<typeof color>; glass: Override<typeof glas
     accentText: '#1D6A6E',
     online: '#17875A',
     danger: '#B93A32',
+    dangerSoft: 'rgba(185, 58, 50, 0.1)',
     fill: 'rgba(14, 23, 24, 0.06)',
     accentLine: 'rgba(29, 106, 110, 0.3)',
     accentSoft: 'rgba(29, 106, 110, 0.12)',

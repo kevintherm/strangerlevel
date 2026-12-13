@@ -6,21 +6,35 @@
   import MessageList from '$lib/chat/MessageList.svelte';
   import { chat } from '$lib/chat/chat.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
+  import type { ReportReason } from '$lib/realtime/protocol';
+  import MoreSheet from '$lib/safety/MoreSheet.svelte';
+  import ReportSheet from '$lib/safety/ReportSheet.svelte';
 
   let top = $state(0);
   let bottom = $state(0);
-  let leaving = $state(false);
+  let sheet = $state<'' | 'leave' | 'more' | 'report'>('');
 
   const ended = $derived(chat.phase === 'ended');
+  const shut = () => (sheet = '');
 
   function close() {
     if (ended) chat.home();
-    else leaving = true;
+    else sheet = 'leave';
   }
 
   function leave() {
-    leaving = false;
+    shut();
     chat.leave();
+  }
+
+  function block() {
+    shut();
+    chat.block();
+  }
+
+  function report(reason: ReportReason) {
+    shut();
+    chat.report(reason);
   }
 </script>
 
@@ -29,7 +43,7 @@
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
 
-  <ChatHeader onclose={close} bind:height={top} />
+  <ChatHeader onclose={close} onmore={() => (sheet = 'more')} bind:height={top} />
 
   {#if ended}
     <Glass edge="sheet" bind:height={bottom}>
@@ -39,8 +53,12 @@
     <Composer bind:height={bottom} />
   {/if}
 
-  {#if leaving && !ended}
-    <LeaveSheet onstay={() => (leaving = false)} onleave={leave} />
+  {#if sheet === 'leave' && !ended}
+    <LeaveSheet onstay={shut} onleave={leave} />
+  {:else if sheet === 'more'}
+    <MoreSheet onclose={shut} onblock={block} onreport={() => (sheet = 'report')} canBlock={chat.ended !== 'blocked'} />
+  {:else if sheet === 'report'}
+    <ReportSheet onclose={shut} onreport={report} />
   {/if}
 </div>
 

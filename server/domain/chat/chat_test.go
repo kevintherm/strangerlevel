@@ -91,6 +91,17 @@ func TestLogKeepsTheRecentMessages(t *testing.T) {
 	}
 }
 
+func TestLogKeepsTheFirstMessagesForAReport(t *testing.T) {
+	var log chat.Log
+	for i := range 250 {
+		log.Add(chat.Seat(i%2), "", "pesan", t0)
+	}
+	first := log.First()
+	if len(first) != chat.Plain || first[0].Seq != 1 || first[chat.Plain-1].Seq != chat.Plain {
+		t.Errorf("first = %+v", first)
+	}
+}
+
 func TestValidText(t *testing.T) {
 	long := make([]rune, chat.MaxLength+1)
 	for i := range long {

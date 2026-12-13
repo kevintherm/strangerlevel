@@ -23,7 +23,7 @@ type phone struct {
 // string, so each test client can be its own phone.
 func testHub(t *testing.T) (*Hub, string) {
 	t.Helper()
-	h := NewHub()
+	h := NewHub(newMemorySafety())
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		h.Serve(w, r, q.Get("device"), q.Get("country"))

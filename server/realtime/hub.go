@@ -22,20 +22,24 @@ type Hub struct {
 	all     map[*conn]struct{}
 	devices map[string]*conn // the live connection of each device
 	rooms   map[string]*room // the room each device is in
+	last    map[string]after // each device's ended chat, until it looks again
+	safety  Safety
 	match   *matchmaker
 	hold    time.Duration
 	closing atomic.Bool
 	done    sync.WaitGroup
 }
 
-func NewHub() *Hub {
+func NewHub(safety Safety) *Hub {
 	h := &Hub{
 		all:     map[*conn]struct{}{},
 		devices: map[string]*conn{},
 		rooms:   map[string]*room{},
+		last:    map[string]after{},
+		safety:  safety,
 		hold:    chat.HoldFor,
 	}
-	h.match = newMatchmaker(h.startRoom)
+	h.match = newMatchmaker(h.startRoom, safety.Blocked)
 
 	return h
 }
@@ -95,6 +99,7 @@ func (h *Hub) remove(c *conn) {
 	delete(h.all, c)
 	if h.devices[c.device] == c {
 		delete(h.devices, c.device)
+		delete(h.last, c.device)
 	}
 	rm := h.rooms[c.device]
 	h.mu.Unlock()
@@ -132,16 +137,29 @@ func (h *Hub) startRoom(a, b *conn) (okA, okB bool) {
 	return true, true
 }
 
-// endRoom forgets rm, so both devices can look for someone new.
+// endRoom forgets rm, so both devices can look for someone new. Each can
+// still block or report the other until then. It runs in rm's goroutine.
 func (h *Hub) endRoom(rm *room) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	for _, s := range rm.seats {
+	for i, s := range rm.seats {
 		if h.rooms[s.device] == rm {
 			delete(h.rooms, s.device)
 		}
+		h.last[s.device] = rm.after(chat.Seat(i))
 	}
+}
+
+// lookAgain sends c to the matchmaker, unless it is banned.
+func (h *Hub) lookAgain(c *conn) {
+	if h.roomOf(c.device) != nil || h.banned(c) {
+		return
+	}
+	h.mu.Lock()
+	delete(h.last, c.device)
+	h.mu.Unlock()
+	h.match.join(c)
 }
 
 // Handoff runs while the process stops: it refuses new connections, tells

@@ -34,6 +34,8 @@ const (
 	TypeSay    = "say"    // send a message: id, text
 	TypeResume = "resume" // after reconnecting: after
 	TypeLeave  = "leave"  // end the chat on purpose
+	TypeBlock  = "block"  // end the chat and never meet again; also after it ended
+	TypeReport = "report" // block, plus a report: reason
 )
 
 // Server to phone.
@@ -48,7 +50,8 @@ const (
 	TypeXP        = "xp"        // level, turns, next, milestone
 	TypeAway      = "away"      // the partner dropped; held until
 	TypeBack      = "back"      // the partner is back
-	TypeEnded     = "ended"     // reason: left, gone or self
+	TypeEnded     = "ended"     // reason: left, gone, self, blocked or reported
+	TypeBanned    = "banned"    // in reply to find: until
 	TypeError     = "error"     // reason: invalid, slow-down or no-room; id
 )
 
@@ -57,6 +60,10 @@ const (
 	EndedLeft = "left" // the partner ended it
 	EndedGone = "gone" // the partner didn't come back in time
 	EndedSelf = "self" // you ended it
+
+	// You blocked or reported them. Their partner only ever hears "left".
+	EndedBlocked  = "blocked"
+	EndedReported = "reported"
 
 	ErrInvalid  = "invalid"
 	ErrSlowDown = "slow-down"

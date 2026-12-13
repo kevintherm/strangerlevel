@@ -13,6 +13,7 @@ export const color = {
   accentText: '#85CED1', // aqua as text, icons and outlines
   online: '#3DBE8B',
   danger: '#F2867E',
+  dangerSoft: 'rgba(242, 134, 126, 0.16)', // behind a danger icon
   // Translucent layers.
   fill: 'rgba(255, 255, 255, 0.08)', // controls sitting on glass
   accentLine: 'rgba(133, 206, 209, 0.35)', // a card's edge when it celebrates

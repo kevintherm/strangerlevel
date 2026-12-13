@@ -9,6 +9,9 @@
     video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3',
     heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
     retry: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
+    block: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8',
+    flag: 'M5 21V4h12l-2 4 2 4H5',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
   } as const;
 
   export type IconName = keyof typeof paths | 'more';

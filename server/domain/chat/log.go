@@ -6,6 +6,10 @@ import "time"
 // reconnects. Older ones are only on the phones.
 const keep = 200
 
+// Plain is how many messages a chat sends before end-to-end encryption
+// starts. Only these can go with a report.
+const Plain = 6
+
 // Entry is one message, numbered in the order the room accepted it.
 type Entry struct {
 	Seq  int
@@ -18,6 +22,7 @@ type Entry struct {
 // Log numbers messages and remembers the recent ones.
 type Log struct {
 	entries []Entry
+	first   []Entry // the first Plain messages, kept for a report
 	last    int
 }
 
@@ -35,6 +40,9 @@ func (l *Log) Add(from Seat, id, text string, at time.Time) (Entry, bool) {
 	l.last++
 	e := Entry{Seq: l.last, From: from, ID: id, Text: text, At: at}
 	l.entries = append(l.entries, e)
+	if len(l.first) < Plain {
+		l.first = append(l.first, e)
+	}
 	if len(l.entries) > keep {
 		l.entries = l.entries[len(l.entries)-keep:]
 	}
@@ -52,6 +60,9 @@ func (l *Log) After(seq int) []Entry {
 
 	return nil
 }
+
+// First returns the chat's first Plain messages.
+func (l *Log) First() []Entry { return l.first }
 
 // Last is the number of the newest message, 0 when there is none.
 func (l *Log) Last() int { return l.last }

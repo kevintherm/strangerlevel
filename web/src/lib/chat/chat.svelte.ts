@@ -1,5 +1,5 @@
 import { tokens } from '$design';
-import type { EndReason, Milestone, ServerMessage } from '$lib/realtime/protocol';
+import type { EndReason, Milestone, ReportReason, ServerMessage } from '$lib/realtime/protocol';
 import { socket } from '$lib/realtime/socket.svelte';
 
 export type Phase = 'idle' | 'searching' | 'chat' | 'ended';
@@ -24,6 +24,10 @@ class Chat {
   awayUntil = $state(0);
   ended = $state<EndReason | ''>('');
   milestone = $state<Milestone | ''>('');
+  /** When this chat started, as this phone saw it. */
+  startedAt = $state(0);
+  /** Set when the server refused to look because this device is banned. */
+  bannedUntil = $state(0);
 
   #lastSeq = 0;
   #milestoneTimer: ReturnType<typeof setTimeout> | undefined;
@@ -46,6 +50,16 @@ class Chat {
 
   leave() {
     socket.send({ t: 'leave' });
+  }
+
+  /** Blocks the partner, during the chat or after it ended. */
+  block() {
+    socket.send({ t: 'block' });
+  }
+
+  /** Reports the partner, which also blocks them. */
+  report(reason: ReportReason) {
+    socket.send({ t: 'report', reason });
   }
 
   /** Back to the home screen once a chat has ended. */
@@ -92,6 +106,7 @@ class Chat {
         // A new match, or this tab was reloaded mid-chat: fetch what it missed.
         if (this.phase !== 'chat') {
           this.#reset();
+          this.startedAt = Date.now();
           socket.send({ t: 'resume', after: 0 });
         }
         this.phase = 'chat';
@@ -120,6 +135,10 @@ class Chat {
         this.phase = 'ended';
         this.ended = m.reason;
         this.awayUntil = 0;
+        break;
+      case 'banned':
+        this.phase = 'idle';
+        this.bannedUntil = m.until;
         break;
       case 'error': {
         const item = this.items.find((i) => i.key === m.id);

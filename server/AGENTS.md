@@ -12,7 +12,7 @@ Read the root [AGENTS.md](../AGENTS.md) first: product decisions, architecture, 
 - `services/` — composition root: `services.New` builds the hub once; reach it with `services.From(ctx)`.
 - `bootstrap/app.go` — routes, middleware, ticks (the `realtime-handoff` shutdown tick), SQLite driver.
 - `routes/web.go` — every route; all of them run the `web` group (encrypted cookies).
-- `models/`, `database/migrations/` — persistence, added when the first table is needed.
+- `models/`, `database/migrations/` — persistence. `models.Safety` (blocks, reports, bans) implements `realtime.Safety`; it holds the app's context from `app.Context`, since the hub runs outside requests.
 - `tests/feature/` — HTTP tests with `tests.New(t)`. `tests/spike/` runs the real binary (`-tags spike`).
 - `public/` — the built web app (from `../web`), served as static files; ignored by git.
 

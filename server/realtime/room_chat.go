@@ -7,7 +7,7 @@ import (
 	"app/domain/level"
 )
 
-// handle runs a phone's say, resume or leave in the room's goroutine.
+// handle runs a phone's say, resume, leave, block or report in the room's goroutine.
 func (r *room) handle(c *conn, m Message) {
 	r.do(func() {
 		s, i := r.seatOf(c.device)
@@ -24,6 +24,14 @@ func (r *room) handle(c *conn, m Message) {
 			}
 		case TypeLeave:
 			r.send(i, Message{Type: TypeEnded, Reason: EndedSelf})
+			r.end(i.Other(), EndedLeft)
+		case TypeBlock, TypeReport:
+			reason := punish(r.hub.safety, s.device, r.after(i), m)
+			if reason == "" {
+				r.send(i, Message{Type: TypeError, Reason: ErrInvalid})
+				return
+			}
+			r.send(i, Message{Type: TypeEnded, Reason: reason})
 			r.end(i.Other(), EndedLeft)
 		}
 	})

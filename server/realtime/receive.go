@@ -8,12 +8,17 @@ func (h *Hub) receive(c *conn, m Message) {
 		c.send(Message{Type: TypePong})
 
 	case TypeFind:
-		if h.roomOf(c.device) == nil {
-			h.match.join(c)
-		}
+		h.lookAgain(c)
 
 	case TypeCancel:
 		h.match.leave(c)
+
+	case TypeBlock, TypeReport:
+		if rm := h.roomOf(c.device); rm != nil {
+			rm.handle(c, m)
+		} else {
+			h.punishAfter(c, m)
+		}
 
 	case TypeSay, TypeResume, TypeLeave:
 		rm := h.roomOf(c.device)

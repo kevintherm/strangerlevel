@@ -9,6 +9,7 @@ export const radius = {
   // Floating panels inside the frame: frame radius minus their inset.
   panel: 32, // inset spacing.s (12)
   sheet: 36, // inset spacing.xs (8)
+  inSheet: 26, // a row inside a sheet: sheet minus layout.glassPad (10)
   bubble: 20, // chat bubbles; the corner by the sender is xs
   pill: 999,
 } as const;

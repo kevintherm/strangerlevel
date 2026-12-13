@@ -1,15 +1,17 @@
 package realtime
 
-// matchmaker pairs people in the order they arrived. Its queue belongs to
-// its own goroutine; everyone else hands it work through ops.
+// matchmaker pairs people in the order they arrived, skipping two devices
+// when one blocked the other. Its queue belongs to its own goroutine;
+// everyone else hands it work through ops.
 type matchmaker struct {
-	ops   chan func()
-	queue []*conn
-	start func(a, b *conn) (okA, okB bool)
+	ops     chan func()
+	queue   []*conn
+	start   func(a, b *conn) (okA, okB bool)
+	blocked func(a, b string) bool
 }
 
-func newMatchmaker(start func(a, b *conn) (bool, bool)) *matchmaker {
-	m := &matchmaker{ops: make(chan func(), 256), start: start}
+func newMatchmaker(start func(a, b *conn) (bool, bool), blocked func(a, b string) bool) *matchmaker {
+	m := &matchmaker{ops: make(chan func(), 256), start: start, blocked: blocked}
 	go func() {
 		for op := range m.ops {
 			op()
@@ -26,6 +28,9 @@ func (m *matchmaker) join(c *conn) {
 
 		for i := 0; i < len(m.queue); i++ {
 			other := m.queue[i]
+			if m.blocked(other.device, c.device) {
+				continue
+			}
 			okOther, okC := m.start(other, c)
 			if !okOther {
 				m.queue = append(m.queue[:i], m.queue[i+1:]...)

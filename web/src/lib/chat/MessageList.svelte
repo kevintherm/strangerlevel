@@ -8,8 +8,16 @@
 
   let list: HTMLElement;
 
-  const endedTitle = $derived(
-    chat.ended === 'self' ? i18n.t('endedSelf') : chat.ended === 'gone' ? i18n.t('endedGone') : i18n.t('endedLeft'),
+  const endings = {
+    left: ['endedLeft', 'endedBody'],
+    gone: ['endedGone', 'endedBody'],
+    self: ['endedSelf', 'endedBody'],
+    blocked: ['endedBlocked', 'endedBodyBlocked'],
+    reported: ['endedReported', 'endedBodyReported'],
+  } as const;
+  const [endedTitle, endedBody] = $derived(endings[chat.ended || 'left']);
+  const startedAt = $derived(
+    new Date(chat.startedAt).toLocaleTimeString(i18n.lang, { hour: '2-digit', minute: '2-digit' }),
   );
   const [awayBefore, awayAfter] = $derived(i18n.t('awayBody').split('{time}'));
 
@@ -25,7 +33,7 @@
 </script>
 
 <div class="list" bind:this={list} role="log" aria-live="polite">
-  <p class="system">{i18n.t('xpHint')}</p>
+  <p class="system">{startedAt}</p>
   {#each chat.items as item (item.key)}
     {#if item.kind === 'msg'}
       {#if item.state === 'failed'}
@@ -56,7 +64,7 @@
   {/if}
 
   {#if chat.phase === 'ended'}
-    <Card title={endedTitle} body={i18n.t('endedBody')} />
+    <Card title={i18n.t(endedTitle)} body={i18n.t(endedBody)} />
   {/if}
 </div>
 

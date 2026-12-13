@@ -4,8 +4,24 @@
   import GlassChip from '$lib/components/GlassChip.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { socket } from '$lib/realtime/socket.svelte';
+  import AgeSheet from '$lib/safety/AgeSheet.svelte';
+  import BannedSheet from '$lib/safety/BannedSheet.svelte';
+  import { age } from '$lib/safety/age.svelte';
 
   let online = $state(0);
+  let asking = $state(false);
+
+  // The first tap asks the 18+ check; after that, a tap starts looking.
+  function start() {
+    if (age.agreed) chat.find();
+    else asking = true;
+  }
+
+  function agree() {
+    age.agree();
+    asking = false;
+    chat.find();
+  }
 
   const load = () =>
     fetch('/online', { cache: 'no-store' })
@@ -34,11 +50,21 @@
 <main>
   <h1>stranger<br />level</h1>
   <p>{i18n.t('pitch')}</p>
-  <Button disabled={socket.status !== 'open'} onclick={() => chat.find()}>{i18n.t('cta')}</Button>
+  <Button disabled={socket.status !== 'open'} onclick={start}>{i18n.t('cta')}</Button>
   {#if socket.status === 'reconnecting'}
     <p class="status" role="status">{i18n.t('reconnecting')}</p>
   {/if}
 </main>
+
+{#if asking || chat.bannedUntil}
+  <div class="layer">
+    {#if chat.bannedUntil}
+      <BannedSheet until={chat.bannedUntil} onclose={() => (chat.bannedUntil = 0)} />
+    {:else}
+      <AgeSheet onagree={agree} onclose={() => (asking = false)} />
+    {/if}
+  </div>
+{/if}
 
 <style>
   header {
@@ -84,5 +110,14 @@
 
   .status {
     font-size: var(--text-s);
+  }
+
+  /* Sheets sit in the app's column, over the whole screen. */
+  .layer {
+    position: fixed;
+    inset: 0;
+    max-width: var(--layout-max-width);
+    margin: 0 auto;
+    z-index: var(--layer-overlay);
   }
 </style>
