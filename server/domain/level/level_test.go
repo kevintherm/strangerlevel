@@ -12,7 +12,7 @@ func TestEachLevelUnlocksOnlyItsFeatures(t *testing.T) {
 		allowed []level.Feature
 		locked  []level.Feature
 	}{
-		{level.Strangers, []level.Feature{level.Text, level.Stickers, level.Reactions}, []level.Feature{level.Voice, level.Games, level.Video}},
+		{level.Strangers, []level.Feature{level.Text, level.Reactions}, []level.Feature{level.Voice, level.Games, level.Video}},
 		{level.Acquaintances, []level.Feature{level.Text, level.Voice}, []level.Feature{level.Games, level.Video}},
 		{level.Friends, []level.Feature{level.Voice, level.Games}, []level.Feature{level.Video}},
 		{level.Close, []level.Feature{level.Text, level.Voice, level.Games, level.Video}, nil},

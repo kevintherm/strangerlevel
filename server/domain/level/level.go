@@ -20,7 +20,6 @@ type Feature string
 
 const (
 	Text      Feature = "text"
-	Stickers  Feature = "stickers"
 	Reactions Feature = "reactions"
 	Voice     Feature = "voice"
 	Games     Feature = "games"
@@ -29,7 +28,6 @@ const (
 
 var unlockedAt = map[Feature]Level{
 	Text:      Strangers,
-	Stickers:  Strangers,
 	Reactions: Strangers,
 	Voice:     Acquaintances,
 	Games:     Friends,

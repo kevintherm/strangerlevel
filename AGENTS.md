@@ -58,7 +58,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 
 | Lv | ID name | EN name | Unlocks |
 |---|---|---|---|
-| 1 | Orang asing | Strangers | Text chat, **stickers and reactions** |
+| 1 | Orang asing | Strangers | Text chat, **reactions** (stickers parked, see below) |
 | 2 | Kenalan | Acquaintances | Voice notes (+ save as contacts: PROPOSED) |
 | 3 | Teman | Friends | Games together |
 | 4 | Dekat | Close | Video call (after the baseline ships) |
@@ -128,6 +128,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 
 - **AI reply helper**: a "+" next to the input that suggests a reply that fits the topic. Deferred by the owner.
 - **Confession wall / "manfess"**: too far from the core idea.
+- **Stickers**: parked by the owner on 2026-12-13, after the mockup ("Lv 1 stickers and reactions" on the canvas). The mockup's idea, if they come back: a fixed set of text stickers drawn by the app, sent as a name, not images people upload (an anonymous stranger chat would get explicit "stickers"). Reactions from the same mockup are still waiting for the owner's OK.
 
 
 ## 3. Design decisions
