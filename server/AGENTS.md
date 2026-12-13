@@ -31,6 +31,7 @@ Read the root [AGENTS.md](../AGENTS.md) first: product decisions, architecture, 
 - Comments only for a non-obvious *why*.
 - Tests focus on app behavior: HTTP feature tests with subsystem fakes, realtime tests with two WebSocket clients. Don't test the framework.
 - Raw WebSocket handlers: read the device with `device.ID(r)` before `web.WrapHandler`; the hijacked connection isn't tracked by Laravel's shutdown, so the hub handles its own hand-off.
+- Routes that hijack the connection (WebSockets) need `.Timeout(0)`. Otherwise the route's timeout wrapper registers an `OnFinish` cleanup, and Laravel flushes the already-hijacked response after the handler returns: `http: panic serving ... nil pointer dereference` on every socket close (go.laravel.com v0.3.0, `web/request.go:99`).
 
 ## Skills
 
