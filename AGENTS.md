@@ -144,6 +144,7 @@ Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short an
 5. Optical alignment over math: account for built-in whitespace in icons when balancing padding (e.g. arrow icons carry ~4px each side).
 6. No emoji as icons; inline stroke SVG icons.
 7. Spacing rhythm on home: 24px between blocks (`layout.block`), 32px between sections (`layout.section`), side margin 22px (`layout.gutter`).
+8. **Mockup before code.** Before building a screen (or changing one a lot), add a mockup of it to the design canvas (link at the top) and get the owner's OK. Only then write the Svelte.
 
 ## 5. Architecture
 
