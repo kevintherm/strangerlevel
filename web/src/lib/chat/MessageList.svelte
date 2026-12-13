@@ -41,6 +41,11 @@
           {item.text}
           <span class="note">{i18n.t('failed')}</span>
         </button>
+      {:else if item.state === 'blocked'}
+        <p class="bubble me failed">
+          {item.text}
+          <span class="note">{i18n.t('filtered')}</span>
+        </p>
       {:else}
         <p class="bubble {item.from}" class:sending={item.state === 'sending'}>
           {item.text}

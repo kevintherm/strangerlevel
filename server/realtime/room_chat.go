@@ -5,6 +5,7 @@ import (
 
 	"app/domain/chat"
 	"app/domain/level"
+	"app/domain/safety"
 )
 
 // handle runs a phone's say, key, resume, leave, block or report in the room's goroutine.
@@ -89,6 +90,9 @@ func (r *room) say(from chat.Seat, m Message, now time.Time) {
 		switch {
 		case !chat.ValidText(m.Text):
 			refuse(ErrInvalid)
+			return
+		case r.log.Last() < chat.Plain && safety.Filtered(m.Text):
+			refuse(ErrFiltered)
 			return
 		case r.log.Last() >= chat.Plain && r.hasAnyKey():
 			refuse(ErrEncrypt)

@@ -141,3 +141,27 @@ func TestABannedDeviceCantLook(t *testing.T) {
 		t.Errorf("banned until %d, want %d", m.Until, until.UnixMilli())
 	}
 }
+
+func TestPreEncryptionFilterHoldsBackSpam(t *testing.T) {
+	_, base := testHub(t)
+	a, b := pair(t, base)
+
+	for i, bad := range []string{"https://spam.example", "0812-3456-7890", "ig @spammer", "m or f?"} {
+		id := string(rune('a' + i))
+		a.send(Message{Type: TypeSay, ID: id, Text: bad})
+		if m := a.expect(TypeError); m.Reason != ErrFiltered || m.ID != id {
+			t.Fatalf("%q got %+v, want filtered", bad, m)
+		}
+	}
+
+	// Held-back messages never advance seq or reach the partner.
+	a.send(Message{Type: TypeSay, ID: "ok", Text: "halo dari jakarta"})
+	if m := a.expect(TypeMsg); m.Seq != 1 {
+		t.Fatalf("first clean message got seq %d, want 1", m.Seq)
+	}
+	a.expect(TypeXP)
+	if m := b.expect(TypeMsg); m.Seq != 1 || m.Text != "halo dari jakarta" {
+		t.Fatalf("partner got %+v, want clean seq 1", m)
+	}
+	b.expect(TypeXP)
+}

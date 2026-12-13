@@ -87,3 +87,21 @@ test('partner can leave via sheet and the other can still report afterward', asy
     await Promise.all([carol.close(), dave.close()]);
   }
 });
+
+test('pre-encryption filter holds back links, phones, handles, and m/f', async ({ browser }) => {
+  const [alice, bob] = await matchPair(browser, { locale: 'en-US' });
+  try {
+    await sendMessage(alice.page, 'check https://example.com');
+    await expect(alice.page.getByText(/No links, phone numbers/)).toBeVisible();
+    await sendMessage(alice.page, 'm or f?');
+    await expect(alice.page.getByText(/No links, phone numbers/)).toHaveCount(2);
+
+    // Neither blocked message ever reaches Bob, while normal chat works right after.
+    await sendMessage(alice.page, 'hey how is your evening?');
+    await expect(bob.page.getByText('hey how is your evening?', { exact: true })).toBeVisible();
+    await expect(bob.page.getByText('check https://example.com')).toHaveCount(0);
+    await expect(bob.page.getByText('m or f?')).toHaveCount(0);
+  } finally {
+    await Promise.all([alice.close(), bob.close()]);
+  }
+});

@@ -6,7 +6,14 @@ import { ChatWire } from './wire';
 export type Phase = 'idle' | 'searching' | 'chat' | 'ended';
 
 export type Item =
-  | { kind: 'msg'; key: string; seq: number; from: 'me' | 'them'; text: string; state: 'sent' | 'sending' | 'failed' }
+  | {
+      kind: 'msg';
+      key: string;
+      seq: number;
+      from: 'me' | 'them';
+      text: string;
+      state: 'sent' | 'sending' | 'failed' | 'blocked';
+    }
   | { kind: 'level'; key: string; level: number };
 
 /**
@@ -136,6 +143,7 @@ class Chat {
         const item = this.items.find((i) => i.key === m.id);
         if (item?.kind !== 'msg') break;
         if (m.reason === 'encrypt') void this.#wire.sendSay(item.key, item.text, this.#lastSeq, true);
+        else if (m.reason === 'filtered') item.state = 'blocked';
         else item.state = 'failed';
         break;
       }
@@ -158,7 +166,7 @@ class Chat {
   }
 
   #insert(item: Item) {
-    const unsent = this.items.findIndex((i) => i.kind === 'msg' && i.state !== 'sent');
+    const unsent = this.items.findIndex((i) => i.kind === 'msg' && i.state === 'sending');
     this.items.splice(unsent === -1 ? this.items.length : unsent, 0, item);
   }
 

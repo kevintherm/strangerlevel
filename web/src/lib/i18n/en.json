@@ -37,6 +37,7 @@
   "micLocked": "Voice notes unlock at Lv 2",
   "micSoon": "Voice notes are coming soon",
   "failed": "Didn't send. Tap to try again.",
+  "filtered": "No links, phone numbers, @usernames, or m/f at the start of a chat.",
   "awayTitle": "The stranger stepped away",
   "awayBody": "Maybe by accident. This chat is held for {time} more, so if they come back you carry on from here.",
   "findNewInstead": "Find someone new instead",

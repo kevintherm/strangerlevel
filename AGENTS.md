@@ -88,7 +88,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 2. **Age gate, one tap:** before the first match, "Saya 18+ dan setuju aturan" / "I'm 18+ and agree to the rules". Asked on the first tap of "Mulai ngobrol", with four short rules, and remembered on the device (`localStorage`). If Komdigi later requires stronger checks, revisit. Built 2026-12-13.
 3. **PSE registration: not doing it for now** (owner's call). Known risk: under Permenkominfo 5/2020, Komdigi can block an unregistered service in Indonesia. Revisit if the app takes off or a notice arrives; registering then is possible.
 4. **Privacy policy** under UU PDP: anonymous device ID, no chat content stored, what reports keep and for how long.
-5. **Before encryption starts** (first ~6 messages), the server holds back links, phone numbers, @usernames and "m or f". Not built yet.
+5. **Before encryption starts** (first 6 messages, `chat.Plain`), the server holds back links, phone numbers, `@usernames` and "m or f" / ASL (`server/domain/safety/filter.go`, returns `error{reason: filtered}`). Built 2026-12-13.
 6. **Report:** from the chat's ⋯ menu, then one tap on a reason (spam, abuse, sexual, minor, other). A report also blocks. The server keeps the reporter and reported device, the reason, the chat's first 6 messages (`chat.Plain`, the ones before encryption) and the time, for 30 days. Encrypted messages can't be seen; that's the accepted trade-off. Built 2026-12-13.
 7. **Auto-ban:** 3 reports from different devices within 24 h bans the device for 30 days.
 8. **Block:** from the ⋯ menu, no second confirmation. It ends the chat; those two devices are never matched again.

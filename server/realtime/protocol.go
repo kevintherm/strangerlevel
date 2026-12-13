@@ -73,7 +73,8 @@ const (
 
 	ErrInvalid  = "invalid"
 	ErrSlowDown = "slow-down"
-	ErrEncrypt  = "encrypt" // past chat.Plain: encrypt the message and resend
+	ErrEncrypt  = "encrypt"  // past chat.Plain: encrypt the message and resend
+	ErrFiltered = "filtered" // held back before encryption starts (links, phones, @handles, m/f)
 )
 
 // fingerprint lets a phone recognise its own device ID without the server

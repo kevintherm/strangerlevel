@@ -37,6 +37,7 @@
   "micLocked": "Voice note kebuka di Lv 2",
   "micSoon": "Voice note segera hadir",
   "failed": "Gagal kekirim. Ketuk buat coba lagi.",
+  "filtered": "Di awal chat belum boleh kirim link, nomor HP, @username, atau tanya cowok/cewek.",
   "awayTitle": "Orang asingnya keluar sebentar",
   "awayBody": "Mungkin kepencet. Chat ini ditahan {time} lagi, jadi kalau dia balik, kalian lanjut dari sini.",
   "findNewInstead": "Cari orang baru aja",

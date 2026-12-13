@@ -19,7 +19,7 @@ export type ServerMessage =
   | { t: 'back' }
   | { t: 'ended'; reason: EndReason }
   | { t: 'banned'; until: number }
-  | { t: 'error'; reason: 'invalid' | 'slow-down' | 'encrypt'; id?: string };
+  | { t: 'error'; reason: 'invalid' | 'slow-down' | 'encrypt' | 'filtered'; id?: string };
 
 export type ClientMessage =
   | { t: 'ping' }
