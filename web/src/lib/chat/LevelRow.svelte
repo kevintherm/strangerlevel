@@ -63,7 +63,7 @@
     padding: var(--spacing-2xs) var(--spacing-xs);
     border-radius: var(--radius-pill);
     background: var(--color-accent-soft);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     font: var(--weight-bold) var(--text-xs) / var(--leading-none) var(--font-display);
   }
 

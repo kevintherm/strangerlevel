@@ -1,4 +1,5 @@
-// Dark only. Text on `accent` uses `onAccent`. Contrast notes live in AGENTS.md §3.
+// Dark, the default. Light overrides live in theme.ts. Text on `accent` uses
+// `onAccent`; aqua as text or an icon uses `accentText`. Contrast: AGENTS.md §3.
 export const color = {
   bg: '#0E1718',
   surface: '#172324',
@@ -9,6 +10,7 @@ export const color = {
   rope: '#4D6667',
   accent: '#85CED1',
   onAccent: '#0B3437',
+  accentText: '#85CED1', // aqua as text, icons and outlines
   online: '#3DBE8B',
   danger: '#F2867E',
   // Translucent layers.

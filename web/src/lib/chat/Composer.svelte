@@ -77,8 +77,8 @@
   }
 
   .mic.open {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
+    border-color: var(--color-accent-text);
+    color: var(--color-accent-text);
   }
 
   input {

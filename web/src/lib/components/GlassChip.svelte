@@ -19,7 +19,7 @@
     padding: 0 var(--spacing-m);
     border-radius: var(--radius-pill);
     background: var(--glass-fill);
-    border: 1px solid var(--glass-edge);
+    border: 1px solid var(--glass-border);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     font: var(--weight-medium) var(--text-s) / var(--leading-none) var(--font-body);

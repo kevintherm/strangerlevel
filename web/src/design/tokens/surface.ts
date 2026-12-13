@@ -2,7 +2,8 @@
 // to read: ~78% fill, strong blur, bright edge (AGENTS.md §3).
 export const glass = {
   fill: 'rgba(30, 44, 45, 0.78)',
-  edge: 'rgba(255, 255, 255, 0.12)',
+  edge: 'rgba(255, 255, 255, 0.12)', // bright top edge
+  border: 'rgba(255, 255, 255, 0.12)',
   blur: '24px',
   saturate: '1.8',
 } as const;

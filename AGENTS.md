@@ -109,7 +109,7 @@ Server-side daily counters only, never content: chats started, chat length, leve
 | Topic | Decision | Status |
 |---|---|---|
 | Layout | Follows twostrangers' home structure: floating chips at top, huge wordmark, a hero visual, short pitch, big pill CTA, fine print, then a level card (the mockup's mood row is dropped with mood matching). Copy the structure, never their logo, colors or flags artwork | DECIDED |
-| Theme | **Dark only.** Light mode was removed | DECIDED |
+| Theme | **Dark and light.** Owner brought light back on 2026-12-13. The phone's own setting picks one (`prefers-color-scheme`); a manual switch in the top bar can come later, with a mockup first | DECIDED (follows the phone: PROPOSED) |
 | Design language | Material 3 (expressive shapes, tonal surfaces) + Apple Liquid Glass | DECIDED |
 | Glass usage | Glass **only for floating UI** (top chips, sheets, bars). Content surfaces (cards, bubbles) are solid, for legibility | DECIDED |
 | Glass legibility | Glass must be thick enough to read: ~78–80% opaque fill, strong blur + saturate, bright 1px top edge, plus a "scroll edge" fade behind floating bars so content dims before it slides under | DECIDED |
@@ -124,7 +124,7 @@ Server-side daily counters only, never content: chats started, chat length, leve
 
 ### Design tokens
 
-The values (colors, spacing, radii, type, motion, glass) live in `web/src/design/tokens/`, which is the source of truth; see §6 for how to use them. Key colors: background `#0E1718`, text `#E9F4F4`, muted `#A3BAB9` (passes 4.5:1 on the background), accent Aqua Splash `#85CED1` with `#0B3437` on it.
+The values (colors, spacing, radii, type, motion, glass) live in `web/src/design/tokens/`, which is the source of truth; see §6 for how to use them. Key colors, dark: background `#0E1718`, text `#E9F4F4`, muted `#A3BAB9` (passes 4.5:1 on the background), accent Aqua Splash `#85CED1` with `#0B3437` on it. Light mode overrides only what differs, in `tokens/theme.ts`: background `#F2F7F7`, text `#0E1718`, muted `#4E6566` (5.8:1). Aqua stays the fill in both; where aqua is text, an icon or an outline, use `accentText` (`#1D6A6E` in light, 5.8:1), never `accent`.
 
 ### Current copy (home)
 

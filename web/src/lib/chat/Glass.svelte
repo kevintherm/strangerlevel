@@ -18,7 +18,7 @@
     position: absolute;
     padding: var(--layout-glass-pad);
     background: var(--glass-fill);
-    border: 1px solid var(--glass-edge);
+    border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 var(--glass-edge);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));

@@ -65,7 +65,7 @@
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: var(--radius-pill);
-    border: 1.5px solid var(--color-accent);
+    border: 1.5px solid var(--color-accent-text);
     animation: pulse var(--duration-ring) var(--easing-standard) infinite;
     opacity: 0;
   }
@@ -150,6 +150,6 @@
   }
 
   li :global(svg) {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 </style>
