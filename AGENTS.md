@@ -82,7 +82,8 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 - Encrypted on the phone with the room key, like messages past `chat.Plain`. The bundle holds the audio type, the waveform (28 bars) and the audio, so the server sees only the size and the length.
 - The server keeps voice notes **in memory only**, for resending after a reconnect, and drops them when the chat ends (a deploy, which ends chats today, drops them too). Past `chat.VoiceBudget` (4 MB per room) the oldest lose their audio and show "can't be played anymore".
 - A voice note counts as one turn for XP, like a message.
-- A browser that blocks the mic gets a sheet saying how to allow it.
+- A browser that blocks the mic gets a sheet saying how to allow it. A mic that's busy (another app, a call) or missing gets its own sheet.
+- If the browser hasn't answered its mic prompt after `duration.micWait` (1.2 s), a tip says to allow it, and another tap on the mic asks again (some browsers fold the prompt away).
 - Known risk: the phone records what its browser can (WebM/Opus on Chrome and Firefox, MP4 on older Safari). A phone that can't play the other's format can't play that voice note. Not tested on real iPhones yet.
 
 ### Reactions (DECIDED: mockup approved 2026-12-13, built the same day)
@@ -97,7 +98,7 @@ There is no reliable public data on how long stranger chats last (one vendor cla
   - The list is made at build time (`web/emoji.plugin.ts`, from the `unicode-emoji-json` and `cldr-annotations-full` dev packages) and loaded only when someone taps "+" (68 KB gzipped).
 - The picker floats over the chat, above the message (below it when the header is in the way), and never moves the other messages. The rest of the chat dims while it's open.
 - One reaction per person per message. Picking another replaces it; picking the same one takes it back.
-- A badge under the bubble's inner corner shows both people's reactions; the same one from both shows as "😂 2".
+- A badge under the bubble's inner corner shows both people's reactions; the same one from both shows as "😂 2". The message gets room for the badge plus a gap, so the next message never touches it.
 - Always end-to-end encrypted, even on the first messages: the server never knows which emoji it is.
 - Not a turn: reactions don't count for XP.
 - Kept with the message in the room's memory, so they come back after a reconnect, a reload and a deploy. A message the room no longer remembers can't get one.
@@ -164,6 +165,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 | Avatars | You: aqua circle with person icon + your flag badge (bottom-right). Stranger: "?" circle + their flag badge | DECIDED |
 | Stranger flag | On the home screen it cycles to a random flag every ~1.6 s, using the flag image assets | DECIDED |
 | Header | Online count chip on the **left**, language (and any other) buttons on the **right** | DECIDED |
+| Keyboard | When the keyboard opens, the chat fits the part of the screen still visible: the header stays and the list still scrolls to the top. Android resizes the page (`interactive-widget=resizes-content` in `index.html`); iOS Safari doesn't, so the chat follows `visualViewport` (`web/src/lib/chat/visible.ts`). The newest message stays in view | DECIDED |
 | Motion | Subtle, purposeful (marching dots, arrowhead nudge). Sheets, the composer and the chat's bottom bar slide up; the header slides down; screens fade in; messages and cards rise in from their tail corner; the reaction picker and badges pop with a slight overshoot (`easing.spring`); the level bar unfolds. The transitions live in `web/src/lib/motion.ts` and use the motion tokens. Always respect `prefers-reduced-motion` | DECIDED (owner asked for animations 2026-12-13) |
 | Wordmark | "stranger / level", lowercase, 2 lines | IN MOCKUP |
 | Voice note bubble | A pill (`radius.xl`, 28) with no tail corner, so the 44px play button sits concentric at `layout.voiceInset` (6). Play button, waveform, time. Mine: aqua with a dark button. Sending: a spinning ring on the button | DECIDED |
@@ -250,7 +252,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - Each conn has a 64-message send queue; a phone that can't keep up is dropped and reconnects. Pings every 25 s (Cloudflare drops sockets idle for 100 s).
 - No lost messages: room messages carry sequence numbers; on reconnect the phone sends the last one it saw and the room resends the rest. The phone queues what it typed while offline.
 - XP messages carry `start` (where this level began), `next` (where the next one begins) and a `milestone` (`half` or `level`) when one was just reached; the chat shows its progress bar for `duration.milestone` (4 s) only then.
-- Rejoin: a dropped person is marked away and the partner is held for 5 minutes. With end-to-end encryption, each room has a random `room` ID and the keypair lives in `sessionStorage` (`web/src/lib/chat/e2e.ts`) so a reload still decrypts replayed messages.
+- Rejoin: a dropped person is marked away and the partner is held for 5 minutes. With end-to-end encryption, each room has a random `room` ID and the keypair lives in `localStorage` (`web/src/lib/chat/e2e.ts`) so a reload, or a closed tab opened again within the 5 minutes, still decrypts replayed messages. It's removed when the chat ends or the next one starts. (It was `sessionStorage` until 2026-12-14, which a closed tab wipes: the rejoined chat showed only unreadable messages.)
 - End-to-end encryption: both phones share a P-256 public key via `key` on room entry (partner's key is also sent in `room` on rejoin). Messages 1–6 (`chat.Plain`) are plaintext (kept for reports); message 7+ sends `{cipher, iv, len}` (AES-256-GCM with the room ID as AAD). Plaintext past `chat.Plain` gets `error{reason: encrypt}` so the client transparently encrypts and resends. Encrypted messages never enter `log.First()`.
 - Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
 - Matching: `find{mood}` (empty is any); the matchmaker (`server/realtime/matchmaker.go`) seats the same mood first, then anyone once one of the two has waited `mood.Patience`. Rules: `server/domain/mood`. Phone side: `web/src/lib/mood/`.

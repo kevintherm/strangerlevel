@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { tokens } from '$design';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import Card from './Card.svelte';
   import { chat } from './chat.svelte';
@@ -10,6 +11,7 @@
   import { levelName, unlockAt } from './levels';
 
   let list: HTMLElement;
+  let atEnd = true;
 
   const endings = {
     left: ['endedLeft', 'endedBody'],
@@ -35,9 +37,17 @@
     const nearEnd = list.scrollHeight - list.scrollTop - list.clientHeight < list.clientHeight / 3;
     if (nearEnd) tick().then(() => list.scrollTo({ top: list.scrollHeight }));
   });
+
+  // The keyboard opening makes the list shorter: keep the latest messages in view.
+  $effect(() => {
+    const keep = new ResizeObserver(() => atEnd && list.scrollTo({ top: list.scrollHeight }));
+    keep.observe(list);
+    return () => keep.disconnect();
+  });
+  const track = () => (atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < tokens.spacing.l);
 </script>
 
-<div class="list" bind:this={list} role="log" aria-live="polite">
+<div class="list" bind:this={list} role="log" aria-live="polite" onscroll={track}>
   <p class="system">{startedAt}</p>
   {#each chat.items as item (item.key)}
     {#if item.kind === 'msg'}

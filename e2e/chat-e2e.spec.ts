@@ -47,7 +47,7 @@ test('matches two phones, encrypts after 6 messages on the wire, and decrypts af
       }
     }
 
-    // Reload Alice's tab mid-chat: sessionStorage restores the room key so she
+    // Reload Alice's tab mid-chat: localStorage restores the room key so she
     // still reads all plaintext AND encrypted messages, and can keep chatting.
     await alice.page.reload();
     await expect(alice.page.locator('#chat-input')).toBeVisible({ timeout: 10_000 });
@@ -60,6 +60,13 @@ test('matches two phones, encrypts after 6 messages on the wire, and decrypts af
     await expect(bob.page.getByText(secret9, { exact: true })).toBeVisible();
     for (const f of alice.frames) expect(f.raw).not.toContain(secret9);
     for (const f of bob.frames) expect(f.raw).not.toContain(secret9);
+
+    // Close her tab and open the app again: the rejoined chat still reads.
+    await alice.page.close();
+    const reopened = await alice.ctx.newPage();
+    await reopened.goto('/');
+    await expect(reopened.getByText(secret7, { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(reopened.getByText(secret9, { exact: true })).toBeVisible();
   } finally {
     await Promise.all([alice.close(), bob.close()]);
   }

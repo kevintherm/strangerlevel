@@ -1,6 +1,7 @@
 // End-to-end encryption for one chat room: ECDH P-256 key agreement, HKDF-SHA-256
 // key derivation bound to the room ID, and AES-256-GCM per message. The keypair
-// lives in sessionStorage so reloading the tab mid-chat still reads the chat.
+// lives in localStorage, so a reload or a closed tab can still read the chat it
+// rejoins. It's removed when the chat ends or the next one starts.
 
 const storageKey = 'sl.e2e';
 const ecdh = { name: 'ECDH', namedCurve: 'P-256' } as const;
@@ -88,7 +89,7 @@ export class RoomCrypto {
   clear() {
     this.#resetState();
     try {
-      sessionStorage.removeItem(storageKey);
+      localStorage.removeItem(storageKey);
     } catch {
       // storage disabled
     }
@@ -154,7 +155,7 @@ export class RoomCrypto {
 
 function loadSaved(roomId: string): SavedRoom | null {
   try {
-    const raw = sessionStorage.getItem(storageKey);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SavedRoom;
     return parsed.room === roomId && parsed.pub && parsed.priv ? parsed : null;
@@ -165,7 +166,7 @@ function loadSaved(roomId: string): SavedRoom | null {
 
 function saveRoom(data: SavedRoom) {
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify(data));
+    localStorage.setItem(storageKey, JSON.stringify(data));
   } catch {
     // storage full or unavailable
   }

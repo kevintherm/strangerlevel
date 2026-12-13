@@ -117,8 +117,9 @@
     outline-offset: 2px;
   }
 
+  /* Room for the badge hanging under the bubble, plus air before the next message. */
   .hold.reacted {
-    margin-bottom: calc(var(--size-react) - var(--spacing-xs));
+    margin-bottom: var(--size-react);
   }
 
   .badge {

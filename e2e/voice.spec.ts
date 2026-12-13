@@ -64,6 +64,29 @@ test('voice notes: locked at Lv 1, then recorded, encrypted, sent and played', a
     await sheet.getByRole('button', { name: 'OK' }).click();
     await expect(sheet).toBeHidden();
 
+    // A mic another app holds gets its own explanation.
+    const mic = bob.page.getByRole('button', { name: 'Record a voice note' });
+    await bob.page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('in use', 'NotReadableError'));
+    });
+    await mic.click();
+    const busy = bob.page.getByRole('dialog', { name: "The mic can't be used" });
+    await busy.getByRole('button', { name: 'OK' }).click();
+    await expect(busy).toBeHidden();
+
+    // The browser's prompt went missing: the chat says so, and another tap asks again.
+    await bob.page.evaluate(() => {
+      let asks = 0;
+      navigator.mediaDevices.getUserMedia = () =>
+        ++asks === 1 ? new Promise(() => {}) : Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+    });
+    await mic.click();
+    await expect(bob.page.getByText('Allow the mic first')).toBeVisible();
+    await mic.click();
+    await expect(sheet).toBeVisible();
+    await expect(bob.page.getByText('Allow the mic first')).toBeHidden();
+    await sheet.getByRole('button', { name: 'OK' }).click();
+
     // Deleting a recording sends nothing.
     await alice.page.getByRole('button', { name: 'Record a voice note' }).click();
     await alice.page.getByRole('button', { name: 'Delete recording' }).click();

@@ -1,3 +1,4 @@
+import { tokens } from '$design';
 import { maxVoiceMs, minVoiceMs } from '$lib/realtime/protocol';
 import { toPeaks, type VoiceNote } from './pack';
 
@@ -14,8 +15,10 @@ class Recorder {
   elapsed = $state(0);
   /** The latest levels, 0 to 1, oldest first, for the live waveform. */
   live = $state<number[]>(Array(liveBars).fill(0));
-  /** The browser refused the mic: the chat shows how to allow it. */
-  denied = $state(false);
+  /** Why the mic can't record: the browser refused it, or it's busy or missing. The chat explains. */
+  problem = $state<'' | 'denied' | 'busy'>('');
+  /** The browser is slow to answer its mic prompt: the chat says where to look. */
+  waiting = $state(false);
 
   #stream: MediaStream | null = null;
   #media: MediaRecorder | null = null;
@@ -25,20 +28,39 @@ class Recorder {
   #levels: number[] = [];
   #startedAt = 0;
   #done: Promise<Blob> = Promise.resolve(new Blob());
+  #asks = 0;
 
+  // A tap while the browser hasn't answered asks again: some browsers fold
+  // their prompt away, and the mic would look dead. The latest ask wins.
   async start() {
-    if (this.state !== 'idle') return;
+    if (this.state === 'recording' || this.state === 'full') return;
+    const ask = ++this.#asks;
     this.state = 'starting';
+    setTimeout(() => (this.waiting = this.state === 'starting' && ask === this.#asks), tokens.duration.micWait);
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    } catch {
-      this.state = 'idle';
-      this.denied = true;
+    } catch (e) {
+      if (ask !== this.#asks || this.state !== 'starting') return;
+      this.#clear();
+      const refused = !(e instanceof DOMException) || e.name === 'NotAllowedError' || e.name === 'SecurityError';
+      this.problem = refused ? 'denied' : 'busy';
       return;
     }
-    if (this.state !== 'starting') return stream.getTracks().forEach((t) => t.stop());
+    if (ask !== this.#asks || this.state !== 'starting') return stream.getTracks().forEach((t) => t.stop());
+    this.waiting = false;
+    try {
+      this.#record(stream);
+    } catch {
+      // The phone can't record this way after all: let go of the mic.
+      stream.getTracks().forEach((t) => t.stop());
+      this.#halt();
+      this.#clear();
+      this.problem = 'busy';
+    }
+  }
 
+  #record(stream: MediaStream) {
     const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t));
     const media = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
     const chunks: Blob[] = [];
@@ -110,6 +132,7 @@ class Recorder {
 
   #clear() {
     this.state = 'idle';
+    this.waiting = false;
     this.elapsed = 0;
     this.live = Array(liveBars).fill(0);
   }
