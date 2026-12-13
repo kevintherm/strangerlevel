@@ -9,6 +9,7 @@ export const duration = {
   milestone: 4000, // how long the level bar stays after a milestone
   hint: 3000, // how long a short hint stays, like the locked mic's
   hold: 450, // press and hold, e.g. on a message to react
+  flash: 1400, // a message lights up after tapping a quote of it
   micWait: 1200, // the browser hasn't answered the mic prompt yet: say where it is
 } as const;
 

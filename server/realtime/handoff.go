@@ -37,6 +37,7 @@ type SavedSeat struct {
 	Country string
 	Key     string
 	Until   time.Time // when the seat is given up, if its person doesn't return
+	Wide    bool      // met outside their mood
 }
 
 // Handoff runs while the process stops: it refuses new connections, saves
@@ -89,7 +90,7 @@ func (r *room) stop(until time.Time) (SavedRoom, bool) {
 	r.do(func() {
 		s := SavedRoom{ID: r.id, Began: r.began, Turns: r.turns.Save(), Log: r.log.Save()}
 		for i, seat := range r.seats {
-			s.Seats[i] = SavedSeat{Device: seat.device, Country: seat.country, Key: seat.key, Until: seat.until}
+			s.Seats[i] = SavedSeat{Device: seat.device, Country: seat.country, Key: seat.key, Until: seat.until, Wide: seat.wide}
 			if seat.conn != nil {
 				s.Seats[i].Until = until
 			}
@@ -151,7 +152,7 @@ func restoredRoom(h *Hub, s SavedRoom, quiet time.Time) *room {
 		done:  make(chan struct{}),
 	}
 	for i, saved := range s.Seats {
-		rm.seats[i] = &seat{device: saved.Device, country: saved.Country, key: saved.Key, until: saved.Until, quiet: quiet}
+		rm.seats[i] = &seat{device: saved.Device, country: saved.Country, key: saved.Key, until: saved.Until, quiet: quiet, wide: saved.Wide}
 	}
 
 	return rm

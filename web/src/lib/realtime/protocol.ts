@@ -12,10 +12,10 @@ export type ServerMessage =
   | { t: 'pong' }
   | { t: 'reconnect' }
   | { t: 'replaced' }
-  | { t: 'waiting' }
-  | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number }
+  | { t: 'waiting'; wide?: boolean }
+  | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number; wide?: boolean }
   | { t: 'key'; key: string }
-  | { t: 'msg'; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; ms?: number; at: number; reacts?: Reacted[] }
+  | { t: 'msg'; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; ms?: number; at: number; reacts?: Reacted[]; re?: number }
   | { t: 'react'; seq: number; from: 'me' | 'them'; cipher?: string; iv?: string }
   | { t: 'xp'; level: number; turns?: number; start?: number; next?: number; milestone?: Milestone }
   | { t: 'away'; until: number }
@@ -32,9 +32,9 @@ export type ClientMessage =
   | { t: 'find'; mood?: Mood }
   | { t: 'cancel' }
   | { t: 'key'; key: string }
-  | { t: 'say'; id: string; text: string }
-  | { t: 'say'; id: string; cipher: string; iv: string; len: number }
-  | { t: 'voice'; id: string; cipher: string; iv: string; ms: number }
+  | { t: 'say'; id: string; text: string; re?: number }
+  | { t: 'say'; id: string; cipher: string; iv: string; len: number; re?: number }
+  | { t: 'voice'; id: string; cipher: string; iv: string; ms: number; re?: number }
   | { t: 'react'; seq: number; cipher?: string; iv?: string }
   | { t: 'resume'; after: number }
   | { t: 'leave' }

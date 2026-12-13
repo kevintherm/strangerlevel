@@ -32,15 +32,16 @@ type seat struct {
 	until   time.Time // while away: when the seat is given up
 	quiet   time.Time // after a restart: until then, the partner isn't told they're away
 	limit   chat.Limiter
+	wide    bool // no one in their mood came: they met anyone
 }
 
-func newRoom(h *Hub, a, b *conn) *room {
+func newRoom(h *Hub, a, b *conn, wide [2]bool) *room {
 	return &room{
 		id:  newRoomID(),
 		hub: h,
 		seats: [2]*seat{
-			{device: a.device, country: a.country, conn: a},
-			{device: b.device, country: b.country, conn: b},
+			{device: a.device, country: a.country, conn: a, wide: wide[0]},
+			{device: b.device, country: b.country, conn: b, wide: wide[1]},
 		},
 		ops:   make(chan func(), 64),
 		done:  make(chan struct{}),

@@ -24,5 +24,6 @@ export const color = {
   // Voice notes: the part of a waveform not played yet.
   waveDim: 'rgba(163, 186, 185, 0.4)',
   onAccentDim: 'rgba(11, 52, 55, 0.35)', // on my own aqua voice note
+  onAccentSoft: 'rgba(11, 52, 55, 0.12)', // a quote inside my own aqua bubble
   accentTrack: 'rgba(133, 206, 209, 0.3)', // behind the sending ring
 } as const;

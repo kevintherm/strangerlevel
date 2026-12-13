@@ -19,6 +19,7 @@ type Entry struct {
 	Cipher string // base64 AES-GCM ciphertext once E2E starts
 	IV     string // base64 12-byte AES-GCM nonce
 	Ms     int    // set for a voice note: its length; Cipher is its audio
+	Re     int    // the earlier message this one replies to, or 0
 	At     time.Time
 	Reacts [2]Reaction // by seat
 }

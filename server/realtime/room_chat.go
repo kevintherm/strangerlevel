@@ -64,7 +64,7 @@ func (r *room) say(from chat.Seat, m Message, now time.Time) {
 	refuse := func(reason string) {
 		r.send(from, Message{Type: TypeError, Reason: reason, ID: m.ID})
 	}
-	if len(m.ID) > 64 || !r.turns.Level().Allows(level.Text) {
+	if len(m.ID) > 64 || !r.turns.Level().Allows(level.Text) || !chat.ValidReply(m.Re, r.log.Last()) {
 		refuse(ErrInvalid)
 		return
 	}
@@ -109,7 +109,7 @@ func (r *room) say(from chat.Seat, m Message, now time.Time) {
 		counted = r.turns.Record(from, m.Text, now)
 	}
 
-	r.deliver(e, counted, before)
+	r.deliver(r.log.Quote(e.Seq, m.Re), counted, before)
 }
 
 // deliver sends a new entry to both people, then the XP when it counted.
@@ -128,7 +128,7 @@ func (r *room) deliver(e chat.Entry, counted bool, before int) {
 func (r *room) message(e chat.Entry, to chat.Seat) Message {
 	m := Message{
 		Type: TypeMsg, Seq: e.Seq, From: "them", At: e.At.UnixMilli(),
-		Text: e.Text, Cipher: e.Cipher, IV: e.IV, Ms: e.Ms,
+		Text: e.Text, Cipher: e.Cipher, IV: e.IV, Ms: e.Ms, Re: e.Re,
 	}
 	if e.From == to {
 		m.From, m.ID = "me", e.ID
@@ -151,6 +151,7 @@ func (r *room) sendState(i chat.Seat) {
 	partner := r.seats[i.Other()]
 	m := r.xp()
 	m.Type, m.Room, m.Country, m.Key, m.Seq = TypeRoom, r.id, partner.country, partner.key, r.log.Last()
+	m.Wide = r.seats[i].wide
 	if partner.conn == nil && partner.quiet.IsZero() {
 		m.Until = partner.until.UnixMilli()
 	}

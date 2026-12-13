@@ -46,6 +46,34 @@ test('mood: different moods still meet once the first has waited 10 seconds', as
     await startSearch(bob.page);
     await expect(bob.page.locator('#chat-input')).toBeHidden(); // not straight away
     await Promise.all([chatOpen(alice, 15_000), chatOpen(bob, 15_000)]);
+
+    // Each chat says, once, that it met outside its mood.
+    await expect(alice.page.getByText('Met outside the Vent mood')).toBeVisible();
+    await expect(bob.page.getByText('Met outside the Flirting mood')).toBeVisible();
+  } finally {
+    await Promise.all(phones.map((p) => p.close()));
+  }
+});
+
+test('mood: alone in a mood, the search says it now looks for anyone', async ({ browser }) => {
+  test.setTimeout(30_000);
+  const phones: Phone[] = [];
+  try {
+    const [alice, bob] = await Promise.all([openPhone(browser), openPhone(browser)]);
+    phones.push(alice, bob);
+    await pick(alice.page, 'Deep talk');
+    await startSearch(alice.page);
+
+    const card = alice.page.getByRole('status').filter({ hasText: "No one's in the Deep talk mood right now" });
+    await expect(card).toBeHidden();
+    await expect(card).toBeVisible({ timeout: 15_000 });
+
+    // Someone in another mood comes along: both chats say they met outside it.
+    await pick(bob.page, 'Chill');
+    await startSearch(bob.page);
+    await Promise.all([chatOpen(alice), chatOpen(bob)]);
+    await expect(alice.page.getByText('Met outside the Deep talk mood')).toBeVisible();
+    await expect(bob.page.getByText('Met outside the Chill mood')).toBeVisible();
   } finally {
     await Promise.all(phones.map((p) => p.close()));
   }

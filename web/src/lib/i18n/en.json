@@ -127,5 +127,16 @@
   "moodChill": "Chill",
   "moodDeep": "Deep talk",
   "moodVent": "Vent",
-  "moodFlirt": "Flirting"
+  "moodFlirt": "Flirting",
+  "reply": "Reply",
+  "replyToThem": "Replying to the stranger",
+  "replyToYou": "Replying to yourself",
+  "replyThem": "Stranger",
+  "replyYou": "You",
+  "replyVoice": "Voice note {time}",
+  "replyGone": "This message is gone",
+  "replyCancel": "Cancel reply",
+  "wideTitle": "No one's in the {mood} mood right now",
+  "wideBody": "Looking for anyone now, so you meet someone sooner.",
+  "metWide": "Met outside the {mood} mood"
 }

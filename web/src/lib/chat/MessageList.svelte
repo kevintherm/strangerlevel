@@ -5,9 +5,8 @@
   import Card from './Card.svelte';
   import { chat } from './chat.svelte';
   import Countdown from './Countdown.svelte';
-  import { rise } from '$lib/motion';
-  import Reactable from '$lib/reactions/Reactable.svelte';
-  import VoiceBubble from '$lib/voice/VoiceBubble.svelte';
+  import Message from './Message.svelte';
+  import { mood, moodNames } from '$lib/mood/mood.svelte';
   import { levelName, unlockAt } from './levels';
 
   let list: HTMLElement;
@@ -25,8 +24,6 @@
     new Date(chat.startedAt).toLocaleTimeString(i18n.lang, { hour: '2-digit', minute: '2-digit' }),
   );
   const [awayBefore, awayAfter] = $derived(i18n.t('awayBody').split('{time}'));
-  // Bubbles grow out of their tail corner.
-  const tail = { me: 'right bottom', them: 'left bottom' };
 
   // Follow new messages, unless the person scrolled up to read.
   $effect.pre(() => {
@@ -49,28 +46,12 @@
 
 <div class="list" bind:this={list} role="log" aria-live="polite" onscroll={track}>
   <p class="system">{startedAt}</p>
+  {#if chat.wide}
+    <p class="system wide">{i18n.t('metWide', { mood: i18n.t(moodNames[mood.current]) })}</p>
+  {/if}
   {#each chat.items as item (item.key)}
-    {#if item.kind === 'msg'}
-      {#if item.state === 'failed'}
-        <button class="bubble me failed" type="button" onclick={() => chat.retry(item.key)} in:rise|global={tail.me}>
-          {item.text}
-          <span class="note">{i18n.t('failed')}</span>
-        </button>
-      {:else if item.state === 'blocked'}
-        <p class="bubble me failed" in:rise|global={tail.me}>
-          {item.text}
-          <span class="note">{i18n.t('filtered')}</span>
-        </p>
-      {:else}
-        <!-- The same element from sending to sent, so a message rises in once. -->
-        <Reactable seq={item.seq} from={item.from}>
-          <p class="bubble {item.from} full" class:sending={item.state === 'sending'}>{item.text}</p>
-        </Reactable>
-      {/if}
-    {:else if item.kind === 'voice'}
-      <Reactable seq={item.seq} from={item.from}>
-        <VoiceBubble {item} onretry={() => chat.retry(item.key)} />
-      </Reactable>
+    {#if item.kind !== 'level'}
+      <Message {item} />
     {:else}
       {@const unlock = unlockAt(item.level)}
       <Card
@@ -123,48 +104,9 @@
     font-size: var(--text-xs);
   }
 
-  .bubble {
-    max-width: 78%;
-    padding: var(--spacing-xs) var(--spacing-m);
-    border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bubble) var(--radius-xs);
-    background: var(--color-surface2);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    text-align: start;
-    transition: opacity var(--duration-base) var(--easing-standard);
-  }
-
-  .me {
-    align-self: flex-end;
-    border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-xs) var(--radius-bubble);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-  }
-
-  .them {
-    align-self: flex-start;
-  }
-
-  /* Inside a Reactable, which already holds it to 78%. */
-  .full {
-    max-width: 100%;
-  }
-
-  .sending {
-    opacity: 0.6;
-  }
-
-  .failed {
-    background: var(--color-surface2);
-    color: var(--color-text);
-    border: 1px solid var(--color-danger);
-  }
-
-  .note {
-    display: block;
-    margin-top: var(--spacing-2xs);
-    color: var(--color-danger);
-    font: var(--text-xs) / var(--leading-normal) var(--font-body);
+  /* Right under the time the chat started. */
+  .system.wide {
+    margin-top: calc(-1 * var(--spacing-xs));
   }
 
   .outline {

@@ -32,6 +32,8 @@ type Message struct {
 	Milestone string  `json:"milestone,omitempty"` // xp: "half" or "level"
 	Reacts    []React `json:"reacts,omitempty"`    // msg: the reactions it has so far
 	Mood      string  `json:"mood,omitempty"`      // find: what to talk about (mood.Mood); empty is any
+	Re        int     `json:"re,omitempty"`        // say, voice, msg: the seq of the message it replies to
+	Wide      bool    `json:"wide,omitempty"`      // waiting, room: no one in your mood, so anyone
 }
 
 // React is one person's encrypted reaction, inside a msg.
@@ -46,8 +48,8 @@ const (
 	TypePing   = "ping"
 	TypeFind   = "find"   // look for a stranger: mood
 	TypeCancel = "cancel" // stop looking
-	TypeSay    = "say"    // send a message: id, text (or cipher, iv, len)
-	TypeVoice  = "voice"  // send a voice note from Lv 2: id, cipher, iv, ms
+	TypeSay    = "say"    // send a message: id, text (or cipher, iv, len), re
+	TypeVoice  = "voice"  // send a voice note from Lv 2: id, cipher, iv, ms, re
 	TypeKey    = "key"    // share this phone's ECDH public key: key
 	TypeReact  = "react"  // react to message seq: cipher, iv (both empty takes it back)
 	TypeResume = "resume" // after reconnecting: after
@@ -62,7 +64,7 @@ const (
 	TypePong      = "pong"
 	TypeReconnect = "reconnect" // the server is restarting: reconnect now
 	TypeReplaced  = "replaced"  // this device opened the app in another tab
-	TypeWaiting   = "waiting"   // in the queue
+	TypeWaiting   = "waiting"   // in the queue; again with wide once it opens to anyone
 	TypeRoom      = "room"      // the chat's state, on match and on reconnect
 	TypeMsg       = "msg"       // a message: seq, from, id (own only), text or cipher, ms (voice), at
 	TypeXP        = "xp"        // level, turns, next, milestone

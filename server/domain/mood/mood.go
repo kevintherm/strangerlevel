@@ -46,3 +46,9 @@ func Same(a, b Mood) bool {
 func Fits(a, b Mood, waited, patience time.Duration) bool {
 	return Same(a, b) || waited >= patience
 }
+
+// Widened reports whether someone in mood a met b only because they waited
+// past Patience, not for their mood. Their phone tells them so.
+func Widened(a, b Mood) bool {
+	return a != Any && !Same(a, b)
+}

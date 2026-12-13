@@ -1,8 +1,6 @@
 <script lang="ts">
   import { i18n } from '$lib/i18n/i18n.svelte';
-  import { mood, moods } from './mood.svelte';
-
-  const names = { any: 'moodAny', chill: 'moodChill', deep: 'moodDeep', vent: 'moodVent', flirt: 'moodFlirt' } as const;
+  import { mood, moodNames as names, moods } from './mood.svelte';
 </script>
 
 <div class="mood">

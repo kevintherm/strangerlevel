@@ -2,6 +2,9 @@
 export const moods = ['any', 'chill', 'deep', 'vent', 'flirt'] as const;
 export type Mood = (typeof moods)[number];
 
+/** Each mood's label key in the i18n files. */
+export const moodNames = { any: 'moodAny', chill: 'moodChill', deep: 'moodDeep', vent: 'moodVent', flirt: 'moodFlirt' } as const;
+
 const key = 'mood';
 const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
 

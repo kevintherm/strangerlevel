@@ -43,7 +43,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Save as contacts | Both people can save each other as contacts, **early** in the climb; that unlocks a history of their chats. **Login is asked for only at that moment** | DECIDED (which level and where history lives: PROPOSED below) |
 | "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
-| Mood matching | **Back on** (owner, 2026-12-13), built the same day. Five moods on the home screen: Apa aja / Anything (default), Santai / Chill, Deep talk, Curhat / Vent, Flirting. The same mood meets first; Anything meets everyone; after `mood.Patience` (10 s) of waiting, anyone. The pick is remembered on the device. The partner's mood isn't shown in the chat | DECIDED |
+| Mood matching | **Back on** (owner, 2026-12-13), built the same day. Five moods on the home screen: Apa aja / Anything (default), Santai / Chill, Deep talk, Curhat / Vent, Flirting. The same mood meets first; Anything meets everyone; after `mood.Patience` (10 s) of waiting, anyone. The pick is remembered on the device. The partner's mood isn't shown in the chat. When the search opens to anyone, a glass card on the search screen says so ("Yang mood Deep talk lagi sepi"), and a chat met that way says "Ketemu di luar mood Deep talk" under its start time, only to the person whose mood was widened (mockup approved and built 2026-12-14). Anything never widens | DECIDED |
 | Country | Each user's country flag is shown, from Cloudflare's `CF-IPCountry` | DECIDED |
 | Flags | Image assets for all countries (not hand-drawn shapes), from `flag-icons` (MIT), one file per country, loaded only when shown | DECIDED |
 | Stranger reveal | **Unblur by level.** What unblurs: owner's leaning is a photo, asked for only once saving as contacts is unlocked and the person has logged in | DECIDED (what: owner's tentative idea, confirm before building) |
@@ -103,6 +103,15 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 - Not a turn: reactions don't count for XP.
 - Kept with the message in the room's memory, so they come back after a reconnect, a reload and a deploy. A message the room no longer remembers can't get one.
 - Not counted in the daily stats.
+
+### Swipe to reply (DECIDED: mockup approved 2026-12-14, built the same day)
+
+- From Lv 1. Swipe any message to the right, yours or theirs. An arrow grows beside it and fills in once letting go would reply (`size.swipe`, 64 px), with a short buzz. Up and down stay the list's scroll.
+- The message being replied to shows above the message field ("Bales orang asing"); × or Escape cancels it. Keyboards get a hidden "Bales" button by each message, like "React".
+- A sent reply carries the quote on top inside its bubble, 2 lines at most; above a voice note's pill, since the pill has no room. A quoted voice note shows the mic and its length. Tapping a quote scrolls to the original and lights it up (`duration.flash`).
+- Only the quoted message's number (`re`) goes to the server; each phone draws the quote from its own copy, so encrypted text stays encrypted. One the phone no longer has shows "Pesan ini udah nggak ada".
+- A reply is a message like any other for XP.
+- Known risk: on iPhone, a swipe that starts at the very left edge is Safari's back gesture. Rejoin covers it; not tested on a real iPhone yet.
 
 ### Contacts and history (PROPOSED)
 
@@ -257,6 +266,8 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
 - Matching: `find{mood}` (empty is any); the matchmaker (`server/realtime/matchmaker.go`) seats the same mood first, then anyone once one of the two has waited `mood.Patience`. Rules: `server/domain/mood`. Phone side: `web/src/lib/mood/`.
 - Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
+- Replies: `say` and `voice` may carry `re`, the seq of an earlier message (`chat.ValidReply`); `msg` carries it back. Phone side: `web/src/lib/reply/`.
+- Mood fallback: once someone's patience runs out and they're still waiting, the matchmaker sends `waiting{wide: true}`; `room{wide: true}` tells each person who met outside their mood (`mood.Widened`, kept in a saved room too).
 - Voice notes: `voice{id, cipher, iv, ms}` from Lv 2 (`server/realtime/room_voice.go`); both phones get `msg` with `ms` set. A frame may be up to 600 KB (`maxRead`) for them; `chat.ValidVoice` checks 1–62 s and at most 400 KB. Phone side: `web/src/lib/voice/` (recorder, player, bundle, UI).
 - Reactions: `react{seq, cipher, iv}` (both empty takes it back), at most 64 bytes of plaintext (`chat.MaxReactBytes`; the longest emoji is ~35), once keys are shared (`server/realtime/room_react.go`). Both phones get `react{seq, from, cipher, iv}`; `msg` carries `reacts` on replay, and `resume` resends the reactions on messages the phone already has. Phone side: `web/src/lib/reactions/`.
 - Block and report: `block` and `report{reason}` end the chat with `ended{reason: blocked|reported}` for the sender and `ended{reason: left}` for the partner. `find` from a banned device gets `banned{until}`. The hub reaches the database only through the `realtime.Safety` interface (`models.Safety`; tests use memory).
@@ -314,7 +325,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), mood/ (home mood row), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
   emoji.plugin.ts           builds the emoji list for the "+" sheet at build time

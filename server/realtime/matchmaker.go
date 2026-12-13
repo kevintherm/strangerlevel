@@ -14,7 +14,7 @@ import (
 type matchmaker struct {
 	ops      chan func()
 	queue    []waiting
-	start    func(a, b *conn) (okA, okB bool)
+	start    func(a, b *conn, wide [2]bool) (okA, okB bool)
 	blocked  func(a, b string) bool
 	patience time.Duration
 }
@@ -26,7 +26,7 @@ type waiting struct {
 	since time.Time
 }
 
-func newMatchmaker(start func(a, b *conn) (bool, bool), blocked func(a, b string) bool) *matchmaker {
+func newMatchmaker(start func(a, b *conn, wide [2]bool) (bool, bool), blocked func(a, b string) bool) *matchmaker {
 	m := &matchmaker{ops: make(chan func(), 256), start: start, blocked: blocked, patience: mood.Patience}
 	go func() {
 		for op := range m.ops {
@@ -49,8 +49,16 @@ func (m *matchmaker) join(c *conn, md mood.Mood) {
 		m.queue = append(m.queue, me)
 		c.send(Message{Type: TypeWaiting})
 		if md != mood.Any {
-			// Nobody else may come along: look again once their patience runs out.
-			time.AfterFunc(m.patience, func() { m.ops <- m.settle })
+			// Nobody else may come along: look again once their patience runs
+			// out, and tell them if they are now looking for anyone.
+			time.AfterFunc(m.patience, func() {
+				m.ops <- func() {
+					m.settle()
+					if slices.ContainsFunc(m.queue, func(w waiting) bool { return w.c == c && w.since == me.since }) {
+						c.send(Message{Type: TypeWaiting, Wide: true})
+					}
+				}
+			})
 		}
 	}
 }
@@ -74,7 +82,8 @@ func (m *matchmaker) seat(me waiting, now time.Time) bool {
 			if !fits || m.blocked(other.c.device, me.c.device) {
 				continue
 			}
-			okOther, okMe := m.start(other.c, me.c)
+			wide := [2]bool{mood.Widened(other.mood, me.mood), mood.Widened(me.mood, other.mood)}
+			okOther, okMe := m.start(other.c, me.c, wide)
 			if !okOther {
 				m.queue = slices.Delete(m.queue, i, i+1)
 				i--

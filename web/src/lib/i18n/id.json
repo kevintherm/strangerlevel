@@ -127,5 +127,16 @@
   "moodChill": "Santai",
   "moodDeep": "Deep talk",
   "moodVent": "Curhat",
-  "moodFlirt": "Flirting"
+  "moodFlirt": "Flirting",
+  "reply": "Bales",
+  "replyToThem": "Bales orang asing",
+  "replyToYou": "Bales pesan kamu sendiri",
+  "replyThem": "Orang asing",
+  "replyYou": "Kamu",
+  "replyVoice": "Voice note {time}",
+  "replyGone": "Pesan ini udah nggak ada",
+  "replyCancel": "Batal bales",
+  "wideTitle": "Yang mood {mood} lagi sepi",
+  "wideBody": "Sekarang dicariin siapa aja, biar cepet ketemu.",
+  "metWide": "Ketemu di luar mood {mood}"
 }

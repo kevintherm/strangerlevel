@@ -39,16 +39,17 @@ export class ChatWire {
     void this.#e2e.setPeer(key);
   }
 
-  async sendSay(id: string, text: string, lastSeq: number, forceEncrypt = false) {
+  /** re is the message it replies to: only its number goes out, never its text. */
+  async sendSay(id: string, text: string, re: number | undefined, lastSeq: number, forceEncrypt = false) {
     const gen = this.#gen;
     if (!forceEncrypt && lastSeq < plainMessages) {
-      socket.send({ t: 'say', id, text });
+      socket.send({ t: 'say', id, text, re });
       return;
     }
     if (!(await this.#e2e.whenReady()) || gen !== this.#gen) return;
     const box = await this.#e2e.encrypt(text);
     if (gen !== this.#gen) return;
-    socket.send({ t: 'say', id, ...box });
+    socket.send({ t: 'say', id, ...box, re });
   }
 
   async readText(m: Msg, gen: number): Promise<string | null> {
@@ -61,12 +62,12 @@ export class ChatWire {
   }
 
   /** Voice notes are always encrypted: they unlock long after plainMessages. */
-  async sendVoice(id: string, note: VoiceNote) {
+  async sendVoice(id: string, note: VoiceNote, re?: number) {
     const gen = this.#gen;
     if (!(await this.#e2e.whenReady()) || gen !== this.#gen) return;
     const box = await this.#e2e.encryptBytes(await pack(note));
     if (gen !== this.#gen) return;
-    socket.send({ t: 'voice', id, ...box, ms: note.ms });
+    socket.send({ t: 'voice', id, ...box, ms: note.ms, re });
   }
 
   /** A received voice note as a playable URL, '' when its audio is gone. */

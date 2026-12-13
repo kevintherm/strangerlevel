@@ -4,6 +4,8 @@
   import { maxLength } from '$lib/realtime/protocol';
   import { tokens } from '$design';
   import { dim, rise } from '$lib/motion';
+  import ReplyBar from '$lib/reply/ReplyBar.svelte';
+  import { reply } from '$lib/reply/reply.svelte';
   import RecordBar from '$lib/voice/RecordBar.svelte';
   import { recorder } from '$lib/voice/recorder.svelte';
   import { chat } from './chat.svelte';
@@ -55,6 +57,9 @@
 {/if}
 
 <Glass class="composer" bind:height enter="up" exit>
+  {#if reply.to}
+    <ReplyBar />
+  {/if}
   {#if recording}
   <RecordBar />
   {:else}

@@ -13,6 +13,8 @@
     flag: 'M5 21V4h12l-2 4 2 4H5',
     check: 'M5 12.5l4.5 4.5L19 7.5',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+    reply: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v4',
+    shuffle: 'M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
   } as const;
 
   export type IconName = keyof typeof paths | 'more' | 'play' | 'pause';

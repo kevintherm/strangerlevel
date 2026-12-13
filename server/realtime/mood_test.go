@@ -71,3 +71,37 @@ func TestAnUnknownMoodIsRefused(t *testing.T) {
 		t.Errorf("got %+v", m)
 	}
 }
+
+func TestAPhoneHearsWhenItsMoodWidens(t *testing.T) {
+	base := moodHub(t)
+	deep, chill, anything, vent := dial(t, base, "device-a", "ID"), dial(t, base, "device-b", "SG"),
+		dial(t, base, "device-c", "MY"), dial(t, base, "device-d", "TH")
+
+	find(deep, "deep")
+	if m := deep.expect(TypeWaiting); m.Wide {
+		t.Fatal("widened before its patience ran out")
+	}
+	if m := deep.expect(TypeWaiting); !m.Wide {
+		t.Fatal("no word that the search widened")
+	}
+
+	// Both met outside their mood, and both chats say so, also after a rejoin.
+	find(chill, "chill")
+	if m := deep.expect(TypeRoom); !m.Wide {
+		t.Error("deep's chat doesn't say it met outside its mood")
+	}
+	if m := chill.expect(TypeRoom); !m.Wide {
+		t.Error("chill's chat doesn't say it met outside its mood")
+	}
+
+	// Anything never widens, and neither does a mood that Anything met.
+	find(vent, "vent")
+	vent.expect(TypeWaiting)
+	find(anything, "")
+	if m := anything.expect(TypeRoom); m.Wide {
+		t.Error("anything widened")
+	}
+	if m := vent.expect(TypeRoom); m.Wide {
+		t.Error("vent widened, though anything is its mood too")
+	}
+}

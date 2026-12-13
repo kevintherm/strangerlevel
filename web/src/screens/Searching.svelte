@@ -5,7 +5,12 @@
   import Icon from '$lib/components/Icon.svelte';
   import { chat } from '$lib/chat/chat.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
+  import WideCard from '$lib/mood/WideCard.svelte';
 </script>
+
+{#if chat.wide}
+  <WideCard />
+{/if}
 
 <main in:dim>
   <div class="pair" role="img" aria-label={i18n.t('searchArt')}>

@@ -127,7 +127,7 @@ func (h *Hub) roomOf(device string) *room {
 
 // startRoom seats a and b together, unless one of them is gone or already
 // in a room. It reports which of the two can still be matched.
-func (h *Hub) startRoom(a, b *conn) (okA, okB bool) {
+func (h *Hub) startRoom(a, b *conn, wide [2]bool) (okA, okB bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
@@ -137,7 +137,7 @@ func (h *Hub) startRoom(a, b *conn) (okA, okB bool) {
 		return okA, okB
 	}
 
-	rm := newRoom(h, a, b)
+	rm := newRoom(h, a, b, wide)
 	h.rooms[a.device], h.rooms[b.device] = rm, rm
 	go rm.loop()
 	h.count.Add(stats.ChatsStarted, 1)

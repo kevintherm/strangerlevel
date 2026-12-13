@@ -11,6 +11,7 @@ export const radius = {
   sheet: 36, // inset spacing.xs (8)
   inSheet: 26, // a row inside a sheet: sheet minus layout.glassPad (10)
   bubble: 20, // chat bubbles; the corner by the sender is xs
+  quote: 12, // a quoted message inside a bubble: bubble minus its 8 inset
   pill: 999,
 } as const;
 
@@ -29,6 +30,8 @@ export const size = {
   react: 28, // the reaction badge under a bubble
   emojiSheet: 560, // the sheet of every emoji, on a tall enough screen
   dragSlop: 10, // how far a press may move and still be a press
+  swipe: 64, // how far a message slides right to start a reply
+  replyIcon: 32, // the arrow that appears beside a message being swiped
   waveBar: 3,
   waveGap: 2,
   recDot: 10,

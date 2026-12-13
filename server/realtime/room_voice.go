@@ -19,7 +19,7 @@ func (r *room) voice(from chat.Seat, m Message, now time.Time) {
 		return
 	}
 	switch {
-	case m.ID == "" || len(m.ID) > 64 || m.Text != "":
+	case m.ID == "" || len(m.ID) > 64 || m.Text != "" || !chat.ValidReply(m.Re, r.log.Last()):
 		refuse(ErrInvalid)
 	case !r.turns.Level().Allows(level.Voice) || !r.keysReady():
 		refuse(ErrInvalid)
@@ -32,7 +32,7 @@ func (r *room) voice(from chat.Seat, m Message, now time.Time) {
 		e, _ := r.log.AddVoice(from, m.ID, m.Cipher, m.IV, m.Ms, now)
 		// A voice note counts like a message with something in it.
 		counted := r.turns.RecordLength(from, chat.MinTurnLength, now)
-		r.deliver(e, counted, before)
+		r.deliver(r.log.Quote(e.Seq, m.Re), counted, before)
 		r.hub.count.Add(stats.VoiceNotes, 1)
 	}
 }
