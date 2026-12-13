@@ -1,6 +1,8 @@
 package realtime
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"time"
 
 	"app/domain/chat"
@@ -9,6 +11,7 @@ import (
 // room is one chat between two people. Everything about it lives in its own
 // goroutine, so it needs no locks: other goroutines hand it work through ops.
 type room struct {
+	id    string
 	hub   *Hub
 	seats [2]*seat
 	turns chat.Turns
@@ -22,6 +25,7 @@ type room struct {
 type seat struct {
 	device  string
 	country string
+	key     string    // base64 ECDH P-256 public key, once shared
 	conn    *conn     // nil while the person is away
 	until   time.Time // while away: when the seat is given up
 	limit   chat.Limiter
@@ -29,6 +33,7 @@ type seat struct {
 
 func newRoom(h *Hub, a, b *conn) *room {
 	return &room{
+		id:  newRoomID(),
 		hub: h,
 		seats: [2]*seat{
 			{device: a.device, country: a.country, conn: a},
@@ -37,6 +42,13 @@ func newRoom(h *Hub, a, b *conn) *room {
 		ops:  make(chan func(), 64),
 		done: make(chan struct{}),
 	}
+}
+
+func newRoomID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:])
+
+	return hex.EncodeToString(b[:])
 }
 
 func (r *room) loop() {
@@ -146,6 +158,14 @@ func (r *room) seatOf(device string) (*seat, chat.Seat) {
 	}
 
 	return nil, 0
+}
+
+func (r *room) hasAnyKey() bool {
+	return r.seats[0].key != "" || r.seats[1].key != ""
+}
+
+func (r *room) keysReady() bool {
+	return r.seats[0].key != "" && r.seats[1].key != ""
 }
 
 func (r *room) send(to chat.Seat, m Message) {

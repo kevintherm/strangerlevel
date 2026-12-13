@@ -11,7 +11,12 @@ type Message struct {
 	Type      string `json:"t"`
 	Device    string `json:"device,omitempty"`
 	ID        string `json:"id,omitempty"`        // the sender's own ID for a message
-	Text      string `json:"text,omitempty"`      // message text
+	Room      string `json:"room,omitempty"`      // random ID for this chat, sent in room
+	Key       string `json:"key,omitempty"`       // base64 uncompressed P-256 public key
+	Text      string `json:"text,omitempty"`      // plaintext message (first chat.Plain messages)
+	Cipher    string `json:"cipher,omitempty"`    // base64 AES-GCM ciphertext after chat.Plain
+	IV        string `json:"iv,omitempty"`        // base64 12-byte AES-GCM nonce
+	Len       int    `json:"len,omitempty"`       // trimmed rune length of an encrypted message
 	Seq       int    `json:"seq,omitempty"`       // a message's number in its room
 	After     int    `json:"after,omitempty"`     // resume: the last seq the phone has
 	From      string `json:"from,omitempty"`      // "me" or "them"
@@ -31,7 +36,8 @@ const (
 	TypePing   = "ping"
 	TypeFind   = "find"   // look for a stranger
 	TypeCancel = "cancel" // stop looking
-	TypeSay    = "say"    // send a message: id, text
+	TypeSay    = "say"    // send a message: id, text (or cipher, iv, len)
+	TypeKey    = "key"    // share this phone's ECDH public key: key
 	TypeResume = "resume" // after reconnecting: after
 	TypeLeave  = "leave"  // end the chat on purpose
 	TypeBlock  = "block"  // end the chat and never meet again; also after it ended
@@ -67,6 +73,7 @@ const (
 
 	ErrInvalid  = "invalid"
 	ErrSlowDown = "slow-down"
+	ErrEncrypt  = "encrypt" // past chat.Plain: encrypt the message and resend
 )
 
 // fingerprint lets a phone recognise its own device ID without the server

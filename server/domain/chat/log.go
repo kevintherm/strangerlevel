@@ -12,11 +12,13 @@ const Plain = 6
 
 // Entry is one message, numbered in the order the room accepted it.
 type Entry struct {
-	Seq  int
-	From Seat
-	ID   string // the sender's own ID for it, so a resend isn't doubled
-	Text string
-	At   time.Time
+	Seq    int
+	From   Seat
+	ID     string // the sender's own ID for it, so a resend isn't doubled
+	Text   string // set for the first Plain messages
+	Cipher string // base64 AES-GCM ciphertext once E2E starts
+	IV     string // base64 12-byte AES-GCM nonce
+	At     time.Time
 }
 
 // Log numbers messages and remembers the recent ones.
@@ -26,21 +28,40 @@ type Log struct {
 	last    int
 }
 
-// Add appends a message. When the sender already sent one with this ID
-// (a resend after reconnecting), it returns that entry and false.
+// Add appends a plaintext message. When the sender already sent one with
+// this ID (a resend after reconnecting), it returns that entry and false.
 func (l *Log) Add(from Seat, id, text string, at time.Time) (Entry, bool) {
-	if id != "" {
-		for i := len(l.entries) - 1; i >= 0; i-- {
-			if e := l.entries[i]; e.From == from && e.ID == id {
-				return e, false
-			}
+	return l.append(Entry{From: from, ID: id, Text: text, At: at})
+}
+
+// AddCipher appends an encrypted message. Encrypted entries never enter First.
+func (l *Log) AddCipher(from Seat, id, cipher, iv string, at time.Time) (Entry, bool) {
+	return l.append(Entry{From: from, ID: id, Cipher: cipher, IV: iv, At: at})
+}
+
+// Find returns an earlier message from seat with id, if it is still remembered.
+func (l *Log) Find(from Seat, id string) (Entry, bool) {
+	if id == "" {
+		return Entry{}, false
+	}
+	for i := len(l.entries) - 1; i >= 0; i-- {
+		if prev := l.entries[i]; prev.From == from && prev.ID == id {
+			return prev, true
 		}
 	}
 
+	return Entry{}, false
+}
+
+func (l *Log) append(e Entry) (Entry, bool) {
+	if prev, ok := l.Find(e.From, e.ID); ok {
+		return prev, false
+	}
+
 	l.last++
-	e := Entry{Seq: l.last, From: from, ID: id, Text: text, At: at}
+	e.Seq = l.last
 	l.entries = append(l.entries, e)
-	if len(l.first) < Plain {
+	if e.Cipher == "" && len(l.first) < Plain {
 		l.first = append(l.first, e)
 	}
 	if len(l.entries) > keep {

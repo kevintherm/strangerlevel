@@ -7,7 +7,7 @@ import (
 	"app/domain/level"
 )
 
-// handle runs a phone's say, resume, leave, block or report in the room's goroutine.
+// handle runs a phone's say, key, resume, leave, block or report in the room's goroutine.
 func (r *room) handle(c *conn, m Message) {
 	r.do(func() {
 		s, i := r.seatOf(c.device)
@@ -18,6 +18,8 @@ func (r *room) handle(c *conn, m Message) {
 		switch m.Type {
 		case TypeSay:
 			r.say(i, m, time.Now())
+		case TypeKey:
+			r.shareKey(i, m.Key)
 		case TypeResume:
 			for _, e := range r.log.After(m.After) {
 				r.send(i, r.message(e, i))
@@ -37,31 +39,68 @@ func (r *room) handle(c *conn, m Message) {
 	})
 }
 
+func (r *room) shareKey(from chat.Seat, key string) {
+	if !chat.ValidKey(key) {
+		r.send(from, Message{Type: TypeError, Reason: ErrInvalid})
+		return
+	}
+	s := r.seats[from]
+	if s.key != "" {
+		if s.key != key {
+			r.send(from, Message{Type: TypeError, Reason: ErrInvalid})
+		}
+		return
+	}
+	s.key = key
+	r.send(from.Other(), Message{Type: TypeKey, Key: key})
+}
+
 func (r *room) say(from chat.Seat, m Message, now time.Time) {
 	refuse := func(reason string) {
 		r.send(from, Message{Type: TypeError, Reason: reason, ID: m.ID})
 	}
-
-	switch {
-	case len(m.ID) > 64 || !chat.ValidText(m.Text):
+	if len(m.ID) > 64 || !r.turns.Level().Allows(level.Text) {
 		refuse(ErrInvalid)
-		return
-	case !r.turns.Level().Allows(level.Text):
-		refuse(ErrInvalid)
-		return
-	case !r.seats[from].limit.Allow(now):
-		refuse(ErrSlowDown)
 		return
 	}
-
-	e, added := r.log.Add(from, m.ID, m.Text, now)
-	if !added {
+	if e, ok := r.log.Find(from, m.ID); ok {
 		r.send(from, r.message(e, from)) // a resend: confirm it again
 		return
 	}
 
-	before := r.turns.Count()
-	counted := r.turns.Record(from, m.Text, now)
+	var (
+		e       chat.Entry
+		counted bool
+		before  = r.turns.Count()
+	)
+	if m.Cipher != "" || m.IV != "" {
+		plainBytes, ok := chat.ValidCipher(m.Cipher, m.IV)
+		switch {
+		case m.Text != "" || !ok || r.log.Last() < chat.Plain || !r.keysReady():
+			refuse(ErrInvalid)
+			return
+		case !r.seats[from].limit.Allow(now):
+			refuse(ErrSlowDown)
+			return
+		}
+		e, _ = r.log.AddCipher(from, m.ID, m.Cipher, m.IV, now)
+		counted = r.turns.RecordLength(from, chat.EffectiveLength(m.Len, plainBytes), now)
+	} else {
+		switch {
+		case !chat.ValidText(m.Text):
+			refuse(ErrInvalid)
+			return
+		case r.log.Last() >= chat.Plain && r.hasAnyKey():
+			refuse(ErrEncrypt)
+			return
+		case !r.seats[from].limit.Allow(now):
+			refuse(ErrSlowDown)
+			return
+		}
+		e, _ = r.log.Add(from, m.ID, m.Text, now)
+		counted = r.turns.Record(from, m.Text, now)
+	}
+
 	xp := r.xp()
 	xp.Milestone = level.Milestone(before, r.turns.Count())
 	for _, to := range []chat.Seat{from, from.Other()} {
@@ -74,7 +113,10 @@ func (r *room) say(from chat.Seat, m Message, now time.Time) {
 
 // message is e as the person in seat to sees it.
 func (r *room) message(e chat.Entry, to chat.Seat) Message {
-	m := Message{Type: TypeMsg, Seq: e.Seq, Text: e.Text, At: e.At.UnixMilli(), From: "them"}
+	m := Message{
+		Type: TypeMsg, Seq: e.Seq, From: "them", At: e.At.UnixMilli(),
+		Text: e.Text, Cipher: e.Cipher, IV: e.IV,
+	}
 	if e.From == to {
 		m.From, m.ID = "me", e.ID
 	}
@@ -90,7 +132,7 @@ func (r *room) xp() Message {
 func (r *room) sendState(i chat.Seat) {
 	partner := r.seats[i.Other()]
 	m := r.xp()
-	m.Type, m.Country, m.Seq = TypeRoom, partner.country, r.log.Last()
+	m.Type, m.Room, m.Country, m.Key, m.Seq = TypeRoom, r.id, partner.country, partner.key, r.log.Last()
 	if partner.conn == nil {
 		m.Until = partner.until.UnixMilli()
 	}

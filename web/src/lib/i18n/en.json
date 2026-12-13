@@ -80,5 +80,6 @@
   "bannedTitle": "You can't chat yet",
   "bannedBody": "Several people reported you in the last day.",
   "bannedUntil": "You can chat again from {date}.",
-  "ok": "OK"
+  "ok": "OK",
+  "cantDecrypt": "Encrypted message can't be read in a new tab."
 }

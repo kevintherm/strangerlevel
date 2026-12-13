@@ -11,20 +11,23 @@ export type ServerMessage =
   | { t: 'reconnect' }
   | { t: 'replaced' }
   | { t: 'waiting' }
-  | { t: 'room'; level: number; turns?: number; start?: number; next?: number; country?: string; seq?: number; until?: number }
-  | { t: 'msg'; seq: number; from: 'me' | 'them'; id?: string; text: string; at: number }
+  | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number }
+  | { t: 'key'; key: string }
+  | { t: 'msg'; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; at: number }
   | { t: 'xp'; level: number; turns?: number; start?: number; next?: number; milestone?: Milestone }
   | { t: 'away'; until: number }
   | { t: 'back' }
   | { t: 'ended'; reason: EndReason }
   | { t: 'banned'; until: number }
-  | { t: 'error'; reason: 'invalid' | 'slow-down'; id?: string };
+  | { t: 'error'; reason: 'invalid' | 'slow-down' | 'encrypt'; id?: string };
 
 export type ClientMessage =
   | { t: 'ping' }
   | { t: 'find' }
   | { t: 'cancel' }
+  | { t: 'key'; key: string }
   | { t: 'say'; id: string; text: string }
+  | { t: 'say'; id: string; cipher: string; iv: string; len: number }
   | { t: 'resume'; after: number }
   | { t: 'leave' }
   | { t: 'block' }
@@ -32,3 +35,6 @@ export type ClientMessage =
 
 /** The longest message the server accepts, in characters. */
 export const maxLength = 1000;
+
+/** Plaintext messages sent before end-to-end encryption begins. */
+export const plainMessages = 6;

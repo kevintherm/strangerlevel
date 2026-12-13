@@ -40,10 +40,16 @@ type Turns struct {
 
 // Record reports whether a message from seat at time at counts as a turn.
 func (t *Turns) Record(from Seat, text string, at time.Time) bool {
+	return t.RecordLength(from, utf8.RuneCountInString(strings.TrimSpace(text)), at)
+}
+
+// RecordLength reports whether a message of length runes counts as a turn.
+// Used for encrypted messages whose text the server cannot read.
+func (t *Turns) RecordLength(from Seat, length int, at time.Time) bool {
 	if t.started && from == t.last {
 		return false
 	}
-	if utf8.RuneCountInString(strings.TrimSpace(text)) < MinTurnLength {
+	if length < MinTurnLength {
 		return false
 	}
 	if t.started && at.Sub(t.lastAt) < TurnGap {

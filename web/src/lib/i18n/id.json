@@ -80,5 +80,6 @@
   "bannedTitle": "Kamu belum bisa ngobrol",
   "bannedBody": "Beberapa orang ngelaporin kamu dalam sehari terakhir.",
   "bannedUntil": "Bisa ngobrol lagi mulai {date}.",
-  "ok": "Oke"
+  "ok": "Oke",
+  "cantDecrypt": "Pesan terenkripsi nggak bisa dibaca di tab baru."
 }
