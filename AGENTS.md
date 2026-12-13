@@ -171,7 +171,7 @@ Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short an
 | Deploys | **No downtime**: two copies only during a deploy, switched by **Caddy as a separate service** (never embedded: it must outlive app restarts) | DECIDED |
 | Backups | **None for now.** Losing the VPS disk loses bans and reports; accepted | DECIDED |
 | Video relay | **`pion/turn` embedded** in the same binary (needs a UDP port range), only when phones can't connect directly | DECIDED (built after the baseline) |
-| End-to-end encryption | Web Crypto: ECDH P-256 key agreement after the first ~6 messages, AES-GCM per message. Voice notes encrypted on the phone before upload. Game moves and level events stay readable by the server | PROPOSED |
+| End-to-end encryption | Web Crypto: ECDH P-256 key exchange on room entry, HKDF-SHA-256 key derived with the room ID, AES-256-GCM per message after the first `chat.Plain` (6) plaintext messages (built 2026-12-13). Voice notes will encrypt on the phone before upload; game moves and level events stay readable by the server | DECIDED |
 | Analytics | Server-side counters in SQLite (§2) plus Cloudflare Web Analytics for page views | PROPOSED |
 
 ### Clean architecture, in Laravel Go's layout
@@ -208,7 +208,8 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - Each conn has a 64-message send queue; a phone that can't keep up is dropped and reconnects. Pings every 25 s (Cloudflare drops sockets idle for 100 s).
 - No lost messages: room messages carry sequence numbers; on reconnect the phone sends the last one it saw and the room resends the rest. The phone queues what it typed while offline.
 - XP messages carry `start` (where this level began), `next` (where the next one begins) and a `milestone` (`half` or `level`) when one was just reached; the chat shows its progress bar for `duration.milestone` (4 s) only then.
-- Rejoin: a dropped person is marked away and the partner is held for 5 minutes. With end-to-end encryption, the room key is kept in the tab's `sessionStorage` so a reload can still read the chat.
+- Rejoin: a dropped person is marked away and the partner is held for 5 minutes. With end-to-end encryption, each room has a random `room` ID and the keypair lives in `sessionStorage` (`web/src/lib/chat/e2e.ts`) so a reload still decrypts replayed messages.
+- End-to-end encryption: both phones share a P-256 public key via `key` on room entry (partner's key is also sent in `room` on rejoin). Messages 1–6 (`chat.Plain`) are plaintext (kept for reports); message 7+ sends `{cipher, iv, len}` (AES-256-GCM with the room ID as AAD). Plaintext past `chat.Plain` gets `error{reason: encrypt}` so the client transparently encrypts and resends. Encrypted messages never enter `log.First()`.
 - Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
 - Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
 - Block and report: `block` and `report{reason}` end the chat with `ended{reason: blocked|reported}` for the sender and `ended{reason: left}` for the partner. `find` from a banned device gets `banned{until}`. The hub reaches the database only through the `realtime.Safety` interface (`models.Safety`; tests use memory).
@@ -242,13 +243,15 @@ Known detail: `index.html` is a static file, so it doesn't run the web middlewar
 
 ```
 AGENTS.md, CLAUDE.md        this file; CLAUDE.md just imports it
-package.json                npm workspaces (web) + scripts: dev, build, check, spike
-scripts/                    check-lines.sh (200-line rule), check-go.sh
+package.json                npm workspaces (web) + scripts: dev, build, check, e2e, spike
+playwright.config.ts        Playwright browser E2E config (390×844 mobile viewport, 1 worker)
+e2e/                        Playwright browser E2E tests against the real binary + temp SQLite DB
+scripts/                    check-lines.sh (200-line rule), check-go.sh, e2e-server.sh
 deploy/                     Caddyfile, strangerlevel@.service, deploy.sh
 server/                     Laravel Go app (module "app"); server/AGENTS.md has its conventions
   main.go, bootstrap/, routes/, services/, commands/, jobs/
   domain/level/             level table, thresholds, milestones
-  domain/chat/              turns, rate limit, message log
+  domain/chat/              turns, rate limit, message log, E2E validation
   domain/safety/            report reasons, ban rules
   models/                   safety.go: blocks, reports, bans in SQLite
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
@@ -258,7 +261,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state + chat UI), safety/ (18+ check, report, block, ban sheets), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
 ```
@@ -308,6 +311,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 | `npm run dev:web` | Vite on :5173, proxying `/ws` and `/online` to the server. Tabs share one device cookie (cookies ignore ports), so test a chat with a second, scripted client |
 | `npm run build` | Build the web app into `server/public/`, then the Go binary |
 | `npm run check` | 200-line rule, Svelte type check, gofmt, domain import rule, vet, tests with `-race` |
+| `npm run e2e` | Build the app and run the Playwright browser E2E suite against a temporary SQLite DB (`npm run e2e:run` skips the rebuild) |
 | `npm run spike` | Run the real binary: device cookie + shutdown hand-off |
 | `DEPLOY_HOST=user@vps sh deploy/deploy.sh` | Zero-downtime deploy (not yet tried on the real VPS) |
 

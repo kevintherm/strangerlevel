@@ -1,15 +1,22 @@
 {
   "name": "strangerlevel",
   "private": true,
-  "workspaces": ["web"],
+  "workspaces": [
+    "web"
+  ],
   "scripts": {
     "dev:web": "npm run dev -w web",
     "dev:server": "cd server && go run github.com/air-verse/air@v1.67.4",
     "build": "npm run build -w web && cd server && go build -o app .",
     "check": "sh scripts/check-lines.sh && npm run check -w web && sh scripts/check-go.sh",
+    "e2e": "npm run build && playwright test",
+    "e2e:run": "playwright test",
     "spike": "cd server && go test -tags spike -v -count=1 ./tests/spike"
   },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

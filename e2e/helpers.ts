@@ -1,0 +1,74 @@
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+
+export interface Frame {
+  dir: 'sent' | 'recv';
+  raw: string;
+  data: Record<string, unknown>;
+}
+
+export interface Phone {
+  ctx: BrowserContext;
+  page: Page;
+  frames: Frame[];
+  close: () => Promise<void>;
+}
+
+export interface PhoneOptions {
+  locale?: string;
+  colorScheme?: 'dark' | 'light';
+}
+
+export async function openPhone(browser: Browser, opts: PhoneOptions = {}): Promise<Phone> {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    locale: opts.locale ?? 'en-US',
+    colorScheme: opts.colorScheme ?? 'dark',
+  });
+  const page = await ctx.newPage();
+  const frames: Frame[] = [];
+
+  page.on('websocket', (ws) => {
+    ws.on('framesent', ({ payload }) => record(frames, 'sent', payload));
+    ws.on('framereceived', ({ payload }) => record(frames, 'recv', payload));
+  });
+
+  await page.goto('/');
+  // Wait until the WebSocket opens and enables the CTA.
+  const cta = page.getByRole('button', { name: /Start chatting|Mulai ngobrol/ });
+  await expect(cta).toBeEnabled({ timeout: 10_000 });
+
+  return { ctx, page, frames, close: () => ctx.close() };
+}
+
+export async function startSearch(page: Page) {
+  await page.getByRole('button', { name: /Start chatting|Mulai ngobrol/ }).click();
+  const agree = page.getByRole('button', { name: /I'm 18\+ and agree|Saya 18\+ dan setuju/ });
+  if (await agree.isVisible({ timeout: 1000 }).catch(() => false)) {
+    await agree.click();
+  }
+}
+
+export async function matchPair(browser: Browser, opts: PhoneOptions = {}): Promise<[Phone, Phone]> {
+  const [alice, bob] = await Promise.all([openPhone(browser, opts), openPhone(browser, opts)]);
+  await Promise.all([startSearch(alice.page), startSearch(bob.page)]);
+  await Promise.all([
+    expect(alice.page.locator('#chat-input')).toBeVisible({ timeout: 10_000 }),
+    expect(bob.page.locator('#chat-input')).toBeVisible({ timeout: 10_000 }),
+  ]);
+  return [alice, bob];
+}
+
+export async function sendMessage(page: Page, text: string) {
+  const input = page.locator('#chat-input');
+  await input.fill(text);
+  await page.getByRole('button', { name: /Send|Kirim/ }).click();
+}
+
+function record(frames: Frame[], dir: 'sent' | 'recv', payload: string | Buffer) {
+  const raw = typeof payload === 'string' ? payload : payload.toString('utf8');
+  try {
+    frames.push({ dir, raw, data: JSON.parse(raw) as Record<string, unknown> });
+  } catch {
+    // ignore non-JSON frames
+  }
+}

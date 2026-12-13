@@ -3,7 +3,7 @@
 max=200
 cd "$(dirname "$0")/.." || exit 1
 
-over=$(find server web deploy scripts \
+over=$(find server web e2e deploy scripts \
   \( -name node_modules -o -name public -o -name storage \) -prune -o \
   -type f \( -name '*.go' -o -name '*.ts' -o -name '*.svelte' -o -name '*.css' -o -name '*.js' -o -name '*.sh' \) \
   -print | while read -r f; do
