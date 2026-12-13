@@ -6,7 +6,7 @@ import { tokens } from '$design';
 
 type Options = { direction: 'in' | 'out' | 'both' };
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const none: TransitionConfig = { duration: 0 };
 
 /** A CSS cubic-bezier() token as an easing function, solved by bisection. */

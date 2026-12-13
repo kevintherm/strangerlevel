@@ -5,7 +5,7 @@ The single source of truth for this project. Every agent (Claude, Codex, Cursor,
 - Repo: https://github.com/kevintherm/strangerlevel ("Level up with strangers.")
 - VPS: Sumopod. Domain: not chosen yet.
 - Design mockup (Claude canvas, private to the owner): https://claude.ai/artifact/KHHQP2UAaxCFNn6ZUAArdb
-- Last updated: 2026-12-13
+- Last updated: 2026-12-14
 
 How to read this file:
 
@@ -88,6 +88,13 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 ### Reactions (DECIDED: mockup approved 2026-12-13, built the same day)
 
 - From Lv 1. Press and hold a message (or right-click) to open a glass picker with six: ❤️ 😂 😮 😢 🔥 👍. Keyboards get a hidden "React" button.
+- **Every emoji** (owner, 2026-12-14; mockup approved the same day): a "+" at the end of the picker opens a sheet of every emoji, any of them allowed. Built the same day.
+  - "Terakhir dipakai" (recently used) comes first: the last 8 picked from the sheet, kept on the phone (`localStorage`, `emoji-recent`). The six quick ones don't go in it.
+  - Search by name, in Indonesian or English (Unicode CLDR names). Each word of the search must start a word of the name.
+  - Seven tabs at the bottom jump to a group; stroke icons, not emoji.
+  - Skin tones: only the default yellow for now.
+  - Only emoji up to Unicode Emoji 14.0, so older phones don't show empty boxes.
+  - The list is made at build time (`web/emoji.plugin.ts`, from the `unicode-emoji-json` and `cldr-annotations-full` dev packages) and loaded only when someone taps "+" (68 KB gzipped).
 - The picker floats over the chat, above the message (below it when the header is in the way), and never moves the other messages. The rest of the chat dims while it's open.
 - One reaction per person per message. Picking another replaces it; picking the same one takes it back.
 - A badge under the bubble's inner corner shows both people's reactions; the same one from both shows as "😂 2".
@@ -249,7 +256,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - Matching: `find{mood}` (empty is any); the matchmaker (`server/realtime/matchmaker.go`) seats the same mood first, then anyone once one of the two has waited `mood.Patience`. Rules: `server/domain/mood`. Phone side: `web/src/lib/mood/`.
 - Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
 - Voice notes: `voice{id, cipher, iv, ms}` from Lv 2 (`server/realtime/room_voice.go`); both phones get `msg` with `ms` set. A frame may be up to 600 KB (`maxRead`) for them; `chat.ValidVoice` checks 1–62 s and at most 400 KB. Phone side: `web/src/lib/voice/` (recorder, player, bundle, UI).
-- Reactions: `react{seq, cipher, iv}` (both empty takes it back), at most 16 bytes of plaintext, once keys are shared (`server/realtime/room_react.go`). Both phones get `react{seq, from, cipher, iv}`; `msg` carries `reacts` on replay, and `resume` resends the reactions on messages the phone already has. Phone side: `web/src/lib/reactions/`.
+- Reactions: `react{seq, cipher, iv}` (both empty takes it back), at most 64 bytes of plaintext (`chat.MaxReactBytes`; the longest emoji is ~35), once keys are shared (`server/realtime/room_react.go`). Both phones get `react{seq, from, cipher, iv}`; `msg` carries `reacts` on replay, and `resume` resends the reactions on messages the phone already has. Phone side: `web/src/lib/reactions/`.
 - Block and report: `block` and `report{reason}` end the chat with `ended{reason: blocked|reported}` for the sender and `ended{reason: left}` for the partner. `find` from a banned device gets `banned{until}`. The hub reaches the database only through the `realtime.Safety` interface (`models.Safety`; tests use memory).
 - `SERVER_MAX_CONNECTIONS` must stay well above the online count (default 8192 is too low); `LimitNOFILE` is raised in the systemd unit.
 
@@ -305,9 +312,10 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge), mood/ (home mood row), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), mood/ (home mood row), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
+  emoji.plugin.ts           builds the emoji list for the "+" sheet at build time
 ```
 
 

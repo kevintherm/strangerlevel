@@ -49,7 +49,7 @@ class Chat {
   leave() { socket.send({ t: 'leave' }); }
   block() { socket.send({ t: 'block' }); }
   report(reason: ReportReason) { socket.send({ t: 'report', reason }); }
-  react(seq: number, emoji: Emoji | undefined) { reactions.open = 0; void this.#wire.sendReact(seq, emoji); }
+  react(seq: number, emoji: Emoji | undefined) { reactions.open = reactions.all = 0; void this.#wire.sendReact(seq, emoji); }
 
   home() {
     this.#reset();

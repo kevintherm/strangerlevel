@@ -27,6 +27,7 @@ export const size = {
   // Voice note waveforms.
   wave: 28,
   react: 28, // the reaction badge under a bubble
+  emojiSheet: 560, // the sheet of every emoji, on a tall enough screen
   dragSlop: 10, // how far a press may move and still be a press
   waveBar: 3,
   waveGap: 2,

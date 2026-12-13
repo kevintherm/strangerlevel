@@ -1,7 +1,8 @@
 package chat
 
-// MaxReactBytes bounds a reaction's plaintext: one emoji, in UTF-8.
-const MaxReactBytes = 16
+// MaxReactBytes bounds a reaction's plaintext: one emoji, in UTF-8. The
+// longest are ZWJ sequences and subdivision flags, up to ~35 bytes.
+const MaxReactBytes = 64
 
 // Reaction is one person's reaction to a message, encrypted on the phone.
 // The server never knows which emoji it is.

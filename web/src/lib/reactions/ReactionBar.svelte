@@ -2,9 +2,9 @@
   import { chat } from '$lib/chat/chat.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { pop } from '$lib/motion';
-  import { emojis, type Emoji } from './reactions.svelte';
+  import { emojis, reactions, type Emoji } from './reactions.svelte';
 
-  // The six reactions, floating over the chat. origin is the corner it pops out of.
+  // The six quick reactions and "+" for every other emoji, floating over the chat. origin is the corner it pops out of.
   let { seq, mine, below, origin }: { seq: number; mine?: Emoji; below: boolean; origin: string } = $props();
 
   let bar: HTMLElement;
@@ -25,6 +25,9 @@
       onclick={() => chat.react(seq, mine === emoji ? undefined : emoji)}>{emoji}</button
     >
   {/each}
+  <button type="button" class="more" aria-label={i18n.t('emojiAll')} onclick={() => reactions.more(seq)}>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+  </button>
 </div>
 
 <style>
@@ -62,6 +65,13 @@
 
   .bar button.on {
     background: var(--color-accent-soft);
+  }
+
+  .bar .more {
+    display: grid;
+    place-items: center;
+    background: var(--color-fill);
+    color: var(--color-text);
   }
 
 </style>

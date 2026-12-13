@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/coder/websocket"
+
+	"app/domain/chat"
 )
 
 func TestReactionsReachBothAndSurviveARejoin(t *testing.T) {
@@ -15,7 +17,8 @@ func TestReactionsReachBothAndSurviveARejoin(t *testing.T) {
 	a.expect(TypeXP)
 	b.expect(TypeMsg)
 	b.expect(TypeXP)
-	cipher, iv := sampleBox(6)
+	// 35 bytes: as long as the longest emoji, a kiss with two skin tones.
+	cipher, iv := sampleBox(35)
 
 	// No keys yet: a reaction has nothing to be encrypted with.
 	b.send(Message{Type: TypeReact, Seq: 1, Cipher: cipher, IV: iv})
@@ -62,7 +65,7 @@ func TestReactionsAreChecked(t *testing.T) {
 	a.expect(TypeMsg)
 	a.expect(TypeXP)
 
-	big, bigIV := sampleBox(64)
+	big, bigIV := sampleBox(chat.MaxReactBytes + 1)
 	small, iv := sampleBox(6)
 	for name, m := range map[string]Message{
 		"no such message":    {Type: TypeReact, Seq: 9, Cipher: small, IV: iv},

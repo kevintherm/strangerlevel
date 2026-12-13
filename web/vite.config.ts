@@ -2,11 +2,12 @@ import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 import { designTokens } from './design.plugin';
+import { emojiData } from './emoji.plugin';
 
 const server = 'http://localhost:8000';
 
 export default defineConfig({
-  plugins: [designTokens(), svelte()],
+  plugins: [designTokens(), emojiData(), svelte()],
   resolve: {
     alias: {
       $design: fileURLToPath(new URL('./src/design/index.ts', import.meta.url)),

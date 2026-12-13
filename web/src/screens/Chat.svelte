@@ -8,6 +8,8 @@
   import { dim } from '$lib/motion';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import type { ReportReason } from '$lib/realtime/protocol';
+  import EmojiSheet from '$lib/reactions/EmojiSheet.svelte';
+  import { reactions } from '$lib/reactions/reactions.svelte';
   import MoreSheet from '$lib/safety/MoreSheet.svelte';
   import ReportSheet from '$lib/safety/ReportSheet.svelte';
   import MicSheet from '$lib/voice/MicSheet.svelte';
@@ -63,6 +65,8 @@
 
   {#if recorder.denied}
     <MicSheet onclose={() => (recorder.denied = false)} />
+  {:else if reactions.all}
+    <EmojiSheet seq={reactions.all} />
   {:else if sheet === 'leave' && !ended}
     <LeaveSheet onstay={shut} onleave={leave} />
   {:else if sheet === 'more'}
