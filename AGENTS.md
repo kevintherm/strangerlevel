@@ -36,7 +36,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 |---|---|---|
 | Matching | Random 1:1 stranger, anonymous, no account to start | DECIDED |
 | Leveling | 4 levels; each unlocks more ways to talk | DECIDED |
-| Level visibility | Front and center (always-visible progress) | DECIDED |
+| Level visibility | The level name is always visible in the chat header. The progress bar shows only for a few seconds after a milestone: halfway to the next level, or a level up (the server marks both) | DECIDED |
 | XP source | Balanced back-and-forth: XP only grows when **both** people keep talking; one side spamming doesn't level up | DECIDED (formula PROPOSED below) |
 | Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read | DECIDED |
 | Chat history on the server | **Removed.** No server-side chat saving at any level | DECIDED |
@@ -45,7 +45,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
 | Mood matching | Owner leans toward scrapping it. **The MVP ships without mood matching**; the home mockup's mood row goes | DECIDED for MVP (final call OPEN) |
 | Country | Each user's country flag is shown, from Cloudflare's `CF-IPCountry` | DECIDED |
-| Flags | Image assets for all countries (not hand-drawn shapes) | DECIDED (library PROPOSED: `flag-icons`, MIT) |
+| Flags | Image assets for all countries (not hand-drawn shapes), from `flag-icons` (MIT), one file per country, loaded only when shown | DECIDED |
 | Stranger reveal | **Unblur by level.** What unblurs: owner's leaning is a photo, asked for only once saving as contacts is unlocked and the person has logged in | DECIDED (what: owner's tentative idea, confirm before building) |
 | Video calls | Yes, but **after the baseline works** (text, levels, voice notes) | DECIDED |
 | Moderation and age | The "Safety and law" plan below, agreed by the owner, except PSE registration | DECIDED |
@@ -145,6 +145,7 @@ Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short an
 6. No emoji as icons; inline stroke SVG icons.
 7. Spacing rhythm on home: 24px between blocks (`layout.block`), 32px between sections (`layout.section`), side margin 22px (`layout.gutter`).
 8. **Mockup before code.** Before building a screen (or changing one a lot), add a mockup of it to the design canvas (link at the top) and get the owner's OK. Only then write the Svelte.
+9. **One idea per line.** Never cram several facts into one line with a dot (·), pipe or slash between them ("Indonesia · online", "Lv 1 · 6 turns"). Show one thing, or give each its own element (a badge, its own line). Copy follows the same rule.
 
 ## 5. Architecture
 
@@ -197,10 +198,11 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 ```
 
 - `routes/web.go` mounts `GET /ws` → `handlers/socket.Connect`, which reads the encrypted device cookie and calls `web.WrapHandler` to hand the raw connection to `hub.Serve`.
-- One socket per phone carries matching, chat, games and call signaling.
+- One socket per phone carries matching, chat, games and call signaling. One socket per **device**, too: a second tab replaces the first, which gets close code **4001** and shows "open in another tab" instead of reconnecting.
 - Each room is one goroutine that owns its state: no locks. Message → check (rate limit, size, level allows it) → XP → send to both.
 - Each conn has a 64-message send queue; a phone that can't keep up is dropped and reconnects. Pings every 25 s (Cloudflare drops sockets idle for 100 s).
 - No lost messages: room messages carry sequence numbers; on reconnect the phone sends the last one it saw and the room resends the rest. The phone queues what it typed while offline.
+- XP messages carry `start` (where this level began), `next` (where the next one begins) and a `milestone` (`half` or `level`) when one was just reached; the chat shows its progress bar for `duration.milestone` (4 s) only then.
 - Rejoin: a dropped person is marked away and the partner is held for 5 minutes. With end-to-end encryption, the room key is kept in the tab's `sessionStorage` so a reload can still read the chat.
 - Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
 - Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
@@ -211,7 +213,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 1. Caddy (own service) proxies to the live copy on port 8001 or 8002 (`deploy/Caddyfile`).
 2. `deploy/deploy.sh` uploads a release, starts it on the other port (`strangerlevel@<port>.service`), waits for `/up`.
 3. Caddy is pointed at the new port and reloaded; `stream_close_delay` keeps old sockets open meanwhile.
-4. The old copy gets SIGTERM. Laravel's shutdown runs the `realtime-handoff` tick: the hub (later: saves rooms to SQLite, then) sends every phone `reconnect` and closes with 1012.
+4. The old copy gets SIGTERM. Laravel's shutdown runs the `realtime-handoff` tick: the hub sends every phone `reconnect` and closes with 1012. **Rooms aren't saved yet**, so today a deploy ends every chat; saving them to SQLite here is still to build.
 5. Phones reconnect through Caddy to the new copy, which restores a room from its snapshot the first time someone asks for it.
 
 Not yet run against a real VPS.
@@ -239,15 +241,16 @@ scripts/                    check-lines.sh (200-line rule), check-go.sh
 deploy/                     Caddyfile, strangerlevel@.service, deploy.sh
 server/                     Laravel Go app (module "app"); server/AGENTS.md has its conventions
   main.go, bootstrap/, routes/, services/, commands/, jobs/
-  domain/level/             level table and unlocks
-  realtime/                 hub.go, conn.go, protocol.go
+  domain/level/             level table, thresholds, milestones
+  domain/chat/              turns, rate limit, message log
+  realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
   handlers/                 device/, socket/, online/, spa/
   database/migrations/
   tests/feature/            HTTP tests; tests/spike/ runs the real binary (-tags spike)
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state + chat UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
 ```
@@ -294,7 +297,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 |---|---|
 | `npm install` | Install web dependencies (npm workspaces) |
 | `npm run dev:server` | Go server on :8000 with live reload (needs `server/.env`, copy `.env.example` and run `go run . key:generate`) |
-| `npm run dev:web` | Vite on :5173, proxying `/ws` and `/online` to the server |
+| `npm run dev:web` | Vite on :5173, proxying `/ws` and `/online` to the server. Tabs share one device cookie (cookies ignore ports), so test a chat with a second, scripted client |
 | `npm run build` | Build the web app into `server/public/`, then the Go binary |
 | `npm run check` | 200-line rule, Svelte type check, gofmt, domain import rule, vet, tests with `-race` |
 | `npm run spike` | Run the real binary: device cookie + shutdown hand-off |

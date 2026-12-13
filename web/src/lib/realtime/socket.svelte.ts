@@ -1,12 +1,15 @@
 import type { ClientMessage, ServerMessage } from './protocol';
 
-export type SocketStatus = 'connecting' | 'open' | 'reconnecting';
+export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'replaced';
 
 const maxBackoff = 8000;
+const serviceRestart = 1012; // a deploy: the new copy is already up
+const replaced = 4001; // this device opened the app in another tab
 
 /**
  * One WebSocket for the whole app. It reconnects on its own: right away when
- * the server is restarting (a deploy hand-off), with backoff otherwise.
+ * the server is restarting, with backoff otherwise. It stays closed when
+ * another tab took over, until the person asks to use this one.
  */
 export class Socket {
   status = $state<SocketStatus>('connecting');
@@ -15,6 +18,7 @@ export class Socket {
   #ws: WebSocket | null = null;
   #attempt = 0;
   #listeners = new Set<(m: ServerMessage) => void>();
+  #openers = new Set<() => void>();
 
   connect() {
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -24,16 +28,21 @@ export class Socket {
     ws.onopen = () => {
       this.#attempt = 0;
       this.status = 'open';
+      for (const opened of this.#openers) opened();
     };
     ws.onmessage = (event) => this.#receive(JSON.parse(event.data) as ServerMessage);
     ws.onclose = (event) => {
+      if (event.code === replaced) {
+        this.status = 'replaced';
+        return;
+      }
       this.status = 'reconnecting';
-      // 1012 means "service restart": the new copy is already up.
-      const delay = event.code === 1012 ? 0 : this.#backoff();
+      const delay = event.code === serviceRestart ? 0 : this.#backoff();
       setTimeout(() => this.connect(), delay);
     };
   }
 
+  /** Sends m now, or drops it while offline: callers resend on open. */
   send(message: ClientMessage) {
     if (this.#ws?.readyState === WebSocket.OPEN) this.#ws.send(JSON.stringify(message));
   }
@@ -41,6 +50,12 @@ export class Socket {
   on(listener: (m: ServerMessage) => void) {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
+  }
+
+  /** Runs opened every time the socket (re)opens. */
+  onOpen(opened: () => void) {
+    this.#openers.add(opened);
+    return () => this.#openers.delete(opened);
   }
 
   #receive(message: ServerMessage) {

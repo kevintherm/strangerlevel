@@ -11,4 +11,11 @@ export const color = {
   onAccent: '#0B3437',
   online: '#3DBE8B',
   danger: '#F2867E',
+  // Translucent layers.
+  fill: 'rgba(255, 255, 255, 0.08)', // controls sitting on glass
+  accentLine: 'rgba(133, 206, 209, 0.35)', // a card's edge when it celebrates
+  accentSoft: 'rgba(133, 206, 209, 0.16)', // behind accent text, e.g. the level badge
+  scrim: 'rgba(5, 10, 11, 0.6)', // behind a sheet
+  fade: 'rgba(14, 23, 24, 0.96)', // scroll edge behind floating bars
+  fadeClear: 'rgba(14, 23, 24, 0)',
 } as const;

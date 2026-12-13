@@ -31,4 +31,5 @@ export const tracking = {
   wordmark: '-0.04em',
   tight: '-0.01em',
   normal: '0',
+  caps: '0.06em', // small uppercase labels
 } as const;

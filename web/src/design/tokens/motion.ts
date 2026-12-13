@@ -5,6 +5,8 @@ export const duration = {
   slow: 400,
   march: 900,
   nudge: 1800,
+  ring: 2400, // searching pulse
+  milestone: 4000, // how long the level bar stays after a milestone
 } as const;
 
 export const easing = {

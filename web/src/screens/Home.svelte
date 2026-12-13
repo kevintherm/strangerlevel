@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { chat } from '$lib/chat/chat.svelte';
   import Button from '$lib/components/Button.svelte';
   import GlassChip from '$lib/components/GlassChip.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
@@ -33,7 +34,7 @@
 <main>
   <h1>stranger<br />level</h1>
   <p>{i18n.t('pitch')}</p>
-  <Button disabled={socket.status !== 'open'}>{i18n.t('cta')}</Button>
+  <Button disabled={socket.status !== 'open'} onclick={() => chat.find()}>{i18n.t('cta')}</Button>
   {#if socket.status === 'reconnecting'}
     <p class="status" role="status">{i18n.t('reconnecting')}</p>
   {/if}

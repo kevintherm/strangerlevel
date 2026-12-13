@@ -1,0 +1,39 @@
+<script lang="ts" module>
+  // Inline stroke icons (AGENTS.md §4: no emoji). Paths use a 24-unit grid.
+  const paths = {
+    close: 'M6 6l12 12M18 6L6 18',
+    person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+    send: 'M12 19V5M6 11l6-6 6 6',
+    mic: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',
+    game: 'M3 8h18v10H3zM8 11v4M6 13h4M15.5 12.5h.01M17.5 14.5h.01',
+    video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3',
+    heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+    retry: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
+  } as const;
+
+  export type IconName = keyof typeof paths | 'more';
+</script>
+
+<script lang="ts">
+  import { tokens } from '$design';
+
+  let { name, size = tokens.size.iconM }: { name: IconName; size?: number } = $props();
+</script>
+
+<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+  {#if name === 'more'}
+    <g fill="currentColor">
+      <circle cx="5" cy="12" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="19" cy="12" r="1.8" />
+    </g>
+  {:else}
+    <path d={paths[name]} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  {/if}
+</svg>
+
+<style>
+  svg {
+    flex-shrink: 0;
+  }
+</style>

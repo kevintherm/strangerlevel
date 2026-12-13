@@ -14,7 +14,12 @@ export default defineConfig({
     },
   },
   // The Go server serves the built app from its public/ folder.
-  build: { outDir: '../server/public', emptyOutDir: true },
+  build: {
+    outDir: '../server/public',
+    emptyOutDir: true,
+    // Flags stay separate files, fetched only when shown, not inlined into the bundle.
+    assetsInlineLimit: (file) => (file.includes('flag-icons') ? false : undefined),
+  },
   server: {
     proxy: {
       '/ws': { target: server, ws: true },

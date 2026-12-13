@@ -6,6 +6,10 @@ export const radius = {
   l: 22,
   xl: 28,
   frame: 44,
+  // Floating panels inside the frame: frame radius minus their inset.
+  panel: 32, // inset spacing.s (12)
+  sheet: 36, // inset spacing.xs (8)
+  bubble: 20, // chat bubbles; the corner by the sender is xs
   pill: 999,
 } as const;
 
@@ -13,7 +17,9 @@ export const size = {
   touch: 44,
   chip: 44,
   button: 64,
+  buttonM: 52,
   avatar: 38,
+  avatarM: 40,
   iconS: 16,
   iconM: 20,
   iconL: 24,
