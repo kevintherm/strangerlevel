@@ -24,4 +24,9 @@ export const size = {
   iconS: 16,
   iconM: 20,
   iconL: 24,
+  // Voice note waveforms.
+  wave: 28,
+  waveBar: 3,
+  waveGap: 2,
+  recDot: 10,
 } as const;

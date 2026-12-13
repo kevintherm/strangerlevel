@@ -1,6 +1,7 @@
 import { i18n } from '$lib/i18n/i18n.svelte';
 import { plainMessages, type ServerMessage } from '$lib/realtime/protocol';
 import { socket } from '$lib/realtime/socket.svelte';
+import { flatPeaks, pack, unpack, type VoiceNote } from '$lib/voice/pack';
 import { RoomCrypto } from './e2e';
 
 type Msg = Extract<ServerMessage, { t: 'msg' }>;
@@ -56,6 +57,27 @@ export class ChatWire {
     const plain = ok ? await this.#e2e.decrypt(m.cipher, m.iv) : null;
     if (gen !== this.#gen) return null;
     return plain ?? i18n.t('cantDecrypt');
+  }
+
+  /** Voice notes are always encrypted: they unlock long after plainMessages. */
+  async sendVoice(id: string, note: VoiceNote) {
+    const gen = this.#gen;
+    if (!(await this.#e2e.whenReady()) || gen !== this.#gen) return;
+    const box = await this.#e2e.encryptBytes(await pack(note));
+    if (gen !== this.#gen) return;
+    socket.send({ t: 'voice', id, ...box, ms: note.ms });
+  }
+
+  /** A received voice note as a playable URL, '' when its audio is gone. */
+  async readVoice(m: Msg, gen: number): Promise<{ url: string; peaks: number[] } | null> {
+    const gone = { url: '', peaks: flatPeaks() };
+    if (!m.cipher || !m.iv) return gone;
+    const ok = await this.#e2e.whenReady();
+    if (gen !== this.#gen) return null;
+    const bytes = ok ? await this.#e2e.decryptBytes(m.cipher, m.iv) : null;
+    if (gen !== this.#gen) return null;
+    const voice = bytes && unpack(bytes);
+    return voice ? { url: URL.createObjectURL(voice.audio), peaks: voice.peaks } : gone;
   }
 
   reset(clearKey = true) {

@@ -2,37 +2,37 @@
   import { tokens } from '$design';
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
-  import { chat } from './chat.svelte';
+  import { score } from './score.svelte';
   import { levelName, unlockAt } from './levels';
 
   // The level name is always here. The bar shows only for a few seconds
   // after a milestone: halfway to the next level, or a level up.
-  const next = $derived(unlockAt(chat.level + 1));
-  const span = $derived(Math.max(1, chat.next - chat.start));
-  const pct = $derived(chat.next ? Math.min(100, ((chat.turns - chat.start) / span) * 100) : 100);
+  const next = $derived(unlockAt(score.level + 1));
+  const span = $derived(Math.max(1, score.next - score.start));
+  const pct = $derived(score.next ? Math.min(100, ((score.turns - score.start) / span) * 100) : 100);
   const hint = $derived.by(() => {
     if (!next) return i18n.t('topLevel');
     const unlock = i18n.t(next.text);
-    return i18n.t(chat.milestone === 'half' ? 'halfway' : 'nextUp', { unlock });
+    return i18n.t(score.milestone === 'half' ? 'halfway' : 'nextUp', { unlock });
   });
 </script>
 
-<div class="row" class:open={chat.milestone}>
+<div class="row" class:open={score.milestone}>
   <div class="line">
-    <span class="badge">Lv {chat.level}</span>
-    <span class="name">{i18n.t(levelName(chat.level))}</span>
-    {#if chat.milestone && chat.next}
-      <span class="count">{chat.turns} / {chat.next}</span>
+    <span class="badge">Lv {score.level}</span>
+    <span class="name">{i18n.t(levelName(score.level))}</span>
+    {#if score.milestone && score.next}
+      <span class="count">{score.turns} / {score.next}</span>
     {/if}
   </div>
-  {#if chat.milestone}
+  {#if score.milestone}
     <div
       class="track"
       role="progressbar"
       aria-label={i18n.t('progressLabel')}
-      aria-valuemin={chat.start}
-      aria-valuemax={chat.next || chat.turns}
-      aria-valuenow={chat.turns}
+      aria-valuemin={score.start}
+      aria-valuemax={score.next || score.turns}
+      aria-valuenow={score.turns}
     >
       <div class="fill" style:width="{pct}%"></div>
     </div>

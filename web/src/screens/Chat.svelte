@@ -9,12 +9,19 @@
   import type { ReportReason } from '$lib/realtime/protocol';
   import MoreSheet from '$lib/safety/MoreSheet.svelte';
   import ReportSheet from '$lib/safety/ReportSheet.svelte';
+  import MicSheet from '$lib/voice/MicSheet.svelte';
+  import { recorder } from '$lib/voice/recorder.svelte';
 
   let top = $state(0);
   let bottom = $state(0);
   let sheet = $state<'' | 'leave' | 'more' | 'report'>('');
 
   const ended = $derived(chat.phase === 'ended');
+
+  // A chat that ends mid-recording throws the recording away.
+  $effect(() => {
+    if (ended) recorder.cancel();
+  });
   const shut = () => (sheet = '');
 
   function close() {
@@ -53,7 +60,9 @@
     <Composer bind:height={bottom} />
   {/if}
 
-  {#if sheet === 'leave' && !ended}
+  {#if recorder.denied}
+    <MicSheet onclose={() => (recorder.denied = false)} />
+  {:else if sheet === 'leave' && !ended}
     <LeaveSheet onstay={shut} onleave={leave} />
   {:else if sheet === 'more'}
     <MoreSheet onclose={shut} onblock={block} onreport={() => (sheet = 'report')} canBlock={chat.ended !== 'blocked'} />

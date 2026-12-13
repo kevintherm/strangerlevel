@@ -16,6 +16,9 @@ export default defineConfig({
     locale: 'en-US',
     colorScheme: 'dark',
     trace: 'retain-on-failure',
+    // A fake mic that plays a tone, allowed without asking.
+    permissions: ['microphone'],
+    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] },
   },
   webServer: {
     command: 'sh scripts/e2e-server.sh',

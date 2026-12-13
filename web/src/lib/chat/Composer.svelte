@@ -2,16 +2,34 @@
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { maxLength } from '$lib/realtime/protocol';
+  import { tokens } from '$design';
+  import RecordBar from '$lib/voice/RecordBar.svelte';
+  import { recorder } from '$lib/voice/recorder.svelte';
   import { chat } from './chat.svelte';
   import Glass from './Glass.svelte';
+  import { score } from './score.svelte';
 
   let { height = $bindable(0) }: { height?: number } = $props();
 
   let text = $state('');
-  let input: HTMLInputElement;
+  let input = $state<HTMLInputElement>();
 
-  // Voice notes unlock at Lv 2; recording isn't built yet.
-  const voiceOpen = $derived(chat.level >= 2);
+  const voiceOpen = $derived(score.level >= 2);
+  const recording = $derived(recorder.state === 'recording' || recorder.state === 'full');
+  let tip = $state(false);
+  let tipTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // Below Lv 2 the mic only says when it opens, for a few seconds.
+  function mic() {
+    if (voiceOpen) return void recorder.start();
+    tip = !tip;
+    clearTimeout(tipTimer);
+    if (tip) tipTimer = setTimeout(() => (tip = false), tokens.duration.hint);
+  }
+
+  $effect(() => {
+    if (voiceOpen) tip = false;
+  });
 
   function send(event: SubmitEvent) {
     event.preventDefault();
@@ -19,18 +37,28 @@
     if (!message) return;
     chat.say(message);
     text = '';
-    input.focus();
+    input?.focus();
   }
 </script>
 
+{#if tip}
+  <div class="tip" role="status" style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
+    <p class="tip-title">{i18n.t('micLocked')}</p>
+    <p>{i18n.t('micTipBody')}</p>
+  </div>
+{/if}
+
 <Glass class="composer" bind:height>
+  {#if recording}
+  <RecordBar />
+  {:else}
   <form onsubmit={send}>
     <button
       class="mic"
       class:open={voiceOpen}
       type="button"
-      disabled
-      aria-label={voiceOpen ? i18n.t('micSoon') : i18n.t('micLocked')}
+      onclick={mic}
+      aria-label={voiceOpen ? i18n.t('micRecord') : i18n.t('micLocked')}
     >
       <Icon name="mic" />
     </button>
@@ -48,6 +76,7 @@
       <Icon name="send" />
     </button>
   </form>
+  {/if}
 </Glass>
 
 <style>
@@ -73,7 +102,6 @@
   .mic {
     border: 1.5px solid var(--color-border);
     color: var(--color-muted);
-    cursor: default;
   }
 
   .mic.open {
@@ -104,6 +132,27 @@
   .send:disabled {
     opacity: 0.5;
     cursor: default;
+  }
+
+  .tip {
+    position: absolute;
+    left: var(--spacing-s);
+    max-width: calc(100% - 2 * var(--spacing-s));
+    padding: var(--spacing-s) var(--spacing-m);
+    border-radius: var(--radius-bubble);
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-edge);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    z-index: var(--layer-sticky);
+    color: var(--color-muted);
+    font-size: var(--text-s);
+  }
+
+  .tip-title {
+    color: var(--color-text);
+    font-weight: var(--weight-bold);
   }
 
   .hidden {

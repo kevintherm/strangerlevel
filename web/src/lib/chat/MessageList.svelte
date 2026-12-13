@@ -4,6 +4,7 @@
   import Card from './Card.svelte';
   import { chat } from './chat.svelte';
   import Countdown from './Countdown.svelte';
+  import VoiceBubble from '$lib/voice/VoiceBubble.svelte';
   import { levelName, unlockAt } from './levels';
 
   let list: HTMLElement;
@@ -51,6 +52,8 @@
           {item.text}
         </p>
       {/if}
+    {:else if item.kind === 'voice'}
+      <VoiceBubble {item} onretry={() => chat.retry(item.key)} />
     {:else}
       {@const unlock = unlockAt(item.level)}
       <Card

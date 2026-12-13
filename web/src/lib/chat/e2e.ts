@@ -52,14 +52,25 @@ export class RoomCrypto {
   }
 
   async encrypt(text: string): Promise<{ cipher: string; iv: string; len: number }> {
-    if (!this.#aes) throw new Error('room key not ready');
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const aad = encoder.encode(this.#room);
-    const buf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, this.#aes, encoder.encode(text));
-    return { cipher: toBase64(new Uint8Array(buf)), iv: toBase64(iv), len: [...text.trim()].length };
+    const box = await this.encryptBytes(encoder.encode(text));
+    return { ...box, len: [...text.trim()].length };
   }
 
   async decrypt(cipher: string, iv: string): Promise<string | null> {
+    const bytes = await this.decryptBytes(cipher, iv);
+    return bytes && decoder.decode(bytes);
+  }
+
+  /** Encrypts raw bytes, such as a voice note, with the room ID as AAD. */
+  async encryptBytes(plain: Uint8Array<ArrayBuffer>): Promise<{ cipher: string; iv: string }> {
+    if (!this.#aes) throw new Error('room key not ready');
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const aad = encoder.encode(this.#room);
+    const buf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, this.#aes, plain);
+    return { cipher: toBase64(new Uint8Array(buf)), iv: toBase64(iv) };
+  }
+
+  async decryptBytes(cipher: string, iv: string): Promise<Uint8Array | null> {
     if (!this.#aes) return null;
     try {
       const aad = encoder.encode(this.#room);
@@ -68,7 +79,7 @@ export class RoomCrypto {
         this.#aes,
         fromBase64(cipher),
       );
-      return decoder.decode(buf);
+      return new Uint8Array(buf);
     } catch {
       return null;
     }
@@ -162,7 +173,8 @@ function saveRoom(data: SavedRoom) {
 
 function toBase64(bytes: Uint8Array): string {
   let out = '';
-  for (const byte of bytes) out += String.fromCharCode(byte);
+  // In chunks: a voice note is hundreds of kilobytes.
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(out);
 }
 

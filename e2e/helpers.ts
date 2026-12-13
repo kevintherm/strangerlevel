@@ -16,6 +16,8 @@ export interface Phone {
 export interface PhoneOptions {
   locale?: string;
   colorScheme?: 'dark' | 'light';
+  /** The browser refuses the mic, as when someone blocked it. */
+  micBlocked?: boolean;
 }
 
 export async function openPhone(browser: Browser, opts: PhoneOptions = {}): Promise<Phone> {
@@ -24,6 +26,11 @@ export async function openPhone(browser: Browser, opts: PhoneOptions = {}): Prom
     locale: opts.locale ?? 'en-US',
     colorScheme: opts.colorScheme ?? 'dark',
   });
+  if (opts.micBlocked) {
+    await ctx.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+    });
+  }
   const page = await ctx.newPage();
   const frames: Frame[] = [];
 

@@ -12,9 +12,10 @@
     block: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8',
     flag: 'M5 21V4h12l-2 4 2 4H5',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   } as const;
 
-  export type IconName = keyof typeof paths | 'more';
+  export type IconName = keyof typeof paths | 'more' | 'play' | 'pause';
 </script>
 
 <script lang="ts">
@@ -24,7 +25,14 @@
 </script>
 
 <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-  {#if name === 'more'}
+  {#if name === 'play'}
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+  {:else if name === 'pause'}
+    <g fill="currentColor">
+      <rect x="6" y="5" width="4.5" height="14" rx="1.2" />
+      <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" />
+    </g>
+  {:else if name === 'more'}
     <g fill="currentColor">
       <circle cx="5" cy="12" r="1.8" />
       <circle cx="12" cy="12" r="1.8" />

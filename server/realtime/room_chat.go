@@ -8,7 +8,7 @@ import (
 	"app/domain/safety"
 )
 
-// handle runs a phone's say, key, resume, leave, block or report in the room's goroutine.
+// handle runs a phone's say, voice, key, resume, leave, block or report in the room's goroutine.
 func (r *room) handle(c *conn, m Message) {
 	r.do(func() {
 		s, i := r.seatOf(c.device)
@@ -19,6 +19,8 @@ func (r *room) handle(c *conn, m Message) {
 		switch m.Type {
 		case TypeSay:
 			r.say(i, m, time.Now())
+		case TypeVoice:
+			r.voice(i, m, time.Now())
 		case TypeKey:
 			r.shareKey(i, m.Key)
 		case TypeResume:
@@ -105,9 +107,14 @@ func (r *room) say(from chat.Seat, m Message, now time.Time) {
 		counted = r.turns.Record(from, m.Text, now)
 	}
 
+	r.deliver(e, counted, before)
+}
+
+// deliver sends a new entry to both people, then the XP when it counted.
+func (r *room) deliver(e chat.Entry, counted bool, before int) {
 	xp := r.xp()
 	xp.Milestone = level.Milestone(before, r.turns.Count())
-	for _, to := range []chat.Seat{from, from.Other()} {
+	for _, to := range []chat.Seat{e.From, e.From.Other()} {
 		r.send(to, r.message(e, to))
 		if counted {
 			r.send(to, xp)
@@ -119,7 +126,7 @@ func (r *room) say(from chat.Seat, m Message, now time.Time) {
 func (r *room) message(e chat.Entry, to chat.Seat) Message {
 	m := Message{
 		Type: TypeMsg, Seq: e.Seq, From: "them", At: e.At.UnixMilli(),
-		Text: e.Text, Cipher: e.Cipher, IV: e.IV,
+		Text: e.Text, Cipher: e.Cipher, IV: e.IV, Ms: e.Ms,
 	}
 	if e.From == to {
 		m.From, m.ID = "me", e.ID

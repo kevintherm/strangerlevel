@@ -20,4 +20,6 @@ export const layout = {
   // Padding of glass panels: panel radius (32) minus a 44px pill's radius (22),
   // so the pills inside sit concentric (AGENTS.md §4.1). Sheets: 36 - 26.
   glassPad: 10,
+  // Inside a voice note: its radius (radius.xl, 28) minus the play button's (22).
+  voiceInset: 6,
 } as const;

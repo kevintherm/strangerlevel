@@ -20,7 +20,7 @@ func (h *Hub) receive(c *conn, m Message) {
 			h.punishAfter(c, m)
 		}
 
-	case TypeSay, TypeKey, TypeResume, TypeLeave:
+	case TypeSay, TypeVoice, TypeKey, TypeResume, TypeLeave:
 		rm := h.roomOf(c.device)
 		switch {
 		case rm != nil:

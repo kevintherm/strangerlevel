@@ -35,7 +35,6 @@
   "messagePlaceholder": "Type a message…",
   "send": "Send",
   "micLocked": "Voice notes unlock at Lv 2",
-  "micSoon": "Voice notes are coming soon",
   "failed": "Didn't send. Tap to try again.",
   "filtered": "No links, phone numbers, @usernames, or m/f at the start of a chat.",
   "awayTitle": "The stranger stepped away",
@@ -82,5 +81,16 @@
   "bannedBody": "Several people reported you in the last day.",
   "bannedUntil": "You can chat again from {date}.",
   "ok": "OK",
-  "cantDecrypt": "Encrypted message can't be read in a new tab."
+  "cantDecrypt": "Encrypted message can't be read in a new tab.",
+  "micRecord": "Record a voice note",
+  "micTipBody": "Keep talking and it opens on its own.",
+  "recDelete": "Delete recording",
+  "recSend": "Send voice note",
+  "recording": "Recording, {time}",
+  "voicePlay": "Play voice note, {time}",
+  "voicePause": "Pause voice note",
+  "voiceSending": "Sending voice note",
+  "voiceGone": "This voice note can't be played anymore",
+  "micTitle": "The mic isn't allowed",
+  "micBody": "Open your browser settings, allow the mic for this site, then try again."
 }

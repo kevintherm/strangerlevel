@@ -74,6 +74,17 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 - Thresholds (turns from both people combined): **Lv 2 at 12** (~2–4 min), **Lv 3 at 40** (~10–15 min), **Lv 4 at 100** (~30–40 min). DECIDED 2026-12-13; the code's copy is `level.Thresholds`.
 - XP is counted by the server from message metadata (who, when, length), which still works with end-to-end encryption.
 
+### Voice notes (DECIDED: mockup approved 2026-12-13, built the same day)
+
+- Unlock at Lv 2. Below that the mic stays locked; a tap shows "Voice note kebuka di Lv 2" for `duration.hint` (3 s).
+- **Tap to record**, no hold-to-record. While recording: the bin deletes it, the arrow sends it. No listen-back before sending.
+- **One minute at most.** At 1:00 recording stops and waits for send or delete. Under a second is thrown away.
+- Encrypted on the phone with the room key, like messages past `chat.Plain`. The bundle holds the audio type, the waveform (28 bars) and the audio, so the server sees only the size and the length.
+- The server keeps voice notes **in memory only**, for resending after a reconnect, and drops them when the chat ends (a deploy, which ends chats today, drops them too). Past `chat.VoiceBudget` (4 MB per room) the oldest lose their audio and show "can't be played anymore".
+- A voice note counts as one turn for XP, like a message.
+- A browser that blocks the mic gets a sheet saying how to allow it.
+- Known risk: the phone records what its browser can (WebM/Opus on Chrome and Firefox, MP4 on older Safari). A phone that can't play the other's format can't play that voice note. Not tested on real iPhones yet.
+
 ### Contacts and history (PROPOSED)
 
 - "Save as contact" unlocks at **Lv 2** and needs both people to agree.
@@ -125,6 +136,7 @@ Server-side daily counters only, never content: chats started, chat length, leve
 | Header | Online count chip on the **left**, language (and any other) buttons on the **right** | DECIDED |
 | Motion | Subtle, purposeful (marching dots, arrowhead nudge). Always respect `prefers-reduced-motion` | DECIDED |
 | Wordmark | "stranger / level", lowercase, 2 lines | IN MOCKUP |
+| Voice note bubble | A pill (`radius.xl`, 28) with no tail corner, so the 44px play button sits concentric at `layout.voiceInset` (6). Play button, waveform, time. Mine: aqua with a dark button. Sending: a spinning ring on the button | DECIDED |
 | Chat opening line | The time the chat started ("21.42"). Older chats (only once history exists): the day ("Kemarin", "Senin"), then the date past a week | DECIDED (day and date: PROPOSED) |
 
 ### Design tokens
@@ -171,7 +183,7 @@ Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short an
 | Deploys | **No downtime**: two copies only during a deploy, switched by **Caddy as a separate service** (never embedded: it must outlive app restarts) | DECIDED |
 | Backups | **None for now.** Losing the VPS disk loses bans and reports; accepted | DECIDED |
 | Video relay | **`pion/turn` embedded** in the same binary (needs a UDP port range), only when phones can't connect directly | DECIDED (built after the baseline) |
-| End-to-end encryption | Web Crypto: ECDH P-256 key exchange on room entry, HKDF-SHA-256 key derived with the room ID, AES-256-GCM per message after the first `chat.Plain` (6) plaintext messages (built 2026-12-13). Voice notes will encrypt on the phone before upload; game moves and level events stay readable by the server | DECIDED |
+| End-to-end encryption | Web Crypto: ECDH P-256 key exchange on room entry, HKDF-SHA-256 key derived with the room ID, AES-256-GCM per message after the first `chat.Plain` (6) plaintext messages (built 2026-12-13). Voice notes are encrypted the same way, as one bundle (built 2026-12-13); game moves and level events stay readable by the server | DECIDED |
 | Analytics | Server-side counters in SQLite (§2) plus Cloudflare Web Analytics for page views | PROPOSED |
 
 ### Clean architecture, in Laravel Go's layout
@@ -212,6 +224,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - End-to-end encryption: both phones share a P-256 public key via `key` on room entry (partner's key is also sent in `room` on rejoin). Messages 1–6 (`chat.Plain`) are plaintext (kept for reports); message 7+ sends `{cipher, iv, len}` (AES-256-GCM with the room ID as AAD). Plaintext past `chat.Plain` gets `error{reason: encrypt}` so the client transparently encrypts and resends. Encrypted messages never enter `log.First()`.
 - Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
 - Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
+- Voice notes: `voice{id, cipher, iv, ms}` from Lv 2 (`server/realtime/room_voice.go`); both phones get `msg` with `ms` set. A frame may be up to 600 KB (`maxRead`) for them; `chat.ValidVoice` checks 1–62 s and at most 400 KB. Phone side: `web/src/lib/voice/` (recorder, player, bundle, UI).
 - Block and report: `block` and `report{reason}` end the chat with `ended{reason: blocked|reported}` for the sender and `ended{reason: left}` for the partner. `find` from a banned device gets `banned{until}`. The hub reaches the database only through the `realtime.Safety` interface (`models.Safety`; tests use memory).
 - `SERVER_MAX_CONNECTIONS` must stay well above the online count (default 8192 is too low); `LimitNOFILE` is raised in the systemd unit.
 
@@ -237,7 +250,7 @@ Known detail: `index.html` is a static file, so it doesn't run the web middlewar
 - The server decides XP, level, unlocks and game results. A Lv 1 room rejects voice notes; a Lv 3 room accepts game moves. The client only displays.
 - Identity is a random device ID in an encrypted, HttpOnly cookie (`handlers/device`). No names, emails or phone numbers until login at "save contact".
 - Rate limits per device ID and per IP; the IP is used in memory only.
-- Chat content never touches the disk, except the pre-encryption messages attached to a report.
+- Chat content never touches the disk, except the pre-encryption messages attached to a report. Voice notes stay in memory.
 
 ### Folder layout
 
@@ -251,7 +264,7 @@ deploy/                     Caddyfile, strangerlevel@.service, deploy.sh
 server/                     Laravel Go app (module "app"); server/AGENTS.md has its conventions
   main.go, bootstrap/, routes/, services/, commands/, jobs/
   domain/level/             level table, thresholds, milestones
-  domain/chat/              turns, rate limit, message log, E2E validation
+  domain/chat/              turns, rate limit, message log, E2E and voice note validation
   domain/safety/            report reasons, ban rules
   models/                   safety.go: blocks, reports, bans in SQLite
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
@@ -261,7 +274,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
 ```

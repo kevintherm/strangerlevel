@@ -18,14 +18,16 @@ type Entry struct {
 	Text   string // set for the first Plain messages
 	Cipher string // base64 AES-GCM ciphertext once E2E starts
 	IV     string // base64 12-byte AES-GCM nonce
+	Ms     int    // set for a voice note: its length; Cipher is its audio
 	At     time.Time
 }
 
 // Log numbers messages and remembers the recent ones.
 type Log struct {
-	entries []Entry
-	first   []Entry // the first Plain messages, kept for a report
-	last    int
+	entries    []Entry
+	first      []Entry // the first Plain messages, kept for a report
+	last       int
+	voiceBytes int // voice audio still kept, see VoiceBudget
 }
 
 // Add appends a plaintext message. When the sender already sent one with
@@ -65,6 +67,11 @@ func (l *Log) append(e Entry) (Entry, bool) {
 		l.first = append(l.first, e)
 	}
 	if len(l.entries) > keep {
+		for _, old := range l.entries[:len(l.entries)-keep] {
+			if old.Ms > 0 {
+				l.voiceBytes -= len(old.Cipher)
+			}
+		}
 		l.entries = l.entries[len(l.entries)-keep:]
 	}
 

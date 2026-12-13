@@ -7,6 +7,7 @@ export const duration = {
   nudge: 1800,
   ring: 2400, // searching pulse
   milestone: 4000, // how long the level bar stays after a milestone
+  hint: 3000, // how long a short hint stays, like the locked mic's
 } as const;
 
 export const easing = {

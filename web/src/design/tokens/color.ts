@@ -21,4 +21,8 @@ export const color = {
   scrim: 'rgba(5, 10, 11, 0.6)', // behind a sheet
   fade: 'rgba(14, 23, 24, 0.96)', // scroll edge behind floating bars
   fadeClear: 'rgba(14, 23, 24, 0)',
+  // Voice notes: the part of a waveform not played yet.
+  waveDim: 'rgba(163, 186, 185, 0.4)',
+  onAccentDim: 'rgba(11, 52, 55, 0.35)', // on my own aqua voice note
+  accentTrack: 'rgba(133, 206, 209, 0.3)', // behind the sending ring
 } as const;

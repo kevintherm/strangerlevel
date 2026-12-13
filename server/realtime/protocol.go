@@ -17,6 +17,7 @@ type Message struct {
 	Cipher    string `json:"cipher,omitempty"`    // base64 AES-GCM ciphertext after chat.Plain
 	IV        string `json:"iv,omitempty"`        // base64 12-byte AES-GCM nonce
 	Len       int    `json:"len,omitempty"`       // trimmed rune length of an encrypted message
+	Ms        int    `json:"ms,omitempty"`        // a voice note's length; cipher is its audio
 	Seq       int    `json:"seq,omitempty"`       // a message's number in its room
 	After     int    `json:"after,omitempty"`     // resume: the last seq the phone has
 	From      string `json:"from,omitempty"`      // "me" or "them"
@@ -37,6 +38,7 @@ const (
 	TypeFind   = "find"   // look for a stranger
 	TypeCancel = "cancel" // stop looking
 	TypeSay    = "say"    // send a message: id, text (or cipher, iv, len)
+	TypeVoice  = "voice"  // send a voice note from Lv 2: id, cipher, iv, ms
 	TypeKey    = "key"    // share this phone's ECDH public key: key
 	TypeResume = "resume" // after reconnecting: after
 	TypeLeave  = "leave"  // end the chat on purpose
@@ -52,7 +54,7 @@ const (
 	TypeReplaced  = "replaced"  // this device opened the app in another tab
 	TypeWaiting   = "waiting"   // in the queue
 	TypeRoom      = "room"      // the chat's state, on match and on reconnect
-	TypeMsg       = "msg"       // a message: seq, from, id (own only), text, at
+	TypeMsg       = "msg"       // a message: seq, from, id (own only), text or cipher, ms (voice), at
 	TypeXP        = "xp"        // level, turns, next, milestone
 	TypeAway      = "away"      // the partner dropped; held until
 	TypeBack      = "back"      // the partner is back

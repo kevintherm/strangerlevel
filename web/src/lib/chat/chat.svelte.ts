@@ -1,20 +1,13 @@
-import { tokens } from '$design';
-import type { EndReason, Milestone, ReportReason, ServerMessage } from '$lib/realtime/protocol';
+import type { EndReason, ReportReason, ServerMessage } from '$lib/realtime/protocol';
 import { socket } from '$lib/realtime/socket.svelte';
+import { player } from '$lib/voice/player.svelte';
+import type { VoiceNote } from '$lib/voice/pack';
+import type { Item } from './items';
+import { score } from './score.svelte';
 import { ChatWire } from './wire';
 
 export type Phase = 'idle' | 'searching' | 'chat' | 'ended';
-
-export type Item =
-  | {
-      kind: 'msg';
-      key: string;
-      seq: number;
-      from: 'me' | 'them';
-      text: string;
-      state: 'sent' | 'sending' | 'failed' | 'blocked';
-    }
-  | { kind: 'level'; key: string; level: number };
+export type { Item };
 
 /**
  * The chat as this phone sees it. The server decides everything (matches,
@@ -24,14 +17,9 @@ export type Item =
 class Chat {
   phase = $state<Phase>('idle');
   items = $state<Item[]>([]);
-  level = $state(1);
-  turns = $state(0);
-  start = $state(0);
-  next = $state(0);
   country = $state('');
   awayUntil = $state(0);
   ended = $state<EndReason | ''>('');
-  milestone = $state<Milestone | ''>('');
   /** When this chat started, as this phone saw it. */
   startedAt = $state(0);
   /** Set when the server refused to look because this device is banned. */
@@ -39,7 +27,6 @@ class Chat {
 
   #lastSeq = 0;
   #wire = new ChatWire();
-  #milestoneTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     socket.on((m) => this.#receive(m));
@@ -77,20 +64,30 @@ class Chat {
     void this.#wire.sendSay(key, text, this.#lastSeq);
   }
 
+  sayVoice(note: VoiceNote) {
+    const key = crypto.randomUUID();
+    const { ms, peaks } = note;
+    this.items.push({ kind: 'voice', key, seq: 0, from: 'me', ms, peaks, url: URL.createObjectURL(note.audio), state: 'sending', note });
+    void this.#wire.sendVoice(key, note);
+  }
+
   retry(key: string) {
     const item = this.items.find((i) => i.key === key);
-    if (item?.kind !== 'msg' || item.state !== 'failed') return;
+    if (item?.kind === 'level' || item?.state !== 'failed') return;
     item.state = 'sending';
-    void this.#wire.sendSay(key, item.text, this.#lastSeq);
+    this.#resend(item);
+  }
+
+  #resend(item: Item) {
+    if (item.kind === 'msg') void this.#wire.sendSay(item.key, item.text, this.#lastSeq);
+    if (item.kind === 'voice' && item.note) void this.#wire.sendVoice(item.key, item.note);
   }
 
   #reopen() {
     if (this.phase === 'searching') socket.send({ t: 'find' });
     if (this.phase !== 'chat') return;
     socket.send({ t: 'resume', after: this.#lastSeq });
-    for (const item of this.items) {
-      if (item.kind === 'msg' && item.state === 'sending') void this.#wire.sendSay(item.key, item.text, this.#lastSeq);
-    }
+    for (const item of this.items) if (item.kind !== 'level' && item.state === 'sending') this.#resend(item);
   }
 
   #receive(m: ServerMessage) {
@@ -106,7 +103,7 @@ class Chat {
         }
         this.phase = 'chat';
         this.ended = '';
-        this.#score(m.level, m.turns, m.start, m.next);
+        score.set(m.level, m.turns, m.start, m.next);
         this.country = m.country ?? '';
         this.awayUntil = m.until ?? 0;
         void this.#wire.join(m.room, m.key, fresh);
@@ -122,8 +119,8 @@ class Chat {
         this.#wire.enqueue((gen) => {
           if (gen !== this.#wire.gen) return;
           if (m.milestone === 'level') this.#insert({ kind: 'level', key: `level-${m.level}`, level: m.level });
-          this.#score(m.level, m.turns, m.start, m.next);
-          if (m.milestone) this.#celebrate(m.milestone);
+          score.set(m.level, m.turns, m.start, m.next);
+          if (m.milestone) score.celebrate(m.milestone);
         });
         break;
       case 'away': this.awayUntil = m.until; break;
@@ -141,6 +138,7 @@ class Chat {
         break;
       case 'error': {
         const item = this.items.find((i) => i.key === m.id);
+        if (item?.kind === 'voice') item.state = 'failed';
         if (item?.kind !== 'msg') break;
         if (m.reason === 'encrypt') void this.#wire.sendSay(item.key, item.text, this.#lastSeq, true);
         else if (m.reason === 'filtered') item.state = 'blocked';
@@ -153,45 +151,43 @@ class Chat {
   async #message(m: Extract<ServerMessage, { t: 'msg' }>, gen: number) {
     if (gen !== this.#wire.gen || m.seq <= this.#lastSeq) return;
     const mine = this.items.find((i) => i.key === m.id);
-    if (m.from === 'me' && mine?.kind === 'msg') {
+    if (m.from === 'me' && mine && mine.kind !== 'level') {
       this.#lastSeq = m.seq;
       mine.seq = m.seq;
       mine.state = 'sent';
+      if (mine.kind === 'voice') mine.note = undefined;
       return;
     }
+    if (m.ms) return this.#voice(m, gen);
     const text = await this.#wire.readText(m, gen);
     if (text === null || gen !== this.#wire.gen) return;
     this.#lastSeq = m.seq;
     this.#insert({ kind: 'msg', key: m.id ?? `seq-${m.seq}`, seq: m.seq, from: m.from, text, state: 'sent' });
   }
 
+  async #voice(m: Extract<ServerMessage, { t: 'msg' }>, gen: number) {
+    const voice = await this.#wire.readVoice(m, gen);
+    if (!voice || gen !== this.#wire.gen) return;
+    this.#lastSeq = m.seq;
+    const key = m.id ?? `seq-${m.seq}`;
+    this.#insert({ kind: 'voice', key, seq: m.seq, from: m.from, ms: m.ms ?? 0, ...voice, state: 'sent' });
+  }
+
   #insert(item: Item) {
-    const unsent = this.items.findIndex((i) => i.kind === 'msg' && i.state === 'sending');
+    const unsent = this.items.findIndex((i) => i.kind !== 'level' && i.state === 'sending');
     this.items.splice(unsent === -1 ? this.items.length : unsent, 0, item);
-  }
-
-  #score(level: number, turns = 0, start = 0, next = 0) {
-    this.level = level;
-    this.turns = turns;
-    this.start = start;
-    this.next = next;
-  }
-
-  #celebrate(milestone: Milestone) {
-    this.milestone = milestone;
-    clearTimeout(this.#milestoneTimer);
-    this.#milestoneTimer = setTimeout(() => (this.milestone = ''), tokens.duration.milestone);
   }
 
   #reset(clearKey = true) {
     this.#wire.reset(clearKey);
+    player.stop();
+    for (const i of this.items) if (i.kind === 'voice' && i.url) URL.revokeObjectURL(i.url);
     this.items = [];
     this.#lastSeq = 0;
-    this.#score(1);
+    score.reset();
     this.country = '';
     this.awayUntil = 0;
     this.ended = '';
-    this.milestone = '';
   }
 }
 

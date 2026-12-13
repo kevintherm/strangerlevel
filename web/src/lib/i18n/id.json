@@ -35,7 +35,6 @@
   "messagePlaceholder": "Ketik pesan…",
   "send": "Kirim",
   "micLocked": "Voice note kebuka di Lv 2",
-  "micSoon": "Voice note segera hadir",
   "failed": "Gagal kekirim. Ketuk buat coba lagi.",
   "filtered": "Di awal chat belum boleh kirim link, nomor HP, @username, atau tanya cowok/cewek.",
   "awayTitle": "Orang asingnya keluar sebentar",
@@ -82,5 +81,16 @@
   "bannedBody": "Beberapa orang ngelaporin kamu dalam sehari terakhir.",
   "bannedUntil": "Bisa ngobrol lagi mulai {date}.",
   "ok": "Oke",
-  "cantDecrypt": "Pesan terenkripsi nggak bisa dibaca di tab baru."
+  "cantDecrypt": "Pesan terenkripsi nggak bisa dibaca di tab baru.",
+  "micRecord": "Rekam voice note",
+  "micTipBody": "Terus ngobrol, nanti kebuka sendiri.",
+  "recDelete": "Hapus rekaman",
+  "recSend": "Kirim voice note",
+  "recording": "Lagi ngerekam, {time}",
+  "voicePlay": "Putar voice note, {time}",
+  "voicePause": "Jeda voice note",
+  "voiceSending": "Voice note lagi dikirim",
+  "voiceGone": "Voice note ini udah nggak bisa diputar",
+  "micTitle": "Mikrofon belum diizinin",
+  "micBody": "Buka pengaturan browser, izinin mikrofon buat situs ini, terus coba lagi."
 }

@@ -12,7 +12,8 @@ const (
 	// Cloudflare drops WebSockets that stay silent for 100 seconds.
 	pingEvery = 25 * time.Second
 	sendQueue = 64
-	maxRead   = 16 << 10
+	// The largest frame a phone may send: one voice note, base64, in JSON.
+	maxRead = 600 << 10
 
 	// closeReplaced tells a tab that the same device opened the app in
 	// another one, so it must not reconnect (the two would take turns).
