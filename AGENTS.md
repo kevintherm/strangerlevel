@@ -300,6 +300,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 - Svelte: TypeScript, runes, one component per file (`PascalCase.svelte`), screens in `src/screens/`, shared UI in `src/lib/components/`.
 - Keep dependencies few; say why a new one is needed in the commit message.
 - Realtime features get a Go test with two WebSocket clients.
+- **Browser E2E tests (`e2e/*.spec.ts`):** new user-facing flows that need a real browser (two-phone UI, Web Crypto/wire checks, storage/cookies, theme/locale, sheets) get a Playwright test and `npm run e2e` must pass before pushing. Keep pure rules, edge cases, and clock-heavy logic (turn gaps, bans, hold expiry) in Go tests. Reuse `e2e/helpers.ts` (`openPhone`, `matchPair`), always close every `Phone` context in `try / finally` (tests share one matchmaker queue), query by accessible role/text (not CSS classes), and keep each spec ≤ 200 lines.
 - Commit messages: short imperative subject ("Add rejoin window to room").
 
 ### Commands (from the repo root)
