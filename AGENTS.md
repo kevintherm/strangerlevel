@@ -52,7 +52,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Monetization | None for now | DECIDED |
 | Analytics | Measure **all** of: time in chat, level reached, rejoin use (plus skips) | DECIDED (how: PROPOSED below) |
 | Platform | Mobile-first **web** (not a Play Store app at launch) | DECIDED |
-| Language | Bilingual **Indonesian / English**, Indonesian default, toggle in top bar | DECIDED |
+| Language | Bilingual **Indonesian / English**. Starts in the phone's language (the first of the two in its preference list; English if neither). The language button in the top bar stays, and a pick there is remembered on the device | DECIDED |
 
 ### The 4 levels
 
@@ -109,7 +109,7 @@ Server-side daily counters only, never content: chats started, chat length, leve
 | Topic | Decision | Status |
 |---|---|---|
 | Layout | Follows twostrangers' home structure: floating chips at top, huge wordmark, a hero visual, short pitch, big pill CTA, fine print, then a level card (the mockup's mood row is dropped with mood matching). Copy the structure, never their logo, colors or flags artwork | DECIDED |
-| Theme | **Dark and light.** Owner brought light back on 2026-12-13. The phone's own setting picks one (`prefers-color-scheme`); a manual switch in the top bar can come later, with a mockup first | DECIDED (follows the phone: PROPOSED) |
+| Theme | **Dark and light**, brought back by the owner on 2026-12-13. The phone's own setting picks one (`prefers-color-scheme`). No theme button | DECIDED |
 | Design language | Material 3 (expressive shapes, tonal surfaces) + Apple Liquid Glass | DECIDED |
 | Glass usage | Glass **only for floating UI** (top chips, sheets, bars). Content surfaces (cards, bubbles) are solid, for legibility | DECIDED |
 | Glass legibility | Glass must be thick enough to read: ~78–80% opaque fill, strong blur + saturate, bright 1px top edge, plus a "scroll edge" fade behind floating bars so content dims before it slides under | DECIDED |
