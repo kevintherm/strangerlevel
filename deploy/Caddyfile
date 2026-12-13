@@ -1,0 +1,16 @@
+# Caddy runs as its own system service and outlives app restarts, which is
+# what lets deploy.sh swap copies of the app without dropping anyone.
+# SITE_ADDRESS is the domain (not chosen yet). Cloudflare sits in front.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	reverse_proxy {
+		# deploy.sh rewrites this file to point at the live port (8001 or 8002).
+		import /etc/caddy/strangerlevel-upstream.caddy
+
+		# Keep WebSockets on the old copy open through a reload; the old copy
+		# closes them itself after telling each phone to reconnect.
+		stream_close_delay 1m
+		health_uri /up
+	}
+}

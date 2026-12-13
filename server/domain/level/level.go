@@ -1,0 +1,71 @@
+// Package level is the single source of truth for the four levels and what
+// each one unlocks. Like everything under domain/, it imports no framework
+// code, so the rules can be tested and reused without a server.
+package level
+
+// Level is how far a conversation has climbed, from 1 to Max.
+type Level int
+
+const (
+	Strangers Level = iota + 1
+	Acquaintances
+	Friends
+	Close
+
+	Max = Close
+)
+
+// Feature is something people can do in a chat once their level allows it.
+type Feature string
+
+const (
+	Text      Feature = "text"
+	Stickers  Feature = "stickers"
+	Reactions Feature = "reactions"
+	Voice     Feature = "voice"
+	Games     Feature = "games"
+	Video     Feature = "video"
+)
+
+var unlockedAt = map[Feature]Level{
+	Text:      Strangers,
+	Stickers:  Strangers,
+	Reactions: Strangers,
+	Voice:     Acquaintances,
+	Games:     Friends,
+	Video:     Close,
+}
+
+// Allows reports whether a room at level l may use f. Unknown features are
+// never allowed, so a new feature stays locked until it gets a level here.
+func (l Level) Allows(f Feature) bool {
+	at, ok := unlockedAt[f]
+
+	return ok && l >= at
+}
+
+// Valid reports whether l is one of the four levels.
+func (l Level) Valid() bool {
+	return l >= Strangers && l <= Max
+}
+
+// Thresholds is how many counted turns (from both people combined) a room
+// needs to reach each level. Strangers needs none.
+var Thresholds = map[Level]int{
+	Strangers:     0,
+	Acquaintances: 12,
+	Friends:       40,
+	Close:         100,
+}
+
+// For returns the level a room is at after the given number of counted turns.
+func For(turns int) Level {
+	l := Strangers
+	for next := Acquaintances; next <= Max; next++ {
+		if turns >= Thresholds[next] {
+			l = next
+		}
+	}
+
+	return l
+}

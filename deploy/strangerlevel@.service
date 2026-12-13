@@ -1,0 +1,20 @@
+# One unit per port: strangerlevel@8001 and strangerlevel@8002.
+# Each port runs whatever release /srv/strangerlevel/<port> links to.
+[Unit]
+Description=StrangerLevel on port %i
+After=network.target
+
+[Service]
+User=strangerlevel
+WorkingDirectory=/srv/strangerlevel/%i
+EnvironmentFile=/srv/strangerlevel/shared/.env
+Environment=SERVER_PORT=%i
+ExecStart=/srv/strangerlevel/%i/app
+Restart=on-failure
+KillSignal=SIGTERM
+TimeoutStopSec=30
+# Every phone holds a socket open.
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

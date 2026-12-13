@@ -1,0 +1,309 @@
+# AGENTS.md — StrangerLevel
+
+The single source of truth for this project. Every agent (Claude, Codex, Cursor, …) reads this before doing anything, and updates it when something is decided.
+
+- Repo: https://github.com/kevintherm/strangerlevel ("Level up with strangers.")
+- VPS: Sumopod. Domain: not chosen yet.
+- Design mockup (Claude canvas, private to the owner): https://claude.ai/artifact/KHHQP2UAaxCFNn6ZUAArdb
+- Last updated: 2026-12-13
+
+How to read this file:
+
+- **DECIDED**: the owner chose this. Follow it. Do not change it without asking.
+- **IN MOCKUP**: shown in the mockup and not objected to, but never explicitly confirmed. Treat it as the default and confirm before building anything expensive on it.
+- **PROPOSED**: an agent's suggestion. Not binding.
+- **OPEN**: needs the owner's decision (see §7). Never guess these. Ask.
+
+---
+
+## 1. What the app is
+
+StrangerLevel is an anonymous chat web app that pairs you with a random stranger, like twostrangers.xyz (which went viral on Threads in Dec 2026). The difference: **the conversation levels up.** You start with anonymous text only, and the longer and more genuinely two people talk, the more opens up: voice notes, then games, then video calls. Along the way both people can choose to save each other as contacts.
+
+Problems with twostrangers that StrangerLevel fixes (from Threads feedback):
+
+1. People hit back or exit by accident and lose someone they clicked with forever, then go hunting for them on Threads.
+2. Plain text chat goes stale. There's nothing that helps a good conversation last longer.
+3. There's no way to keep a good connection.
+
+Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
+
+## 2. Product decisions
+
+### Core loop
+
+| Topic | Decision | Status |
+|---|---|---|
+| Matching | Random 1:1 stranger, anonymous, no account to start | DECIDED |
+| Leveling | 4 levels; each unlocks more ways to talk | DECIDED |
+| Level visibility | Front and center (always-visible progress) | DECIDED |
+| XP source | Balanced back-and-forth: XP only grows when **both** people keep talking; one side spamming doesn't level up | DECIDED (formula PROPOSED below) |
+| Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read | DECIDED |
+| Chat history on the server | **Removed.** No server-side chat saving at any level | DECIDED |
+| Save as contacts | Both people can save each other as contacts, **early** in the climb; that unlocks a history of their chats. **Login is asked for only at that moment** | DECIDED (which level and where history lives: PROPOSED below) |
+| "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
+| Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
+| Mood matching | Owner leans toward scrapping it. **The MVP ships without mood matching**; the home mockup's mood row goes | DECIDED for MVP (final call OPEN) |
+| Country | Each user's country flag is shown, from Cloudflare's `CF-IPCountry` | DECIDED |
+| Flags | Image assets for all countries (not hand-drawn shapes) | DECIDED (library PROPOSED: `flag-icons`, MIT) |
+| Stranger reveal | **Unblur by level.** What unblurs: owner's leaning is a photo, asked for only once saving as contacts is unlocked and the person has logged in | DECIDED (what: owner's tentative idea, confirm before building) |
+| Video calls | Yes, but **after the baseline works** (text, levels, voice notes) | DECIDED |
+| Moderation and age | The "Safety and law" plan below, agreed by the owner, except PSE registration | DECIDED |
+| Monetization | None for now | DECIDED |
+| Analytics | Measure **all** of: time in chat, level reached, rejoin use (plus skips) | DECIDED (how: PROPOSED below) |
+| Platform | Mobile-first **web** (not a Play Store app at launch) | DECIDED |
+| Language | Bilingual **Indonesian / English**, Indonesian default, toggle in top bar | DECIDED |
+
+### The 4 levels
+
+| Lv | ID name | EN name | Unlocks |
+|---|---|---|---|
+| 1 | Orang asing | Strangers | Text chat, **stickers and reactions** |
+| 2 | Kenalan | Acquaintances | Voice notes (+ save as contacts: PROPOSED) |
+| 3 | Teman | Friends | Games together |
+| 4 | Dekat | Close | Video call (after the baseline ships) |
+
+The code's copy of this table is `server/domain/level/level.go`; change both together.
+
+### XP and level pacing (thresholds DECIDED, turn rules PROPOSED; tune both with analytics)
+
+There is no reliable public data on how long stranger chats last (one vendor claims ~45 s on Omegle, unverified). So Lv 2 must arrive within a few minutes to hook people, and later levels must take real conversation.
+
+- A **turn** counts when someone sends a message after the other person spoke since their last counted turn. Several messages in a row from one side count once.
+- A turn counts only if the message has some substance (not a single character) and at most one turn per 3 seconds counts.
+- Thresholds (turns from both people combined): **Lv 2 at 12** (~2–4 min), **Lv 3 at 40** (~10–15 min), **Lv 4 at 100** (~30–40 min). DECIDED 2026-12-13; the code's copy is `level.Thresholds`.
+- XP is counted by the server from message metadata (who, when, length), which still works with end-to-end encryption.
+
+### Contacts and history (PROPOSED)
+
+- "Save as contact" unlocks at **Lv 2** and needs both people to agree.
+- Login appears at that moment. Method: **passkey** (no email or phone, one tap), Google as fallback.
+- History lives **only on each phone** (encrypted, in the browser's storage), like Signal. Logging in on a new phone doesn't bring old history back; an encrypted backup can come later.
+
+### Safety and law (DECIDED: the agent's proposal, agreed by the owner 2026-12-13; not legal advice)
+
+Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service where children can talk to strangers as **high risk**. Under 16 may not use high-risk services; 16–17 need parental consent. So:
+
+1. **18+ only.** That avoids building parental-consent flows.
+2. **Age gate, one tap:** before the first match, "Saya 18+ dan setuju aturan" / "I'm 18+ and agree to the rules". Remembered per device. If Komdigi later requires stronger checks, revisit.
+3. **PSE registration: not doing it for now** (owner's call). Known risk: under Permenkominfo 5/2020, Komdigi can block an unregistered service in Indonesia. Revisit if the app takes off or a notice arrives; registering then is possible.
+4. **Privacy policy** under UU PDP: anonymous device ID, no chat content stored, what reports keep and for how long.
+5. **Before encryption starts** (first ~6 messages), the server holds back links, phone numbers, @usernames and "m or f".
+6. **Report:** one tap. The server keeps the reporter and reported device, the pre-encryption messages and the time, for 30 days. Encrypted messages can't be seen; that's the accepted trade-off.
+7. **Auto-ban:** 3 reports from different devices within 24 h bans the device for 30 days.
+8. **Block:** ends the chat; those two devices are never matched again.
+9. **Bots:** Cloudflare Turnstile, invisible mode, once a day for a new device.
+
+### Analytics (PROPOSED)
+
+Server-side daily counters only, never content: chats started, chat length, level reached, rejoins attempted and succeeded, quick skips. Per-device counts (for matching and bans) are deleted 60 days after the last chat.
+
+### Parked ideas (do NOT build unless the owner revives them)
+
+- **AI reply helper**: a "+" next to the input that suggests a reply that fits the topic. Deferred by the owner.
+- **Confession wall / "manfess"**: too far from the core idea.
+
+
+## 3. Design decisions
+
+| Topic | Decision | Status |
+|---|---|---|
+| Layout | Follows twostrangers' home structure: floating chips at top, huge wordmark, a hero visual, short pitch, big pill CTA, fine print, then a level card (the mockup's mood row is dropped with mood matching). Copy the structure, never their logo, colors or flags artwork | DECIDED |
+| Theme | **Dark only.** Light mode was removed | DECIDED |
+| Design language | Material 3 (expressive shapes, tonal surfaces) + Apple Liquid Glass | DECIDED |
+| Glass usage | Glass **only for floating UI** (top chips, sheets, bars). Content surfaces (cards, bubbles) are solid, for legibility | DECIDED |
+| Glass legibility | Glass must be thick enough to read: ~78–80% opaque fill, strong blur + saturate, bright 1px top edge, plus a "scroll edge" fade behind floating bars so content dims before it slides under | DECIDED |
+| Accent | **Aqua Splash, Pantone 14-4812 ≈ `#85CED1`**. Text/icons on accent use `#0B3437` | DECIDED |
+| Fonts | Same as twostrangers: **Familjen Grotesk** (Google Fonts, OFL) for headings, wordmark, CTA and numbers; **system UI font** (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`) for everything else. Max weight 700 | DECIDED |
+| Hero visual | **Level staircase**: 4 rising steps with the unlock icon and "Lv N" on each; you and the stranger stand on step 1 (filled aqua); higher steps are muted/locked; an animated dotted arrow climbs to a heart above step 4 | DECIDED |
+| Avatars | You: aqua circle with person icon + your flag badge (bottom-right). Stranger: "?" circle + their flag badge | DECIDED |
+| Stranger flag | On the home screen it cycles to a random flag every ~1.6 s, using the flag image assets | DECIDED |
+| Header | Online count chip on the **left**, language (and any other) buttons on the **right** | DECIDED |
+| Motion | Subtle, purposeful (marching dots, arrowhead nudge). Always respect `prefers-reduced-motion` | DECIDED |
+| Wordmark | "stranger / level", lowercase, 2 lines | IN MOCKUP |
+
+### Design tokens
+
+The values (colors, spacing, radii, type, motion, glass) live in `web/src/design/tokens/`, which is the source of truth; see §6 for how to use them. Key colors: background `#0E1718`, text `#E9F4F4`, muted `#A3BAB9` (passes 4.5:1 on the background), accent Aqua Splash `#85CED1` with `#0B3437` on it.
+
+### Current copy (home)
+
+- Pitch ID: "Chat anonim sama orang random, tapi nggak cuma chat. Makin lama, kebuka voice note, game, sampe video call." (the owner's wording: keep "Makin lama")
+- Pitch EN: "Chat anonymously with a random person, but it's not just chat. Hit it off and unlock voice notes, games, even video calls."
+- CTA: "Mulai ngobrol" / "Start chatting"
+- XP note: "XP cuma naik kalau dua-duanya ikut ngobrol." / "XP only grows when you both keep talking."
+
+Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short and natural. The pitch must make the difference from twostrangers obvious within one sentence.
+
+## 4. Design rules (always)
+
+1. **Concentric corner radii**: when a rounded element sits inside another, `inner radius = outer radius − gap`. If the inner element is a pill (radius fixed by its height), change the inset instead: `inset = outer radius − inner radius`. Example: the phone frame is 44px and header chips are 44px-tall pills (radius 22), so chips sit **22px** from the edges. Check this on every rounded design.
+2. **Scrolling flex columns**: every direct child of a scrolling flex column must have `flex-shrink: 0`. Otherwise items (SVGs, buttons) get squashed or collapse to 0 height when content overflows. This bit us twice.
+3. Touch targets ≥ 44px. Text contrast ≥ 4.5:1 (3:1 for ≥ 24px).
+4. Real `<button>`/`<a>`/`<input>` with labels; `aria-label` on icon-only buttons; decorative SVG `aria-hidden`.
+5. Optical alignment over math: account for built-in whitespace in icons when balancing padding (e.g. arrow icons carry ~4px each side).
+6. No emoji as icons; inline stroke SVG icons.
+7. Spacing rhythm on home: 24px between blocks (`layout.block`), 32px between sections (`layout.section`), side margin 22px (`layout.gutter`).
+
+## 5. Architecture
+
+**Stack: DECIDED** on 2026-12-13. The two risky assumptions were proven by a spike the same day (see below).
+
+> **Laravel Go is not PHP Laravel.** It's Laravel's Go framework (beta, `go.laravel.com`), a set of conventions in Go. Don't apply PHP-Laravel habits (Reverb, Echo, Laravel Cloud, request-only thinking). Read its real docs: `server/.agents/skills/writing-laravel-go-apps` shows where, or [laravel/go-framework](https://github.com/laravel/go-framework) `docs/` (laravel.com blocks automated fetches).
+
+| Layer | Choice | Status |
+|---|---|---|
+| Repo | **Monorepo**: `server/` (Go), `web/` (Svelte), `deploy/`, `scripts/` | DECIDED |
+| Backend | **Laravel Go** v0.3, one binary. Pinned; it's 0.x and ships breaking changes | DECIDED |
+| Realtime | **Built into the same binary** (`server/realtime`). No Reverb, no Redis, no outside service | DECIDED |
+| Frontend | **Svelte 5 + Vite + TypeScript, as a single-page app** in `web/`, built into `server/public/`. Not Inertia: the monorepo keeps the frontend its own package, and the chat is client-state anyway | DECIDED by the agent while building the monorepo; owner may revert |
+| Design system | Every design value lives once in `web/src/design/tokens/` (see §6) | DECIDED |
+| Database | **SQLite** (pure Go driver) | DECIDED |
+| Hosting | **One VPS from Sumopod**. One point of failure accepted for now | DECIDED |
+| In front | **Cloudflare** free plan: TLS, DDoS protection, hides the VPS IP, `CF-IPCountry`, Turnstile | DECIDED |
+| Deploys | **No downtime**: two copies only during a deploy, switched by **Caddy as a separate service** (never embedded: it must outlive app restarts) | DECIDED |
+| Backups | **None for now.** Losing the VPS disk loses bans and reports; accepted | DECIDED |
+| Video relay | **`pion/turn` embedded** in the same binary (needs a UDP port range), only when phones can't connect directly | DECIDED (built after the baseline) |
+| End-to-end encryption | Web Crypto: ECDH P-256 key agreement after the first ~6 messages, AES-GCM per message. Voice notes encrypted on the phone before upload. Game moves and level events stay readable by the server | PROPOSED |
+| Analytics | Server-side counters in SQLite (§2) plus Cloudflare Web Analytics for page views | PROPOSED |
+
+### Clean architecture, in Laravel Go's layout
+
+Dependencies point inward only:
+
+```
+domain/      rules: levels, XP, matching, room state. Pure Go. Imports nothing
+             from go.laravel.com or other app packages (scripts/check-go.sh enforces it)
+realtime/    WebSocket transport: hub, connections, rooms as goroutines. Uses domain/,
+             knows nothing about Laravel or HTTP routing
+handlers/    HTTP edge (Laravel handlers + middleware), one package per feature.
+             handlers/socket authenticates a phone, then hands it to the hub
+models/      persistence (Laravel models), added when the first table is needed
+services/    the composition root: builds the hub etc. once (services.New)
+bootstrap/   Laravel options: routes, middleware, ticks, drivers
+```
+
+Follow Laravel Go's own guidance on top: lean resource handlers, no speculative repositories or wrapper interfaces. An interface exists only where `domain/` needs something from outside (e.g. a clock).
+
+### Realtime design
+
+```
+phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
+                    ▼
+                 Hub (service: who's online, which phone is in which room)
+                  ├─▶ Matchmaker goroutine (pairs two people)
+                  └─▶ Room goroutine (one per chat, owns all of its state)
+```
+
+- `routes/web.go` mounts `GET /ws` → `handlers/socket.Connect`, which reads the encrypted device cookie and calls `web.WrapHandler` to hand the raw connection to `hub.Serve`.
+- One socket per phone carries matching, chat, games and call signaling.
+- Each room is one goroutine that owns its state: no locks. Message → check (rate limit, size, level allows it) → XP → send to both.
+- Each conn has a 64-message send queue; a phone that can't keep up is dropped and reconnects. Pings every 25 s (Cloudflare drops sockets idle for 100 s).
+- No lost messages: room messages carry sequence numbers; on reconnect the phone sends the last one it saw and the room resends the rest. The phone queues what it typed while offline.
+- Rejoin: a dropped person is marked away and the partner is held for 5 minutes. With end-to-end encryption, the room key is kept in the tab's `sessionStorage` so a reload can still read the chat.
+- Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
+- Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
+- `SERVER_MAX_CONNECTIONS` must stay well above the online count (default 8192 is too low); `LimitNOFILE` is raised in the systemd unit.
+
+### Deploys without downtime (`deploy/`)
+
+1. Caddy (own service) proxies to the live copy on port 8001 or 8002 (`deploy/Caddyfile`).
+2. `deploy/deploy.sh` uploads a release, starts it on the other port (`strangerlevel@<port>.service`), waits for `/up`.
+3. Caddy is pointed at the new port and reloaded; `stream_close_delay` keeps old sockets open meanwhile.
+4. The old copy gets SIGTERM. Laravel's shutdown runs the `realtime-handoff` tick: the hub (later: saves rooms to SQLite, then) sends every phone `reconnect` and closes with 1012.
+5. Phones reconnect through Caddy to the new copy, which restores a room from its snapshot the first time someone asks for it.
+
+Not yet run against a real VPS.
+
+### Spike results (2026-12-13, `npm run spike`)
+
+1. **Device cookie in the raw WebSocket handler: works.** Read through `r.CookieValue` before `WrapHandler`; a tampered cookie gets 401.
+2. **Shutdown: works, and fast.** On SIGTERM, Laravel's `RunOnShutdown` tick ran while the sockets were still open: both test phones got `reconnect` and close code 1012 within 1 ms, and the process exited 2 ms after SIGTERM (not after the 20 s timeout), because hijacked connections aren't counted as in-flight requests.
+
+Known detail: `index.html` is a static file, so it doesn't run the web middleware. The app fetches `/online` first (which sets the device cookie), then opens the socket.
+
+### Server rules
+
+- The server decides XP, level, unlocks and game results. A Lv 1 room rejects voice notes; a Lv 3 room accepts game moves. The client only displays.
+- Identity is a random device ID in an encrypted, HttpOnly cookie (`handlers/device`). No names, emails or phone numbers until login at "save contact".
+- Rate limits per device ID and per IP; the IP is used in memory only.
+- Chat content never touches the disk, except the pre-encryption messages attached to a report.
+
+### Folder layout
+
+```
+AGENTS.md, CLAUDE.md        this file; CLAUDE.md just imports it
+package.json                npm workspaces (web) + scripts: dev, build, check, spike
+scripts/                    check-lines.sh (200-line rule), check-go.sh
+deploy/                     Caddyfile, strangerlevel@.service, deploy.sh
+server/                     Laravel Go app (module "app"); server/AGENTS.md has its conventions
+  main.go, bootstrap/, routes/, services/, commands/, jobs/
+  domain/level/             level table and unlocks
+  realtime/                 hub.go, conn.go, protocol.go
+  handlers/                 device/, socket/, online/, spa/
+  database/migrations/
+  tests/feature/            HTTP tests; tests/spike/ runs the real binary (-tags spike)
+  public/                   build output of web/ (ignored by git)
+web/                        Svelte app
+  src/design/               tokens/, css.ts, index.ts, global.css
+  src/lib/                  components/, realtime/, i18n/ (id.json, en.json)
+  src/screens/              one component per screen
+  design.plugin.ts          turns the tokens into CSS variables at build time
+```
+
+
+## 6. Development rules and conventions
+
+- Read this file first. Update it in the same change whenever something is decided, with the status label. Move items from §7 into the right table once the owner decides.
+- Never decide an OPEN item yourself. Ask, then record the answer here.
+- Privacy first: anonymous by default; store the minimum; no real names; never put personal data in URLs or logs; chat content never stored by the server.
+- Ship small: MVP first (§2 core loop, Lv 1–2, rejoin, reports), then contacts, games and video.
+- All UI strings live in `web/src/lib/i18n/id.json` and `en.json`; no hard-coded copy.
+- Follow the design rules in §4 for every UI change.
+- Git: branch per feature; commit and push only when the owner asks; never commit secrets (`.env` stays out of git).
+
+### Every file is at most ~200 lines
+
+Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, `.sh`); `scripts/check-lines.sh` fails above 200. When a file grows, split it by responsibility, not by line count.
+
+### Design system (web)
+
+- Every design value lives **once** in `web/src/design/tokens/`: `color`, `spacing`, `layout`, `radius`, `size`, `font`, `text`, `weight`, `leading`, `tracking`, `duration`, `easing`, `glass`, `layer`.
+- In CSS use the variables: `var(--spacing-xl)`, `var(--radius-pill)`, `var(--color-accent)`, `var(--glass-fill)`. Names are `--<group>-<key>` in kebab case (`onAccent` → `--color-on-accent`).
+- In TypeScript use `v` from `$design`: `v.spacing.xl` is `'var(--spacing-xl)'`. Use `tokens` only when you need a raw number (SVG geometry).
+- Never write a raw color, size, duration or z-index in a component. Missing value? Add a token first.
+- Spacing scale: `2xs` 4, `xs` 8, `s` 12, `m` 16, `l` 24, `xl` 32, `2xl` 48, `3xl` 64. Layout: `gutter` 22, `block` 24, `section` 32.
+- `design.plugin.ts` generates the CSS variables at build time; editing a token reloads the dev server.
+
+### Code conventions
+
+- Go follows Laravel Go's conventions (`server/AGENTS.md`) plus the clean-architecture rule in §5.
+- Go: `gofmt`, `go vet`, `go test -race ./...` must pass. Shared in-memory state lives in one goroutine (rooms, matchmaker) or behind a mutex; never both.
+- Level names, unlocks and XP rules live only in `server/domain/level/`.
+- Validate every incoming WebSocket message on the server.
+- Database changes only through migrations.
+- Svelte: TypeScript, runes, one component per file (`PascalCase.svelte`), screens in `src/screens/`, shared UI in `src/lib/components/`.
+- Keep dependencies few; say why a new one is needed in the commit message.
+- Realtime features get a Go test with two WebSocket clients.
+- Commit messages: short imperative subject ("Add rejoin window to room").
+
+### Commands (from the repo root)
+
+| Command | Does |
+|---|---|
+| `npm install` | Install web dependencies (npm workspaces) |
+| `npm run dev:server` | Go server on :8000 with live reload (needs `server/.env`, copy `.env.example` and run `go run . key:generate`) |
+| `npm run dev:web` | Vite on :5173, proxying `/ws` and `/online` to the server |
+| `npm run build` | Build the web app into `server/public/`, then the Go binary |
+| `npm run check` | 200-line rule, Svelte type check, gofmt, domain import rule, vet, tests with `-race` |
+| `npm run spike` | Run the real binary: device cookie + shutdown hand-off |
+| `DEPLOY_HOST=user@vps sh deploy/deploy.sh` | Zero-downtime deploy (not yet tried on the real VPS) |
+
+## 7. Open decisions (owner must decide)
+
+1. **Contacts**: unlock at Lv 2? Login by passkey (Google fallback)? History only on the phone? (Proposals in §2.)
+2. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Open detail: what's shown blurred before that (nothing? a generated avatar?).
+3. **Mood matching**: scrap it for good, or bring it back after launch?
+4. **Games**: which games at Lv 3 (e.g. truth or dare, 20 questions, would-you-rather, tic-tac-toe)?
+5. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
+6. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
