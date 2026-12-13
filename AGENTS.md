@@ -40,7 +40,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | XP source | Balanced back-and-forth: XP only grows when **both** people keep talking; one side spamming doesn't level up | DECIDED (formula PROPOSED below) |
 | Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read | DECIDED |
 | Chat history on the server | **Removed.** No server-side chat saving at any level | DECIDED |
-| Save as contacts | Both people can save each other as contacts, **early** in the climb; that unlocks a history of their chats. **Login is asked for only at that moment** | DECIDED (which level and where history lives: PROPOSED below) |
+| Save as contacts | Both people can save each other as contacts at **Lv 2**, only when **both agree** (owner, 2026-12-14); that unlocks a history of their chats. Login, if any, comes only at that moment and must be **super frictionless** (owner's words) | DECIDED (login method and where history lives: OPEN, see below) |
 | "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
 | Mood matching | **Back on** (owner, 2026-12-13), built the same day. Five moods on the home screen: Apa aja / Anything (default), Santai / Chill, Deep talk, Curhat / Vent, Flirting. The same mood meets first; Anything meets everyone; after `mood.Patience` (10 s) of waiting, anyone. The pick is remembered on the device. The partner's mood isn't shown in the chat. When the search opens to anyone, a glass card on the search screen says so ("Yang mood Deep talk lagi sepi"), and a chat met that way says "Ketemu di luar mood Deep talk" under its start time, only to the person whose mood was widened (mockup approved and built 2026-12-14). Anything never widens | DECIDED |
@@ -113,11 +113,11 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 - A reply is a message like any other for XP.
 - Known risk: on iPhone, a swipe that starts at the very left edge is Safari's back gesture. Rejoin covers it; not tested on a real iPhone yet.
 
-### Contacts and history (PROPOSED)
+### Contacts and history
 
-- "Save as contact" unlocks at **Lv 2** and needs both people to agree.
-- Login appears at that moment. Method: **passkey** (no email or phone, one tap), Google as fallback.
-- History lives **only on each phone** (encrypted, in the browser's storage), like Signal. Logging in on a new phone doesn't bring old history back; an encrypted backup can come later.
+- "Save as contact" unlocks at **Lv 2** and needs both people to agree. DECIDED 2026-12-14.
+- Login: the owner wants it **super frictionless**. Method OPEN. The agent's proposal (2026-12-14): no login at all to save a contact (it's tied to the device, like everything else today), then an optional one-tap passkey later to keep contacts on another phone. No email, phone number or Google account needed.
+- History: the owner wants it **kept on the server** (2026-12-14). That reverses "Chat history on the server: Removed" and touches end-to-end encryption, so it's OPEN until the owner picks: stored encrypted (the server can't read it; a new phone needs the old one or a passkey to unlock it) or stored readable (the server can read every saved chat).
 
 ### Safety and law (DECIDED: the agent's proposal, agreed by the owner 2026-12-13; not legal advice)
 
@@ -386,8 +386,8 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 
 ## 7. Open decisions (owner must decide)
 
-1. **Contacts**: unlock at Lv 2? Login by passkey (Google fallback)? History only on the phone? (Proposals in §2.)
+1. **Login and history** (contacts at Lv 2 with both agreeing is decided): which frictionless login, and is server-kept history encrypted or readable? (Options in §2, "Contacts and history".)
 2. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Open detail: what's shown blurred before that (nothing? a generated avatar?).
-3. **Games**: which games at Lv 3 (e.g. truth or dare, 20 questions, would-you-rather, tic-tac-toe)?
+3. **Games**: which games at Lv 3? The agent's suggestion (2026-12-14): "Jawab bareng" (both answer one question, revealed together, questions getting deeper), "Ini atau itu" (quick this-or-that picks, then how many matched), "Dua jujur satu bohong" (guess the lie), and maybe tic-tac-toe as a break. No dares: in a stranger chat they push toward sharing photos or socials.
 4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
 5. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
