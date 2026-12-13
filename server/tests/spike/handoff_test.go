@@ -31,16 +31,31 @@ import (
 func TestHandoffOnShutdown(t *testing.T) {
 	base := startServer(t)
 
+	// Two phones, each with its own device cookie.
 	jar, _ := cookiejar.New(nil)
 	web := &http.Client{Jar: jar}
 	mustGet(t, web, base+"/online")
+	jar2, _ := cookiejar.New(nil)
+	mustGet(t, &http.Client{Jar: jar2}, base+"/online")
 
 	first, hello1 := dial(t, base, jar)
-	second, hello2 := dial(t, base, jar)
-	if hello1 == "" || hello1 != hello2 {
-		t.Fatalf("both sockets should see the same decrypted device, got %q and %q", hello1, hello2)
+	again, helloAgain := dial(t, base, jar)
+	if hello1 == "" || hello1 != helloAgain {
+		t.Fatalf("one cookie should give one decrypted device, got %q and %q", hello1, helloAgain)
 	}
 	t.Logf("device cookie decrypted in the raw handler: fingerprint %s", hello1)
+	if got := read(t, first); got["t"] != "replaced" {
+		t.Fatalf("the older tab should be replaced, got %v", got)
+	}
+	if _, _, err := first.Read(context.Background()); websocket.CloseStatus(err) != 4001 {
+		t.Fatalf("the older tab should close with 4001, got %v", err)
+	}
+	first = again
+
+	second, hello2 := dial(t, base, jar2)
+	if hello2 == hello1 {
+		t.Fatal("two cookies should be two devices")
+	}
 
 	send(t, first, `{"t":"ping"}`)
 	if got := read(t, first); got["t"] != "pong" {

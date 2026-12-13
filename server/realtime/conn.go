@@ -13,26 +13,38 @@ const (
 	pingEvery = 25 * time.Second
 	sendQueue = 64
 	maxRead   = 16 << 10
+
+	// closeReplaced tells a tab that the same device opened the app in
+	// another one, so it must not reconnect (the two would take turns).
+	closeReplaced websocket.StatusCode = 4001
 )
 
 // conn is one phone. Its reader runs in Serve's goroutine and its writer in
 // its own, so a slow phone never blocks anyone else: when its queue is full
 // it gets disconnected and reconnects.
 type conn struct {
-	ws     *websocket.Conn
-	device string
-	out    chan Message
-	last   chan Message
+	ws      *websocket.Conn
+	device  string
+	country string
+	out     chan Message
+	last    chan final
 }
 
-func newConn(ws *websocket.Conn, device string) *conn {
+// final is the last message before the server closes a connection.
+type final struct {
+	m    Message
+	code websocket.StatusCode
+}
+
+func newConn(ws *websocket.Conn, device, country string) *conn {
 	ws.SetReadLimit(maxRead)
 
 	return &conn{
-		ws:     ws,
-		device: device,
-		out:    make(chan Message, sendQueue),
-		last:   make(chan Message, 1),
+		ws:      ws,
+		device:  device,
+		country: country,
+		out:     make(chan Message, sendQueue),
+		last:    make(chan final, 1),
 	}
 }
 
@@ -44,10 +56,10 @@ func (c *conn) send(m Message) {
 	}
 }
 
-// close sends m as the final message, then closes with "service restart".
-func (c *conn) close(m Message) {
+// close sends m as the final message, then closes with code.
+func (c *conn) close(m Message, code websocket.StatusCode) {
 	select {
-	case c.last <- m:
+	case c.last <- final{m, code}:
 	default:
 	}
 }
@@ -87,9 +99,9 @@ func (c *conn) write(ctx context.Context, cancel context.CancelFunc) {
 			if c.writeJSON(ctx, m) != nil {
 				return
 			}
-		case m := <-c.last:
-			c.writeJSON(ctx, m)
-			c.ws.Close(websocket.StatusServiceRestart, "restarting")
+		case f := <-c.last:
+			c.writeJSON(ctx, f.m)
+			c.ws.Close(f.code, f.m.Type)
 			return
 		case <-ping.C:
 			if c.ws.Ping(ctx) != nil {

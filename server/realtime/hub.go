@@ -8,32 +8,48 @@ import (
 	"net/http"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/coder/websocket"
+
+	"app/domain/chat"
 )
 
-// Hub tracks the open connections. Rooms and matching plug in here later.
+// Hub knows which phone is connected and which room each device is in.
+// Matching runs in the matchmaker's goroutine and each chat in its room's.
 type Hub struct {
 	mu      sync.Mutex
-	conns   map[*conn]struct{}
+	all     map[*conn]struct{}
+	devices map[string]*conn // the live connection of each device
+	rooms   map[string]*room // the room each device is in
+	match   *matchmaker
+	hold    time.Duration
 	closing atomic.Bool
 	done    sync.WaitGroup
 }
 
 func NewHub() *Hub {
-	return &Hub{conns: map[*conn]struct{}{}}
+	h := &Hub{
+		all:     map[*conn]struct{}{},
+		devices: map[string]*conn{},
+		rooms:   map[string]*room{},
+		hold:    chat.HoldFor,
+	}
+	h.match = newMatchmaker(h.startRoom)
+
+	return h
 }
 
-// Online counts the phones connected right now.
+// Online counts the devices connected right now.
 func (h *Hub) Online() int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	return len(h.conns)
+	return len(h.devices)
 }
 
 // Serve upgrades the request and blocks until the connection ends.
-func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, device string) {
+func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, device, country string) {
 	if h.closing.Load() {
 		http.Error(w, "restarting", http.StatusServiceUnavailable)
 		return
@@ -44,49 +60,99 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, device string) {
 		return
 	}
 
-	c := newConn(ws, device)
-	h.add(c)
+	c := newConn(ws, device, country)
+	c.send(Message{Type: TypeHello, Device: fingerprint(device)})
+	if rm := h.add(c); rm != nil {
+		rm.attach(c)
+	}
 	defer h.remove(c)
 
-	c.send(Message{Type: TypeHello, Device: fingerprint(device)})
 	c.run(r.Context(), h.receive)
 }
 
-func (h *Hub) add(c *conn) {
+// add makes c its device's live connection and returns the device's room.
+// An older tab of the same device is told it was replaced.
+func (h *Hub) add(c *conn) *room {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
+	if old := h.devices[c.device]; old != nil {
+		old.close(Message{Type: TypeReplaced}, closeReplaced)
+	}
 	h.done.Add(1)
-	h.conns[c] = struct{}{}
+	h.all[c] = struct{}{}
+	h.devices[c.device] = c
+
+	return h.rooms[c.device]
 }
 
 func (h *Hub) remove(c *conn) {
 	h.mu.Lock()
-	defer h.mu.Unlock()
+	if _, ok := h.all[c]; !ok {
+		h.mu.Unlock()
+		return
+	}
+	delete(h.all, c)
+	if h.devices[c.device] == c {
+		delete(h.devices, c.device)
+	}
+	rm := h.rooms[c.device]
+	h.mu.Unlock()
+	h.done.Done()
 
-	if _, ok := h.conns[c]; ok {
-		delete(h.conns, c)
-		h.done.Done()
+	h.match.leave(c)
+	if rm != nil {
+		rm.detach(c)
 	}
 }
 
-// receive handles one message from a phone. Until rooms exist it only
-// answers pings, which is all the spike needs.
-func (h *Hub) receive(c *conn, m Message) {
-	if m.Type == TypePing {
-		c.send(Message{Type: TypePong})
+func (h *Hub) roomOf(device string) *room {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return h.rooms[device]
+}
+
+// startRoom seats a and b together, unless one of them is gone or already
+// in a room. It reports which of the two can still be matched.
+func (h *Hub) startRoom(a, b *conn) (okA, okB bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	okA = h.devices[a.device] == a && h.rooms[a.device] == nil
+	okB = h.devices[b.device] == b && h.rooms[b.device] == nil
+	if !okA || !okB {
+		return okA, okB
+	}
+
+	rm := newRoom(h, a, b)
+	h.rooms[a.device], h.rooms[b.device] = rm, rm
+	go rm.loop()
+
+	return true, true
+}
+
+// endRoom forgets rm, so both devices can look for someone new.
+func (h *Hub) endRoom(rm *room) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	for _, s := range rm.seats {
+		if h.rooms[s.device] == rm {
+			delete(h.rooms, s.device)
+		}
 	}
 }
 
 // Handoff runs while the process stops: it refuses new connections, tells
 // every phone to reconnect (to the new copy), and waits for them to close.
-// Saving rooms to SQLite will happen here, before the phones are told.
+// Rooms are not carried over yet: saving them to SQLite will happen here.
 func (h *Hub) Handoff(ctx context.Context) error {
 	h.closing.Store(true)
 
 	h.mu.Lock()
-	for c := range h.conns {
-		c.close(Message{Type: TypeReconnect})
+	for c := range h.all {
+		c.close(Message{Type: TypeReconnect}, websocket.StatusServiceRestart)
 	}
 	h.mu.Unlock()
 

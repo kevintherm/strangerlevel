@@ -5,18 +5,59 @@ import (
 	"encoding/hex"
 )
 
-// Message is every frame on the socket, both ways. The web app's TypeScript
-// types mirror this file; change them together.
+// Message is every frame on the socket, both ways. The web app's
+// web/src/lib/realtime/protocol.ts mirrors this file; change them together.
 type Message struct {
-	Type   string `json:"t"`
-	Device string `json:"device,omitempty"`
+	Type    string `json:"t"`
+	Device  string `json:"device,omitempty"`
+	ID      string `json:"id,omitempty"`      // the sender's own ID for a message
+	Text    string `json:"text,omitempty"`    // message text
+	Seq     int    `json:"seq,omitempty"`     // a message's number in its room
+	After   int    `json:"after,omitempty"`   // resume: the last seq the phone has
+	From    string `json:"from,omitempty"`    // "me" or "them"
+	At      int64  `json:"at,omitempty"`      // Unix milliseconds
+	Level   int    `json:"level,omitempty"`   // the room's level
+	Turns   int    `json:"turns,omitempty"`   // counted turns so far
+	Next    int    `json:"next,omitempty"`    // turns that reach the next level
+	Country string `json:"country,omitempty"` // the partner's country code
+	Until   int64  `json:"until,omitempty"`   // the partner's seat is held until
+	Reason  string `json:"reason,omitempty"`  // why a chat ended or a message failed
 }
 
+// Phone to server.
+const (
+	TypePing   = "ping"
+	TypeFind   = "find"   // look for a stranger
+	TypeCancel = "cancel" // stop looking
+	TypeSay    = "say"    // send a message: id, text
+	TypeResume = "resume" // after reconnecting: after
+	TypeLeave  = "leave"  // end the chat on purpose
+)
+
+// Server to phone.
 const (
 	TypeHello     = "hello"
-	TypePing      = "ping"
 	TypePong      = "pong"
-	TypeReconnect = "reconnect"
+	TypeReconnect = "reconnect" // the server is restarting: reconnect now
+	TypeReplaced  = "replaced"  // this device opened the app in another tab
+	TypeWaiting   = "waiting"   // in the queue
+	TypeRoom      = "room"      // the chat's state, on match and on reconnect
+	TypeMsg       = "msg"       // a message: seq, from, id (own only), text, at
+	TypeXP        = "xp"        // level, turns, next
+	TypeAway      = "away"      // the partner dropped; held until
+	TypeBack      = "back"      // the partner is back
+	TypeEnded     = "ended"     // reason: left, gone or self
+	TypeError     = "error"     // reason: invalid, slow-down or no-room; id
+)
+
+// Reasons.
+const (
+	EndedLeft = "left" // the partner ended it
+	EndedGone = "gone" // the partner didn't come back in time
+	EndedSelf = "self" // you ended it
+
+	ErrInvalid  = "invalid"
+	ErrSlowDown = "slow-down"
 )
 
 // fingerprint lets a phone recognise its own device ID without the server
