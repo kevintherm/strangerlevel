@@ -20,6 +20,7 @@ type Entry struct {
 	IV     string // base64 12-byte AES-GCM nonce
 	Ms     int    // set for a voice note: its length; Cipher is its audio
 	At     time.Time
+	Reacts [2]Reaction // by seat
 }
 
 // Log numbers messages and remembers the recent ones.
@@ -39,6 +40,17 @@ func (l *Log) Add(from Seat, id, text string, at time.Time) (Entry, bool) {
 // AddCipher appends an encrypted message. Encrypted entries never enter First.
 func (l *Log) AddCipher(from Seat, id, cipher, iv string, at time.Time) (Entry, bool) {
 	return l.append(Entry{From: from, ID: id, Cipher: cipher, IV: iv, At: at})
+}
+
+// Before returns the remembered messages numbered seq or below.
+func (l *Log) Before(seq int) []Entry {
+	for i, e := range l.entries {
+		if e.Seq > seq {
+			return l.entries[:i]
+		}
+	}
+
+	return l.entries
 }
 
 // Find returns an earlier message from seat with id, if it is still remembered.

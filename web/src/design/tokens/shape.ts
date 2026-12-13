@@ -26,6 +26,8 @@ export const size = {
   iconL: 24,
   // Voice note waveforms.
   wave: 28,
+  react: 28, // the reaction badge under a bubble
+  dragSlop: 10, // how far a press may move and still be a press
   waveBar: 3,
   waveGap: 2,
   recDot: 10,

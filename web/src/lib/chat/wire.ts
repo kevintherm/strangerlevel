@@ -1,6 +1,7 @@
 import { i18n } from '$lib/i18n/i18n.svelte';
 import { plainMessages, type ServerMessage } from '$lib/realtime/protocol';
 import { socket } from '$lib/realtime/socket.svelte';
+import { isEmoji, reactions, type Emoji } from '$lib/reactions/reactions.svelte';
 import { flatPeaks, pack, unpack, type VoiceNote } from '$lib/voice/pack';
 import { RoomCrypto } from './e2e';
 
@@ -78,6 +79,24 @@ export class ChatWire {
     if (gen !== this.#gen) return null;
     const voice = bytes && unpack(bytes);
     return voice ? { url: URL.createObjectURL(voice.audio), peaks: voice.peaks } : gone;
+  }
+
+  /** Reactions are always encrypted: the server never knows which one it is. */
+  async sendReact(seq: number, emoji: Emoji | undefined) {
+    if (!emoji) return socket.send({ t: 'react', seq });
+    const gen = this.#gen;
+    if (!(await this.#e2e.whenReady()) || gen !== this.#gen) return;
+    const { cipher, iv } = await this.#e2e.encrypt(emoji);
+    if (gen === this.#gen) socket.send({ t: 'react', seq, cipher, iv });
+  }
+
+  /** Shows a received reaction; one taken back, or unreadable, clears it. */
+  async readReact(seq: number, r: { from: 'me' | 'them'; cipher?: string; iv?: string }, gen: number) {
+    let plain: string | null = null;
+    if (r.cipher && r.iv && (await this.#e2e.whenReady()) && gen === this.#gen) {
+      plain = await this.#e2e.decrypt(r.cipher, r.iv);
+    }
+    if (gen === this.#gen) reactions.set(seq, r.from, isEmoji(plain) ? plain : undefined);
   }
 
   reset(clearKey = true) {

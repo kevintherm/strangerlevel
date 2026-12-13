@@ -1,0 +1,40 @@
+package chat
+
+// MaxReactBytes bounds a reaction's plaintext: one emoji, in UTF-8.
+const MaxReactBytes = 16
+
+// Reaction is one person's reaction to a message, encrypted on the phone.
+// The server never knows which emoji it is.
+type Reaction struct {
+	Cipher string
+	IV     string
+}
+
+// ValidReact reports whether cipher and iv can be a reaction. Both empty
+// takes a reaction back.
+func ValidReact(cipher, iv string) bool {
+	if cipher == "" && iv == "" {
+		return true
+	}
+	n, ok := ValidCipher(cipher, iv)
+
+	return ok && n <= MaxReactBytes
+}
+
+// React sets from's reaction to message seq, while it is remembered. Each
+// person has one reaction per message; a new one replaces it.
+func (l *Log) React(seq int, from Seat, r Reaction) (Entry, bool) {
+	for i := range l.entries {
+		if l.entries[i].Seq == seq {
+			l.entries[i].Reacts[from] = r
+			return l.entries[i], true
+		}
+	}
+
+	return Entry{}, false
+}
+
+// Reacted reports whether anyone reacted to e.
+func (e Entry) Reacted() bool {
+	return e.Reacts[0].Cipher != "" || e.Reacts[1].Cipher != ""
+}

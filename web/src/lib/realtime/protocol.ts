@@ -13,13 +13,17 @@ export type ServerMessage =
   | { t: 'waiting' }
   | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number }
   | { t: 'key'; key: string }
-  | { t: 'msg'; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; ms?: number; at: number }
+  | { t: 'msg'; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; ms?: number; at: number; reacts?: Reacted[] }
+  | { t: 'react'; seq: number; from: 'me' | 'them'; cipher?: string; iv?: string }
   | { t: 'xp'; level: number; turns?: number; start?: number; next?: number; milestone?: Milestone }
   | { t: 'away'; until: number }
   | { t: 'back' }
   | { t: 'ended'; reason: EndReason }
   | { t: 'banned'; until: number }
-  | { t: 'error'; reason: 'invalid' | 'slow-down' | 'encrypt' | 'filtered'; id?: string };
+  | { t: 'error'; reason: 'invalid' | 'slow-down' | 'encrypt' | 'filtered'; id?: string; seq?: number };
+
+/** One person's encrypted reaction to a message. */
+export type Reacted = { from: 'me' | 'them'; cipher: string; iv: string };
 
 export type ClientMessage =
   | { t: 'ping' }
@@ -29,6 +33,7 @@ export type ClientMessage =
   | { t: 'say'; id: string; text: string }
   | { t: 'say'; id: string; cipher: string; iv: string; len: number }
   | { t: 'voice'; id: string; cipher: string; iv: string; ms: number }
+  | { t: 'react'; seq: number; cipher?: string; iv?: string }
   | { t: 'resume'; after: number }
   | { t: 'leave' }
   | { t: 'block' }

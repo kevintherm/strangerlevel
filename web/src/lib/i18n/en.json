@@ -92,5 +92,16 @@
   "voiceSending": "Sending voice note",
   "voiceGone": "This voice note can't be played anymore",
   "micTitle": "The mic isn't allowed",
-  "micBody": "Open your browser settings, allow the mic for this site, then try again."
+  "micBody": "Open your browser settings, allow the mic for this site, then try again.",
+  "react": "React",
+  "reactions": "Reactions",
+  "reactClose": "Close reactions",
+  "reactThem": "Stranger: {emoji}",
+  "reactMe": "You: {emoji}",
+  "emojiLove": "Love",
+  "emojiLaugh": "Haha",
+  "emojiWow": "Wow",
+  "emojiSad": "Sad",
+  "emojiFire": "Fire",
+  "emojiLike": "Like"
 }

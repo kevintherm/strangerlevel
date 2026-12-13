@@ -22,12 +22,12 @@ func (r *room) handle(c *conn, m Message) {
 			r.say(i, m, time.Now())
 		case TypeVoice:
 			r.voice(i, m, time.Now())
+		case TypeReact:
+			r.react(i, m, time.Now())
 		case TypeKey:
 			r.shareKey(i, m.Key)
 		case TypeResume:
-			for _, e := range r.log.After(m.After) {
-				r.send(i, r.message(e, i))
-			}
+			r.resume(i, m.After)
 		case TypeLeave:
 			r.send(i, Message{Type: TypeEnded, Reason: EndedSelf})
 			r.end(i.Other(), EndedLeft)
@@ -132,6 +132,11 @@ func (r *room) message(e chat.Entry, to chat.Seat) Message {
 	}
 	if e.From == to {
 		m.From, m.ID = "me", e.ID
+	}
+	for s, rc := range e.Reacts {
+		if rc.Cipher != "" {
+			m.Reacts = append(m.Reacts, React{From: side(chat.Seat(s), to), Cipher: rc.Cipher, IV: rc.IV})
+		}
 	}
 
 	return m

@@ -1,5 +1,6 @@
 import type { EndReason, ReportReason, ServerMessage } from '$lib/realtime/protocol';
 import { socket } from '$lib/realtime/socket.svelte';
+import { reactions, type Emoji } from '$lib/reactions/reactions.svelte';
 import { player } from '$lib/voice/player.svelte';
 import type { VoiceNote } from '$lib/voice/pack';
 import type { Item } from './items';
@@ -47,6 +48,7 @@ class Chat {
   leave() { socket.send({ t: 'leave' }); }
   block() { socket.send({ t: 'block' }); }
   report(reason: ReportReason) { socket.send({ t: 'report', reason }); }
+  react(seq: number, emoji: Emoji | undefined) { reactions.open = 0; void this.#wire.sendReact(seq, emoji); }
 
   home() {
     this.#reset();
@@ -115,6 +117,7 @@ class Chat {
       case 'msg':
         this.#wire.enqueue((gen) => this.#message(m, gen));
         break;
+      case 'react': this.#wire.enqueue((gen) => this.#wire.readReact(m.seq, m, gen)); break;
       case 'xp':
         this.#wire.enqueue((gen) => {
           if (gen !== this.#wire.gen) return;
@@ -150,6 +153,7 @@ class Chat {
 
   async #message(m: Extract<ServerMessage, { t: 'msg' }>, gen: number) {
     if (gen !== this.#wire.gen || m.seq <= this.#lastSeq) return;
+    for (const r of m.reacts ?? []) void this.#wire.readReact(m.seq, r, gen);
     const mine = this.items.find((i) => i.key === m.id);
     if (m.from === 'me' && mine && mine.kind !== 'level') {
       this.#lastSeq = m.seq;
@@ -181,6 +185,7 @@ class Chat {
   #reset(clearKey = true) {
     this.#wire.reset(clearKey);
     player.stop();
+    reactions.clear();
     for (const i of this.items) if (i.kind === 'voice' && i.url) URL.revokeObjectURL(i.url);
     this.items = [];
     this.#lastSeq = 0;

@@ -4,6 +4,7 @@
   import Card from './Card.svelte';
   import { chat } from './chat.svelte';
   import Countdown from './Countdown.svelte';
+  import Reactable from '$lib/reactions/Reactable.svelte';
   import VoiceBubble from '$lib/voice/VoiceBubble.svelte';
   import { levelName, unlockAt } from './levels';
 
@@ -47,11 +48,19 @@
           {item.text}
           <span class="note">{i18n.t('filtered')}</span>
         </p>
+      {:else if item.seq}
+        <Reactable seq={item.seq} from={item.from}>
+          <p class="bubble {item.from} full">{item.text}</p>
+        </Reactable>
       {:else}
         <p class="bubble {item.from}" class:sending={item.state === 'sending'}>
           {item.text}
         </p>
       {/if}
+    {:else if item.kind === 'voice' && item.seq}
+      <Reactable seq={item.seq} from={item.from}>
+        <VoiceBubble {item} onretry={() => chat.retry(item.key)} />
+      </Reactable>
     {:else if item.kind === 'voice'}
       <VoiceBubble {item} onretry={() => chat.retry(item.key)} />
     {:else}
@@ -126,6 +135,11 @@
 
   .them {
     align-self: flex-start;
+  }
+
+  /* Inside a Reactable, which already holds it to 78%. */
+  .full {
+    max-width: 100%;
   }
 
   .sending {

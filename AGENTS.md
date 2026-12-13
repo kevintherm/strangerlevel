@@ -85,6 +85,16 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 - A browser that blocks the mic gets a sheet saying how to allow it.
 - Known risk: the phone records what its browser can (WebM/Opus on Chrome and Firefox, MP4 on older Safari). A phone that can't play the other's format can't play that voice note. Not tested on real iPhones yet.
 
+### Reactions (DECIDED: mockup approved 2026-12-13, built the same day)
+
+- From Lv 1. Press and hold a message (or right-click) to open a glass picker above it with six: ❤️ 😂 😮 😢 🔥 👍. Keyboards get a hidden "React" button.
+- One reaction per person per message. Picking another replaces it; picking the same one takes it back.
+- A badge under the bubble's inner corner shows both people's reactions; the same one from both shows as "😂 2".
+- Always end-to-end encrypted, even on the first messages: the server never knows which emoji it is.
+- Not a turn: reactions don't count for XP.
+- Kept with the message in the room's memory, so they come back after a reconnect, a reload and a deploy. A message the room no longer remembers can't get one.
+- Not counted in the daily stats.
+
 ### Contacts and history (PROPOSED)
 
 - "Save as contact" unlocks at **Lv 2** and needs both people to agree.
@@ -128,7 +138,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 
 - **AI reply helper**: a "+" next to the input that suggests a reply that fits the topic. Deferred by the owner.
 - **Confession wall / "manfess"**: too far from the core idea.
-- **Stickers**: parked by the owner on 2026-12-13, after the mockup ("Lv 1 stickers and reactions" on the canvas). The mockup's idea, if they come back: a fixed set of text stickers drawn by the app, sent as a name, not images people upload (an anonymous stranger chat would get explicit "stickers"). Reactions from the same mockup are still waiting for the owner's OK.
+- **Stickers**: parked by the owner on 2026-12-13, after the mockup ("Lv 1 stickers and reactions" on the canvas). The mockup's idea, if they come back: a fixed set of text stickers drawn by the app, sent as a name, not images people upload (an anonymous stranger chat would get explicit "stickers"). Reactions from the same mockup were approved and built (§2).
 
 
 ## 3. Design decisions
@@ -195,7 +205,7 @@ Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short an
 | Deploys | **No downtime**: two copies only during a deploy, switched by **Caddy as a separate service** (never embedded: it must outlive app restarts) | DECIDED |
 | Backups | **None for now.** Losing the VPS disk loses bans and reports; accepted | DECIDED |
 | Video relay | **`pion/turn` embedded** in the same binary (needs a UDP port range), only when phones can't connect directly | DECIDED (built after the baseline) |
-| End-to-end encryption | Web Crypto: ECDH P-256 key exchange on room entry, HKDF-SHA-256 key derived with the room ID, AES-256-GCM per message after the first `chat.Plain` (6) plaintext messages (built 2026-12-13). Voice notes are encrypted the same way, as one bundle (built 2026-12-13); game moves and level events stay readable by the server | DECIDED |
+| End-to-end encryption | Web Crypto: ECDH P-256 key exchange on room entry, HKDF-SHA-256 key derived with the room ID, AES-256-GCM per message after the first `chat.Plain` (6) plaintext messages (built 2026-12-13). Voice notes are encrypted the same way, as one bundle, and so are reactions, from the first message (built 2026-12-13); game moves and level events stay readable by the server | DECIDED |
 | Analytics | Server-side counters in SQLite (§2), built. Cloudflare Web Analytics for page views: PROPOSED, turn it on with the domain | DECIDED |
 
 ### Clean architecture, in Laravel Go's layout
@@ -237,6 +247,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
 - Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
 - Voice notes: `voice{id, cipher, iv, ms}` from Lv 2 (`server/realtime/room_voice.go`); both phones get `msg` with `ms` set. A frame may be up to 600 KB (`maxRead`) for them; `chat.ValidVoice` checks 1–62 s and at most 400 KB. Phone side: `web/src/lib/voice/` (recorder, player, bundle, UI).
+- Reactions: `react{seq, cipher, iv}` (both empty takes it back), at most 16 bytes of plaintext, once keys are shared (`server/realtime/room_react.go`). Both phones get `react{seq, from, cipher, iv}`; `msg` carries `reacts` on replay, and `resume` resends the reactions on messages the phone already has. Phone side: `web/src/lib/reactions/`.
 - Block and report: `block` and `report{reason}` end the chat with `ended{reason: blocked|reported}` for the sender and `ended{reason: left}` for the partner. `find` from a banned device gets `banned{until}`. The hub reaches the database only through the `realtime.Safety` interface (`models.Safety`; tests use memory).
 - `SERVER_MAX_CONNECTIONS` must stay well above the online count (default 8192 is too low); `LimitNOFILE` is raised in the systemd unit.
 
@@ -291,7 +302,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
 ```

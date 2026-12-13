@@ -92,5 +92,16 @@
   "voiceSending": "Voice note lagi dikirim",
   "voiceGone": "Voice note ini udah nggak bisa diputar",
   "micTitle": "Mikrofon belum diizinin",
-  "micBody": "Buka pengaturan browser, izinin mikrofon buat situs ini, terus coba lagi."
+  "micBody": "Buka pengaturan browser, izinin mikrofon buat situs ini, terus coba lagi.",
+  "react": "Kasih reaksi",
+  "reactions": "Reaksi",
+  "reactClose": "Tutup reaksi",
+  "reactThem": "Orang asing: {emoji}",
+  "reactMe": "Kamu: {emoji}",
+  "emojiLove": "Suka",
+  "emojiLaugh": "Ngakak",
+  "emojiWow": "Kaget",
+  "emojiSad": "Sedih",
+  "emojiFire": "Keren",
+  "emojiLike": "Oke"
 }
