@@ -43,7 +43,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Save as contacts | Both people can save each other as contacts, **early** in the climb; that unlocks a history of their chats. **Login is asked for only at that moment** | DECIDED (which level and where history lives: PROPOSED below) |
 | "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
-| Mood matching | **Back on**: the owner asked for it after trying the app on 2026-12-13. Which moods and how strictly they match: see §7 | DECIDED (how: OPEN) |
+| Mood matching | **Back on** (owner, 2026-12-13), built the same day. Five moods on the home screen: Apa aja / Anything (default), Santai / Chill, Deep talk, Curhat / Vent, Flirting. The same mood meets first; Anything meets everyone; after `mood.Patience` (10 s) of waiting, anyone. The pick is remembered on the device. The partner's mood isn't shown in the chat | DECIDED |
 | Country | Each user's country flag is shown, from Cloudflare's `CF-IPCountry` | DECIDED |
 | Flags | Image assets for all countries (not hand-drawn shapes), from `flag-icons` (MIT), one file per country, loaded only when shown | DECIDED |
 | Stranger reveal | **Unblur by level.** What unblurs: owner's leaning is a photo, asked for only once saving as contacts is unlocked and the person has logged in | DECIDED (what: owner's tentative idea, confirm before building) |
@@ -146,7 +146,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 
 | Topic | Decision | Status |
 |---|---|---|
-| Layout | Follows twostrangers' home structure: floating chips at top, huge wordmark, a hero visual, short pitch, big pill CTA, fine print, then a level card, and the mood row again now that mood matching is back. Copy the structure, never their logo, colors or flags artwork | DECIDED |
+| Layout | Follows twostrangers' home structure: floating chips at top, huge wordmark, a hero visual, short pitch, big pill CTA, fine print, then the mood row, then a level card. Copy the structure, never their logo, colors or flags artwork | DECIDED |
 | Theme | **Dark and light**, brought back by the owner on 2026-12-13. The phone's own setting picks one (`prefers-color-scheme`). No theme button | DECIDED |
 | Design language | Material 3 (expressive shapes, tonal surfaces) + Apple Liquid Glass | DECIDED |
 | Glass usage | Glass **only for floating UI** (top chips, sheets, bars). Content surfaces (cards, bubbles) are solid, for legibility | DECIDED |
@@ -246,6 +246,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - Rejoin: a dropped person is marked away and the partner is held for 5 minutes. With end-to-end encryption, each room has a random `room` ID and the keypair lives in `sessionStorage` (`web/src/lib/chat/e2e.ts`) so a reload still decrypts replayed messages.
 - End-to-end encryption: both phones share a P-256 public key via `key` on room entry (partner's key is also sent in `room` on rejoin). Messages 1–6 (`chat.Plain`) are plaintext (kept for reports); message 7+ sends `{cipher, iv, len}` (AES-256-GCM with the room ID as AAD). Plaintext past `chat.Plain` gets `error{reason: encrypt}` so the client transparently encrypts and resends. Encrypted messages never enter `log.First()`.
 - Frontend side: `web/src/lib/realtime/socket.svelte.ts`. Close code **1012** means "the server is restarting": reconnect immediately.
+- Matching: `find{mood}` (empty is any); the matchmaker (`server/realtime/matchmaker.go`) seats the same mood first, then anyone once one of the two has waited `mood.Patience`. Rules: `server/domain/mood`. Phone side: `web/src/lib/mood/`.
 - Message types: `server/realtime/protocol.go` and `web/src/lib/realtime/protocol.ts` mirror each other. Change both together.
 - Voice notes: `voice{id, cipher, iv, ms}` from Lv 2 (`server/realtime/room_voice.go`); both phones get `msg` with `ms` set. A frame may be up to 600 KB (`maxRead`) for them; `chat.ValidVoice` checks 1–62 s and at most 400 KB. Phone side: `web/src/lib/voice/` (recorder, player, bundle, UI).
 - Reactions: `react{seq, cipher, iv}` (both empty takes it back), at most 16 bytes of plaintext, once keys are shared (`server/realtime/room_react.go`). Both phones get `react{seq, from, cipher, iv}`; `msg` carries `reacts` on replay, and `resume` resends the reactions on messages the phone already has. Phone side: `web/src/lib/reactions/`.
@@ -295,6 +296,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   domain/chat/              turns, rate limit, message log, E2E and voice note validation
   domain/safety/            report reasons, ban rules
   domain/stats/             names of the daily counters, chat length buckets
+  domain/mood/              moods and who meets whom
   models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts)
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
   handlers/                 device/, socket/, online/, spa/
@@ -303,7 +305,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge), mood/ (home mood row), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
 ```
@@ -365,7 +367,6 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 
 1. **Contacts**: unlock at Lv 2? Login by passkey (Google fallback)? History only on the phone? (Proposals in §2.)
 2. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Open detail: what's shown blurred before that (nothing? a generated avatar?).
-3. **Mood matching (back on, 2026-12-13)**: which moods, whether picking one is optional, and whether people of different moods still meet when nobody with the same mood is waiting.
-4. **Games**: which games at Lv 3 (e.g. truth or dare, 20 questions, would-you-rather, tic-tac-toe)?
-5. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
-6. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+3. **Games**: which games at Lv 3 (e.g. truth or dare, 20 questions, would-you-rather, tic-tac-toe)?
+4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
+5. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.

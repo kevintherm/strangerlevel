@@ -31,6 +31,7 @@ type Message struct {
 	Start     int     `json:"start,omitempty"`     // room, xp: the turn count this level began at
 	Milestone string  `json:"milestone,omitempty"` // xp: "half" or "level"
 	Reacts    []React `json:"reacts,omitempty"`    // msg: the reactions it has so far
+	Mood      string  `json:"mood,omitempty"`      // find: what to talk about (mood.Mood); empty is any
 }
 
 // React is one person's encrypted reaction, inside a msg.
@@ -43,7 +44,7 @@ type React struct {
 // Phone to server.
 const (
 	TypePing   = "ping"
-	TypeFind   = "find"   // look for a stranger
+	TypeFind   = "find"   // look for a stranger: mood
 	TypeCancel = "cancel" // stop looking
 	TypeSay    = "say"    // send a message: id, text (or cipher, iv, len)
 	TypeVoice  = "voice"  // send a voice note from Lv 2: id, cipher, iv, ms

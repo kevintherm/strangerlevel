@@ -1,4 +1,5 @@
 import type { EndReason, ReportReason, ServerMessage } from '$lib/realtime/protocol';
+import { mood } from '$lib/mood/mood.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
 import { reactions, type Emoji } from '$lib/reactions/reactions.svelte';
 import { player } from '$lib/voice/player.svelte';
@@ -37,7 +38,7 @@ class Chat {
   find() {
     this.#reset();
     this.phase = 'searching';
-    socket.send({ t: 'find' });
+    socket.send({ t: 'find', mood: mood.current });
   }
 
   cancel() {
@@ -86,7 +87,7 @@ class Chat {
   }
 
   #reopen() {
-    if (this.phase === 'searching') socket.send({ t: 'find' });
+    if (this.phase === 'searching') socket.send({ t: 'find', mood: mood.current });
     if (this.phase !== 'chat') return;
     socket.send({ t: 'resume', after: this.#lastSeq });
     for (const item of this.items) if (item.kind !== 'level' && item.state === 'sending') this.#resend(item);

@@ -1,6 +1,8 @@
 // Mirrors server/realtime/protocol.go. Change both together.
 // Zero values are left out by the server, so numbers may be missing.
 
+import type { Mood } from '$lib/mood/mood.svelte';
+
 export type Milestone = 'half' | 'level';
 export type EndReason = 'left' | 'gone' | 'self' | 'blocked' | 'reported';
 export type ReportReason = 'spam' | 'abuse' | 'sexual' | 'minor' | 'other';
@@ -27,7 +29,7 @@ export type Reacted = { from: 'me' | 'them'; cipher: string; iv: string };
 
 export type ClientMessage =
   | { t: 'ping' }
-  | { t: 'find' }
+  | { t: 'find'; mood?: Mood }
   | { t: 'cancel' }
   | { t: 'key'; key: string }
   | { t: 'say'; id: string; text: string }

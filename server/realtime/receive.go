@@ -1,5 +1,7 @@
 package realtime
 
+import "app/domain/mood"
+
 // receive handles one message from a phone. Rooms check everything about
 // a chat message themselves; here only the shape and the target are checked.
 func (h *Hub) receive(c *conn, m Message) {
@@ -8,7 +10,11 @@ func (h *Hub) receive(c *conn, m Message) {
 		c.send(Message{Type: TypePong})
 
 	case TypeFind:
-		h.lookAgain(c)
+		if md, ok := mood.Parse(m.Mood); ok {
+			h.lookAgain(c, md)
+		} else {
+			c.send(Message{Type: TypeError, Reason: ErrInvalid})
+		}
 
 	case TypeCancel:
 		h.match.leave(c)

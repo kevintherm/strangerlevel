@@ -1,17 +1,33 @@
 package realtime
 
-// matchmaker pairs people in the order they arrived, skipping two devices
+import (
+	"slices"
+	"time"
+
+	"app/domain/mood"
+)
+
+// matchmaker pairs people who want the same mood, in the order they arrived,
+// and anyone once someone has waited mood.Patience. It skips two devices
 // when one blocked the other. Its queue belongs to its own goroutine;
 // everyone else hands it work through ops.
 type matchmaker struct {
-	ops     chan func()
-	queue   []*conn
-	start   func(a, b *conn) (okA, okB bool)
-	blocked func(a, b string) bool
+	ops      chan func()
+	queue    []waiting
+	start    func(a, b *conn) (okA, okB bool)
+	blocked  func(a, b string) bool
+	patience time.Duration
+}
+
+// waiting is someone in the queue.
+type waiting struct {
+	c     *conn
+	mood  mood.Mood
+	since time.Time
 }
 
 func newMatchmaker(start func(a, b *conn) (bool, bool), blocked func(a, b string) bool) *matchmaker {
-	m := &matchmaker{ops: make(chan func(), 256), start: start, blocked: blocked}
+	m := &matchmaker{ops: make(chan func(), 256), start: start, blocked: blocked, patience: mood.Patience}
 	go func() {
 		for op := range m.ops {
 			op()
@@ -21,46 +37,82 @@ func newMatchmaker(start func(a, b *conn) (bool, bool), blocked func(a, b string
 	return m
 }
 
-// join queues c, or seats it with the first person waiting.
-func (m *matchmaker) join(c *conn) {
+// join queues c, or seats it with someone waiting.
+func (m *matchmaker) join(c *conn, md mood.Mood) {
 	m.ops <- func() {
-		m.drop(func(q *conn) bool { return q.device == c.device })
-
-		for i := 0; i < len(m.queue); i++ {
-			other := m.queue[i]
-			if m.blocked(other.device, c.device) {
-				continue
-			}
-			okOther, okC := m.start(other, c)
-			if !okOther {
-				m.queue = append(m.queue[:i], m.queue[i+1:]...)
-				i--
-				continue
-			}
-			if okC {
-				m.queue = append(m.queue[:i], m.queue[i+1:]...)
-			}
-			return // matched, or c itself can no longer be matched
+		m.drop(func(w waiting) bool { return w.c.device == c.device })
+		me := waiting{c: c, mood: md, since: time.Now()}
+		if m.seat(me, me.since) {
+			return
 		}
 
-		m.queue = append(m.queue, c)
+		m.queue = append(m.queue, me)
 		c.send(Message{Type: TypeWaiting})
+		if md != mood.Any {
+			// Nobody else may come along: look again once their patience runs out.
+			time.AfterFunc(m.patience, func() { m.ops <- m.settle })
+		}
 	}
 }
 
 // leave takes c out of the queue, if it is there.
 func (m *matchmaker) leave(c *conn) {
 	m.ops <- func() {
-		m.drop(func(q *conn) bool { return q == c })
+		m.drop(func(w waiting) bool { return w.c == c })
 	}
 }
 
-func (m *matchmaker) drop(match func(*conn) bool) {
-	kept := m.queue[:0]
-	for _, q := range m.queue {
-		if !match(q) {
-			kept = append(kept, q)
+// seat tries to start a chat for me with someone in the queue: the same mood
+// first, then anyone, if one of them has waited long enough. It reports
+// false when me should wait.
+func (m *matchmaker) seat(me waiting, now time.Time) bool {
+	for _, sameOnly := range []bool{true, false} {
+		for i := 0; i < len(m.queue); i++ {
+			other := m.queue[i]
+			waited := now.Sub(earlier(other.since, me.since))
+			fits := mood.Same(other.mood, me.mood) || !sameOnly && mood.Fits(other.mood, me.mood, waited, m.patience)
+			if !fits || m.blocked(other.c.device, me.c.device) {
+				continue
+			}
+			okOther, okMe := m.start(other.c, me.c)
+			if !okOther {
+				m.queue = slices.Delete(m.queue, i, i+1)
+				i--
+				continue
+			}
+			if okMe {
+				m.queue = slices.Delete(m.queue, i, i+1)
+			}
+			return true // matched, or me itself can no longer be matched
 		}
 	}
-	m.queue = kept
+
+	return false
+}
+
+// settle pairs people already waiting whose patience ran out.
+func (m *matchmaker) settle() {
+	now := time.Now()
+	for i := 0; i < len(m.queue); i++ {
+		w := m.queue[i]
+		m.queue = slices.Delete(m.queue, i, i+1)
+		if m.seat(w, now) {
+			i = -1 // the queue changed: start over
+			continue
+		}
+		m.queue = slices.Insert(m.queue, i, w)
+	}
+}
+
+// earlier is whichever of a and b came first.
+func earlier(a, b time.Time) time.Time {
+	if a.Before(b) {
+		return a
+	}
+
+	return b
+}
+
+func (m *matchmaker) drop(match func(waiting) bool) {
+	m.queue = slices.DeleteFunc(m.queue, match)
 }

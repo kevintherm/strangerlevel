@@ -12,6 +12,7 @@ import (
 	"github.com/coder/websocket"
 
 	"app/domain/chat"
+	"app/domain/mood"
 	"app/domain/stats"
 )
 
@@ -159,12 +160,12 @@ func (h *Hub) endRoom(rm *room) {
 }
 
 // lookAgain sends c to the matchmaker, unless it is banned.
-func (h *Hub) lookAgain(c *conn) {
+func (h *Hub) lookAgain(c *conn, md mood.Mood) {
 	if h.roomOf(c.device) != nil || h.banned(c) {
 		return
 	}
 	h.mu.Lock()
 	delete(h.last, c.device)
 	h.mu.Unlock()
-	h.match.join(c)
+	h.match.join(c, md)
 }

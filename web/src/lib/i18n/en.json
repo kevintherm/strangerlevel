@@ -103,5 +103,11 @@
   "emojiWow": "Wow",
   "emojiSad": "Sad",
   "emojiFire": "Fire",
-  "emojiLike": "Like"
+  "emojiLike": "Like",
+  "moodTitle": "What are you in the mood for?",
+  "moodAny": "Anything",
+  "moodChill": "Chill",
+  "moodDeep": "Deep talk",
+  "moodVent": "Vent",
+  "moodFlirt": "Flirting"
 }

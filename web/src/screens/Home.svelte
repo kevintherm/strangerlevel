@@ -6,6 +6,7 @@
   import { socket } from '$lib/realtime/socket.svelte';
   import AgeSheet from '$lib/safety/AgeSheet.svelte';
   import BannedSheet from '$lib/safety/BannedSheet.svelte';
+  import MoodRow from '$lib/mood/MoodRow.svelte';
   import { age } from '$lib/safety/age.svelte';
   import { dim, rise } from '$lib/motion';
 
@@ -55,6 +56,7 @@
   {#if socket.status === 'reconnecting'}
     <p class="status" role="status" transition:rise>{i18n.t('reconnecting')}</p>
   {/if}
+  <MoodRow />
 </main>
 
 <!-- One branch per sheet: a sheet animates only when its own block opens or closes. -->
