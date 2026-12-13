@@ -260,7 +260,7 @@ web/                        Svelte app
 - Ship small: MVP first (§2 core loop, Lv 1–2, rejoin, reports), then contacts, games and video.
 - All UI strings live in `web/src/lib/i18n/id.json` and `en.json`; no hard-coded copy.
 - Follow the design rules in §4 for every UI change.
-- Git: branch per feature; commit and push only when the owner asks; never commit secrets (`.env` stays out of git).
+- Git: one developer, so work **directly on `main`**: commit (and push) each piece once it works and `npm run check` passes. No feature branches. Never commit secrets (`.env` stays out of git).
 
 ### Every file is at most ~200 lines
 
