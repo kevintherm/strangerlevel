@@ -8,20 +8,22 @@ import (
 // Message is every frame on the socket, both ways. The web app's
 // web/src/lib/realtime/protocol.ts mirrors this file; change them together.
 type Message struct {
-	Type    string `json:"t"`
-	Device  string `json:"device,omitempty"`
-	ID      string `json:"id,omitempty"`      // the sender's own ID for a message
-	Text    string `json:"text,omitempty"`    // message text
-	Seq     int    `json:"seq,omitempty"`     // a message's number in its room
-	After   int    `json:"after,omitempty"`   // resume: the last seq the phone has
-	From    string `json:"from,omitempty"`    // "me" or "them"
-	At      int64  `json:"at,omitempty"`      // Unix milliseconds
-	Level   int    `json:"level,omitempty"`   // the room's level
-	Turns   int    `json:"turns,omitempty"`   // counted turns so far
-	Next    int    `json:"next,omitempty"`    // turns that reach the next level
-	Country string `json:"country,omitempty"` // the partner's country code
-	Until   int64  `json:"until,omitempty"`   // the partner's seat is held until
-	Reason  string `json:"reason,omitempty"`  // why a chat ended or a message failed
+	Type      string `json:"t"`
+	Device    string `json:"device,omitempty"`
+	ID        string `json:"id,omitempty"`        // the sender's own ID for a message
+	Text      string `json:"text,omitempty"`      // message text
+	Seq       int    `json:"seq,omitempty"`       // a message's number in its room
+	After     int    `json:"after,omitempty"`     // resume: the last seq the phone has
+	From      string `json:"from,omitempty"`      // "me" or "them"
+	At        int64  `json:"at,omitempty"`        // Unix milliseconds
+	Level     int    `json:"level,omitempty"`     // the room's level
+	Turns     int    `json:"turns,omitempty"`     // counted turns so far
+	Next      int    `json:"next,omitempty"`      // turns that reach the next level
+	Country   string `json:"country,omitempty"`   // the partner's country code
+	Until     int64  `json:"until,omitempty"`     // the partner's seat is held until
+	Reason    string `json:"reason,omitempty"`    // why a chat ended or a message failed
+	Start     int    `json:"start,omitempty"`     // room, xp: the turn count this level began at
+	Milestone string `json:"milestone,omitempty"` // xp: "half" or "level"
 }
 
 // Phone to server.
@@ -43,7 +45,7 @@ const (
 	TypeWaiting   = "waiting"   // in the queue
 	TypeRoom      = "room"      // the chat's state, on match and on reconnect
 	TypeMsg       = "msg"       // a message: seq, from, id (own only), text, at
-	TypeXP        = "xp"        // level, turns, next
+	TypeXP        = "xp"        // level, turns, next, milestone
 	TypeAway      = "away"      // the partner dropped; held until
 	TypeBack      = "back"      // the partner is back
 	TypeEnded     = "ended"     // reason: left, gone or self

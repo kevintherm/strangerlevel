@@ -62,3 +62,23 @@ func TestForUsesTheThresholds(t *testing.T) {
 		}
 	}
 }
+
+func TestMilestones(t *testing.T) {
+	cases := []struct {
+		before, after int
+		want          string
+	}{
+		{0, 1, ""},
+		{5, 6, level.MilestoneHalf}, // halfway to 12
+		{6, 7, ""},
+		{11, 12, level.MilestoneLevel},
+		{25, 26, level.MilestoneHalf}, // halfway from 12 to 40
+		{99, 100, level.MilestoneLevel},
+		{150, 151, ""}, // nothing past the top
+	}
+	for _, tc := range cases {
+		if got := level.Milestone(tc.before, tc.after); got != tc.want {
+			t.Errorf("Milestone(%d, %d) = %q, want %q", tc.before, tc.after, got, tc.want)
+		}
+	}
+}

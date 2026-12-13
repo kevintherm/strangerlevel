@@ -52,11 +52,14 @@ func (r *room) say(from chat.Seat, m Message, now time.Time) {
 		return
 	}
 
+	before := r.turns.Count()
 	counted := r.turns.Record(from, m.Text, now)
+	xp := r.xp()
+	xp.Milestone = level.Milestone(before, r.turns.Count())
 	for _, to := range []chat.Seat{from, from.Other()} {
 		r.send(to, r.message(e, to))
 		if counted {
-			r.send(to, r.xp())
+			r.send(to, xp)
 		}
 	}
 }
@@ -72,7 +75,7 @@ func (r *room) message(e chat.Entry, to chat.Seat) Message {
 }
 
 func (r *room) xp() Message {
-	return Message{Type: TypeXP, Level: int(r.turns.Level()), Turns: r.turns.Count(), Next: r.turns.Next()}
+	return Message{Type: TypeXP, Level: int(r.turns.Level()), Turns: r.turns.Count(), Start: r.turns.Start(), Next: r.turns.Next()}
 }
 
 // sendState tells the person in seat i where the chat stands.

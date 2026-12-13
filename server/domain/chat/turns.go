@@ -62,6 +62,9 @@ func (t *Turns) Count() int { return t.count }
 // Level is the room's level for the turns counted so far.
 func (t *Turns) Level() level.Level { return level.For(t.count) }
 
+// Start is the turn count the current level began at.
+func (t *Turns) Start() int { return level.Thresholds[t.Level()] }
+
 // Next is the turn count that reaches the next level, or 0 at the top.
 func (t *Turns) Next() int {
 	l := t.Level()

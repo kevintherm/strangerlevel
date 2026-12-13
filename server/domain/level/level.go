@@ -69,3 +69,28 @@ func For(turns int) Level {
 
 	return l
 }
+
+// Milestones a turn can reach. The chat shows its progress bar only then.
+const (
+	MilestoneHalf  = "half"  // halfway to the next level
+	MilestoneLevel = "level" // a new level
+)
+
+// Milestone is the milestone reached when the turn count goes from before to
+// after, or "" when none was.
+func Milestone(before, after int) string {
+	from, to := For(before), For(after)
+	if to > from {
+		return MilestoneLevel
+	}
+	if to == Max {
+		return ""
+	}
+
+	half := (Thresholds[to] + Thresholds[to+1]) / 2
+	if before < half && after >= half {
+		return MilestoneHalf
+	}
+
+	return ""
+}
