@@ -109,9 +109,20 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
    - The database stores device IDs hashed (SHA-256), never the raw ID the cookie carries. A daily task deletes old reports and ended bans; blocks stay. Rules: `server/domain/safety`; storage: `server/models/safety.go`.
 9. **Bots:** Cloudflare Turnstile, invisible mode, once a day for a new device.
 
-### Analytics (PROPOSED)
+### Analytics (DECIDED: built 2026-12-13)
 
-Server-side daily counters only, never content: chats started, chat length, level reached, rejoins attempted and succeeded, quick skips. Per-device counts (for matching and bans) are deleted 60 days after the last chat.
+- Server-side daily counters only, never content and never who. One row per counter per day in `daily_stats`, by the day in Western Indonesia Time (UTC+7).
+- What's counted:
+  - chats started and ended, and their total length (for the average)
+  - how long they lasted: under 1 min, 1–5, 5–15, 15–40, over 40
+  - the level each chat ended at
+  - quick skips: leaving within 30 seconds (`stats.QuickSkip`)
+  - rejoins: seats held, people who came back, people who didn't
+  - blocks, reports and voice notes sent
+  - rooms carried over a deploy, and rooms picked up again
+- Names: `server/domain/stats`. The hub keeps counts in memory and writes them every minute and at shutdown (`models.Stats`).
+- Read them on the server with `./app stats` (`--days 30` for more).
+- Per-device counts aren't kept. Bans have their own table.
 
 ### Parked ideas (do NOT build unless the owner revives them)
 
@@ -184,7 +195,7 @@ Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short an
 | Backups | **None for now.** Losing the VPS disk loses bans and reports; accepted | DECIDED |
 | Video relay | **`pion/turn` embedded** in the same binary (needs a UDP port range), only when phones can't connect directly | DECIDED (built after the baseline) |
 | End-to-end encryption | Web Crypto: ECDH P-256 key exchange on room entry, HKDF-SHA-256 key derived with the room ID, AES-256-GCM per message after the first `chat.Plain` (6) plaintext messages (built 2026-12-13). Voice notes are encrypted the same way, as one bundle (built 2026-12-13); game moves and level events stay readable by the server | DECIDED |
-| Analytics | Server-side counters in SQLite (§2) plus Cloudflare Web Analytics for page views | PROPOSED |
+| Analytics | Server-side counters in SQLite (§2), built. Cloudflare Web Analytics for page views: PROPOSED, turn it on with the domain | DECIDED |
 
 ### Clean architecture, in Laravel Go's layout
 
@@ -233,8 +244,12 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 1. Caddy (own service) proxies to the live copy on port 8001 or 8002 (`deploy/Caddyfile`).
 2. `deploy/deploy.sh` uploads a release, starts it on the other port (`strangerlevel@<port>.service`), waits for `/up`.
 3. Caddy is pointed at the new port and reloaded; `stream_close_delay` keeps old sockets open meanwhile.
-4. The old copy gets SIGTERM. Laravel's shutdown runs the `realtime-handoff` tick: the hub sends every phone `reconnect` and closes with 1012. **Rooms aren't saved yet**, so today a deploy ends every chat; saving them to SQLite here is still to build.
-5. Phones reconnect through Caddy to the new copy, which restores a room from its snapshot the first time someone asks for it.
+4. The old copy gets SIGTERM. Laravel's shutdown runs the `realtime-handoff` tick: the hub stops every room, saves it to `saved_rooms`, then sends every phone `reconnect` and closes with 1012 (`server/realtime/handoff.go`).
+5. Phones reconnect through Caddy to the new copy, which takes the room back from SQLite when the first of its two people reconnects, with the same room ID, turns, keys and messages. Built 2026-12-13.
+   - A saved room is encrypted with the app key (both copies share it), device IDs are hashed, and the row is deleted when it's picked up or once its 5-minute hold runs out.
+   - Voice audio isn't carried over: those voice notes show "can't be played anymore".
+   - For 10 seconds (`restoreGrace`) nobody is told their partner is away, so a deploy doesn't flash "away".
+   - Tests: `TestAChatOutlivesADeploy` (two real copies, `npm run spike`) and `e2e/deploy.spec.ts` (browser, including a reload).
 
 Not yet run against a real VPS.
 
@@ -250,7 +265,7 @@ Known detail: `index.html` is a static file, so it doesn't run the web middlewar
 - The server decides XP, level, unlocks and game results. A Lv 1 room rejects voice notes; a Lv 3 room accepts game moves. The client only displays.
 - Identity is a random device ID in an encrypted, HttpOnly cookie (`handlers/device`). No names, emails or phone numbers until login at "save contact".
 - Rate limits per device ID and per IP; the IP is used in memory only.
-- Chat content never touches the disk, except the pre-encryption messages attached to a report. Voice notes stay in memory.
+- Chat content never touches the disk, except the pre-encryption messages attached to a report, and a room saved for a few seconds during a deploy (encrypted with the app key, deleted when picked up or after the hold). Voice notes stay in memory.
 
 ### Folder layout
 
@@ -266,7 +281,8 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   domain/level/             level table, thresholds, milestones
   domain/chat/              turns, rate limit, message log, E2E and voice note validation
   domain/safety/            report reasons, ban rules
-  models/                   safety.go: blocks, reports, bans in SQLite
+  domain/stats/             names of the daily counters, chat length buckets
+  models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts)
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
   handlers/                 device/, socket/, online/, spa/
   database/migrations/
@@ -326,7 +342,8 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 | `npm run build` | Build the web app into `server/public/`, then the Go binary |
 | `npm run check` | 200-line rule, Svelte type check, gofmt, domain import rule, vet, tests with `-race` |
 | `npm run e2e` | Build the app and run the Playwright browser E2E suite against a temporary SQLite DB (`npm run e2e:run` skips the rebuild) |
-| `npm run spike` | Run the real binary: device cookie + shutdown hand-off |
+| `npm run spike` | Run the real binary: device cookie, shutdown hand-off, a chat surviving a deploy |
+| `./app stats` | On the server: the daily counts (chats, average length, skips, rejoins, levels, voice notes) |
 | `DEPLOY_HOST=user@vps sh deploy/deploy.sh` | Zero-downtime deploy (not yet tried on the real VPS) |
 
 ## 7. Open decisions (owner must decide)

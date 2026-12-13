@@ -14,13 +14,14 @@ if [ ! -x ./app ]; then
   exit 1
 fi
 
-key="$(./app key:generate --show | tr -d '\r\n')"
+# E2E_KEY and E2E_DB let a test run two copies on one database, like a deploy.
+key="${E2E_KEY:-$(./app key:generate --show | tr -d '\r\n')}"
 export APP_NAME=StrangerLevel
 export APP_ENV=production
 export APP_DEBUG=false
 export APP_KEY="$key"
 export APP_URL="http://127.0.0.1:$port"
-export DATABASE_URL="sqlite:$tmp/e2e.sqlite"
+export DATABASE_URL="sqlite:${E2E_DB:-$tmp/e2e.sqlite}"
 export SESSION_DRIVER=cookie
 export CACHE_STORE=memory
 export QUEUE_CONNECTION=sync

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"app/domain/chat"
+	"app/domain/stats"
 )
 
 // room is one chat between two people. Everything about it lives in its own
@@ -20,6 +21,7 @@ type room struct {
 	done  chan struct{}
 	timer *time.Timer
 	over  bool
+	began time.Time
 }
 
 type seat struct {
@@ -28,6 +30,7 @@ type seat struct {
 	key     string    // base64 ECDH P-256 public key, once shared
 	conn    *conn     // nil while the person is away
 	until   time.Time // while away: when the seat is given up
+	quiet   time.Time // after a restart: until then, the partner isn't told they're away
 	limit   chat.Limiter
 }
 
@@ -39,8 +42,9 @@ func newRoom(h *Hub, a, b *conn) *room {
 			{device: a.device, country: a.country, conn: a},
 			{device: b.device, country: b.country, conn: b},
 		},
-		ops:  make(chan func(), 64),
-		done: make(chan struct{}),
+		ops:   make(chan func(), 64),
+		done:  make(chan struct{}),
+		began: time.Now(),
 	}
 }
 
@@ -52,6 +56,7 @@ func newRoomID() string {
 }
 
 func (r *room) loop() {
+	r.schedule()
 	for i := range r.seats {
 		r.sendState(chat.Seat(i))
 	}
@@ -90,11 +95,12 @@ func (r *room) attach(c *conn) {
 		if s == nil || s.conn == c {
 			return
 		}
-		wasAway := s.conn == nil
-		s.conn, s.until = c, time.Time{}
+		wasAway, wasQuiet := s.conn == nil, !s.quiet.IsZero()
+		s.conn, s.until, s.quiet = c, time.Time{}, time.Time{}
 		r.schedule()
 		r.sendState(i)
-		if wasAway {
+		if wasAway && !wasQuiet {
+			r.hub.count.Add(stats.AwayBack, 1)
 			r.send(i.Other(), Message{Type: TypeBack})
 		}
 	})
@@ -109,17 +115,24 @@ func (r *room) detach(c *conn) {
 			return
 		}
 		s.conn, s.until = nil, time.Now().Add(r.hub.hold)
+		r.hub.count.Add(stats.AwayHeld, 1)
 		r.schedule()
 		r.send(i.Other(), Message{Type: TypeAway, Until: s.until.UnixMilli()})
 	})
 }
 
-// expire ends the chat once someone stayed away longer than the hold.
+// expire ends the chat once someone stayed away longer than the hold, and
+// tells the partner about someone who didn't come back after a restart.
 func (r *room) expire(now time.Time) {
 	for i, s := range r.seats {
 		if s.conn == nil && !s.until.After(now) {
+			r.hub.count.Add(stats.AwayGone, 1)
 			r.end(chat.Seat(i).Other(), EndedGone)
 			return
+		}
+		if s.conn == nil && !s.quiet.IsZero() && !s.quiet.After(now) {
+			s.quiet = time.Time{}
+			r.send(chat.Seat(i).Other(), Message{Type: TypeAway, Until: s.until.UnixMilli()})
 		}
 	}
 	r.schedule()
@@ -136,6 +149,9 @@ func (r *room) schedule() {
 		if s.conn == nil && (first.IsZero() || s.until.Before(first)) {
 			first = s.until
 		}
+		if s.conn == nil && !s.quiet.IsZero() && s.quiet.Before(first) {
+			first = s.quiet
+		}
 	}
 	if !first.IsZero() {
 		r.timer = time.NewTimer(time.Until(first))
@@ -147,6 +163,9 @@ func (r *room) schedule() {
 func (r *room) end(to chat.Seat, reason string) {
 	r.over = true
 	r.hub.endRoom(r)
+	for name, n := range stats.Ended(int(r.turns.Level()), time.Since(r.began), reason == EndedLeft) {
+		r.hub.count.Add(name, n)
+	}
 	r.send(to, Message{Type: TypeEnded, Reason: reason})
 }
 

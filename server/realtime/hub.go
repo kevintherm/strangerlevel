@@ -4,7 +4,6 @@
 package realtime
 
 import (
-	"context"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -13,6 +12,7 @@ import (
 	"github.com/coder/websocket"
 
 	"app/domain/chat"
+	"app/domain/stats"
 )
 
 // Hub knows which phone is connected and which room each device is in.
@@ -24,19 +24,24 @@ type Hub struct {
 	rooms   map[string]*room // the room each device is in
 	last    map[string]after // each device's ended chat, until it looks again
 	safety  Safety
+	saved   Saved
+	count   Counter
+	restore sync.Mutex // one saved room is picked up at a time
 	match   *matchmaker
 	hold    time.Duration
 	closing atomic.Bool
 	done    sync.WaitGroup
 }
 
-func NewHub(safety Safety) *Hub {
+func NewHub(safety Safety, saved Saved, count Counter) *Hub {
 	h := &Hub{
 		all:     map[*conn]struct{}{},
 		devices: map[string]*conn{},
 		rooms:   map[string]*room{},
 		last:    map[string]after{},
 		safety:  safety,
+		saved:   saved,
+		count:   count,
 		hold:    chat.HoldFor,
 	}
 	h.match = newMatchmaker(h.startRoom, safety.Blocked)
@@ -66,6 +71,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, device, country stri
 
 	c := newConn(ws, device, country)
 	c.send(Message{Type: TypeHello, Device: fingerprint(device)})
+	h.pickUp(device)
 	if rm := h.add(c); rm != nil {
 		rm.attach(c)
 	}
@@ -133,6 +139,7 @@ func (h *Hub) startRoom(a, b *conn) (okA, okB bool) {
 	rm := newRoom(h, a, b)
 	h.rooms[a.device], h.rooms[b.device] = rm, rm
 	go rm.loop()
+	h.count.Add(stats.ChatsStarted, 1)
 
 	return true, true
 }
@@ -160,30 +167,4 @@ func (h *Hub) lookAgain(c *conn) {
 	delete(h.last, c.device)
 	h.mu.Unlock()
 	h.match.join(c)
-}
-
-// Handoff runs while the process stops: it refuses new connections, tells
-// every phone to reconnect (to the new copy), and waits for them to close.
-// Rooms are not carried over yet: saving them to SQLite will happen here.
-func (h *Hub) Handoff(ctx context.Context) error {
-	h.closing.Store(true)
-
-	h.mu.Lock()
-	for c := range h.all {
-		c.close(Message{Type: TypeReconnect}, websocket.StatusServiceRestart)
-	}
-	h.mu.Unlock()
-
-	finished := make(chan struct{})
-	go func() {
-		h.done.Wait()
-		close(finished)
-	}()
-
-	select {
-	case <-finished:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
 }

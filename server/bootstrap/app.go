@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"errors"
 	"math"
 	"time"
 
@@ -38,7 +39,7 @@ func Options() laravel.Options {
 		Jobs:     jobs.All,
 
 		Services: laravel.BuildServices(services.New),
-		Ticks:    []laravel.Tick{realtimeHandoff},
+		Ticks:    []laravel.Tick{realtimeHandoff, statsFlush},
 	}
 }
 
@@ -51,6 +52,20 @@ var realtimeHandoff = laravel.Tick{
 	RunOnShutdown: true,
 	When:          func(host laravel.Host) bool { return host.IsServer() },
 	Run: func(ctx context.Context) error {
-		return services.From(ctx).Realtime.Handoff(ctx)
+		s := services.From(ctx)
+		err := s.Realtime.Handoff(ctx)
+
+		return errors.Join(err, s.Stats.Flush(ctx))
+	},
+}
+
+// statsFlush writes the day's counts every minute. The last ones are
+// written by realtimeHandoff, after the rooms are saved.
+var statsFlush = laravel.Tick{
+	Name:  "stats-flush",
+	Every: time.Minute,
+	When:  func(host laravel.Host) bool { return host.IsServer() },
+	Run: func(ctx context.Context) error {
+		return services.From(ctx).Stats.Flush(ctx)
 	},
 }

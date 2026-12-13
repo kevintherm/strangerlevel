@@ -16,10 +16,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -93,44 +90,10 @@ func TestHandoffOnShutdown(t *testing.T) {
 var server *exec.Cmd
 
 func startServer(t *testing.T) string {
-	dir := t.TempDir()
-	bin := filepath.Join(dir, "app")
-	if out, err := exec.Command("go", "build", "-o", bin, "../..").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	cmd, base := buildApp(t).run(t)
+	server = cmd
 
-	key, err := exec.Command(bin, "key:generate", "--show").Output()
-	if err != nil {
-		t.Fatalf("key: %v", err)
-	}
-
-	port := freePort(t)
-	server = exec.Command(bin)
-	server.Dir = dir
-	server.Env = append(os.Environ(),
-		"APP_ENV=production", "APP_KEY="+strings.TrimSpace(string(key)),
-		"DATABASE_URL=sqlite:"+filepath.Join(dir, "db.sqlite"),
-		"SERVER_PORT="+strconv.Itoa(port), "SERVER_SHUTDOWN_TIMEOUT=20",
-		"APP_URL=http://127.0.0.1:"+strconv.Itoa(port),
-		"SESSION_DRIVER=cookie", "CACHE_STORE=memory", "QUEUE_CONNECTION=sync",
-	)
-	if testing.Verbose() {
-		server.Stdout, server.Stderr = os.Stdout, os.Stderr
-	}
-	if err := server.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { server.Process.Kill() })
-
-	base := "http://127.0.0.1:" + strconv.Itoa(port)
-	for range 100 {
-		if res, err := http.Get(base + "/up"); err == nil && res.StatusCode == 200 {
-			return base
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	t.Fatal("server never came up")
-	return ""
+	return base
 }
 
 func dial(t *testing.T, base string, jar http.CookieJar) (*websocket.Conn, string) {

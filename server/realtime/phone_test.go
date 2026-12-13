@@ -23,14 +23,21 @@ type phone struct {
 // string, so each test client can be its own phone.
 func testHub(t *testing.T) (*Hub, string) {
 	t.Helper()
-	h := NewHub(newMemorySafety())
+	h := NewHub(newMemorySafety(), newMemorySaved(), newMemoryCounter())
+
+	return h, serve(t, h)
+}
+
+// serve runs h on a test server and returns its WebSocket address.
+func serve(t *testing.T, h *Hub) string {
+	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		h.Serve(w, r, q.Get("device"), q.Get("country"))
 	}))
 	t.Cleanup(srv.Close)
 
-	return h, "ws" + strings.TrimPrefix(srv.URL, "http")
+	return "ws" + strings.TrimPrefix(srv.URL, "http")
 }
 
 func dial(t *testing.T, base, device, country string) *phone {

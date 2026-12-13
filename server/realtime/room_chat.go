@@ -6,6 +6,7 @@ import (
 	"app/domain/chat"
 	"app/domain/level"
 	"app/domain/safety"
+	"app/domain/stats"
 )
 
 // handle runs a phone's say, voice, key, resume, leave, block or report in the room's goroutine.
@@ -36,6 +37,7 @@ func (r *room) handle(c *conn, m Message) {
 				r.send(i, Message{Type: TypeError, Reason: ErrInvalid})
 				return
 			}
+			r.hub.count.Add(map[string]string{TypeBlock: stats.Blocks, TypeReport: stats.Reports}[m.Type], 1)
 			r.send(i, Message{Type: TypeEnded, Reason: reason})
 			r.end(i.Other(), EndedLeft)
 		}
@@ -144,7 +146,7 @@ func (r *room) sendState(i chat.Seat) {
 	partner := r.seats[i.Other()]
 	m := r.xp()
 	m.Type, m.Room, m.Country, m.Key, m.Seq = TypeRoom, r.id, partner.country, partner.key, r.log.Last()
-	if partner.conn == nil {
+	if partner.conn == nil && partner.quiet.IsZero() {
 		m.Until = partner.until.UnixMilli()
 	}
 	r.send(i, m)

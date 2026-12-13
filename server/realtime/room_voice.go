@@ -5,6 +5,7 @@ import (
 
 	"app/domain/chat"
 	"app/domain/level"
+	"app/domain/stats"
 )
 
 // voice relays an encrypted voice note. They unlock at Lv 2, which a chat
@@ -32,5 +33,6 @@ func (r *room) voice(from chat.Seat, m Message, now time.Time) {
 		// A voice note counts like a message with something in it.
 		counted := r.turns.RecordLength(from, chat.MinTurnLength, now)
 		r.deliver(e, counted, before)
+		r.hub.count.Add(stats.VoiceNotes, 1)
 	}
 }

@@ -12,11 +12,17 @@ import (
 
 type Services struct {
 	Realtime *realtime.Hub
+	Stats    *models.Stats
 }
 
 func New(env *config.Env, app *laravel.App) Services {
+	ctx := app.Context(context.Background())
+
+	counts := models.NewStats(ctx)
+
 	return Services{
-		Realtime: realtime.NewHub(models.NewSafety(app.Context(context.Background()))),
+		Realtime: realtime.NewHub(models.NewSafety(ctx), models.NewRooms(ctx), counts),
+		Stats:    counts,
 	}
 }
 
