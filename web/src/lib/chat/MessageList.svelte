@@ -4,6 +4,7 @@
   import Card from './Card.svelte';
   import { chat } from './chat.svelte';
   import Countdown from './Countdown.svelte';
+  import { rise } from '$lib/motion';
   import Reactable from '$lib/reactions/Reactable.svelte';
   import VoiceBubble from '$lib/voice/VoiceBubble.svelte';
   import { levelName, unlockAt } from './levels';
@@ -22,6 +23,8 @@
     new Date(chat.startedAt).toLocaleTimeString(i18n.lang, { hour: '2-digit', minute: '2-digit' }),
   );
   const [awayBefore, awayAfter] = $derived(i18n.t('awayBody').split('{time}'));
+  // Bubbles grow out of their tail corner.
+  const tail = { me: 'right bottom', them: 'left bottom' };
 
   // Follow new messages, unless the person scrolled up to read.
   $effect.pre(() => {
@@ -39,30 +42,25 @@
   {#each chat.items as item (item.key)}
     {#if item.kind === 'msg'}
       {#if item.state === 'failed'}
-        <button class="bubble me failed" type="button" onclick={() => chat.retry(item.key)}>
+        <button class="bubble me failed" type="button" onclick={() => chat.retry(item.key)} in:rise|global={tail.me}>
           {item.text}
           <span class="note">{i18n.t('failed')}</span>
         </button>
       {:else if item.state === 'blocked'}
-        <p class="bubble me failed">
+        <p class="bubble me failed" in:rise|global={tail.me}>
           {item.text}
           <span class="note">{i18n.t('filtered')}</span>
         </p>
-      {:else if item.seq}
-        <Reactable seq={item.seq} from={item.from}>
-          <p class="bubble {item.from} full">{item.text}</p>
-        </Reactable>
       {:else}
-        <p class="bubble {item.from}" class:sending={item.state === 'sending'}>
-          {item.text}
-        </p>
+        <!-- The same element from sending to sent, so a message rises in once. -->
+        <Reactable seq={item.seq} from={item.from}>
+          <p class="bubble {item.from} full" class:sending={item.state === 'sending'}>{item.text}</p>
+        </Reactable>
       {/if}
-    {:else if item.kind === 'voice' && item.seq}
+    {:else if item.kind === 'voice'}
       <Reactable seq={item.seq} from={item.from}>
         <VoiceBubble {item} onretry={() => chat.retry(item.key)} />
       </Reactable>
-    {:else if item.kind === 'voice'}
-      <VoiceBubble {item} onretry={() => chat.retry(item.key)} />
     {:else}
       {@const unlock = unlockAt(item.level)}
       <Card

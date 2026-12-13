@@ -5,6 +5,7 @@
   import LeaveSheet from '$lib/chat/LeaveSheet.svelte';
   import MessageList from '$lib/chat/MessageList.svelte';
   import { chat } from '$lib/chat/chat.svelte';
+  import { dim } from '$lib/motion';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import type { ReportReason } from '$lib/realtime/protocol';
   import MoreSheet from '$lib/safety/MoreSheet.svelte';
@@ -45,7 +46,7 @@
   }
 </script>
 
-<div class="frame" style:--list-top="{top}px" style:--list-bottom="{bottom}px">
+<div class="frame" style:--list-top="{top}px" style:--list-bottom="{bottom}px" in:dim>
   <MessageList />
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
@@ -53,7 +54,7 @@
   <ChatHeader onclose={close} onmore={() => (sheet = 'more')} bind:height={top} />
 
   {#if ended}
-    <Glass edge="sheet" bind:height={bottom}>
+    <Glass edge="sheet" bind:height={bottom} enter="up" exit>
       <button class="find" type="button" onclick={() => chat.find()}>{i18n.t('findNew')}</button>
     </Glass>
   {:else}

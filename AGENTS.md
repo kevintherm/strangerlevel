@@ -43,7 +43,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Save as contacts | Both people can save each other as contacts, **early** in the climb; that unlocks a history of their chats. **Login is asked for only at that moment** | DECIDED (which level and where history lives: PROPOSED below) |
 | "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
-| Mood matching | Owner leans toward scrapping it. **The MVP ships without mood matching**; the home mockup's mood row goes | DECIDED for MVP (final call OPEN) |
+| Mood matching | **Back on**: the owner asked for it after trying the app on 2026-12-13. Which moods and how strictly they match: see §7 | DECIDED (how: OPEN) |
 | Country | Each user's country flag is shown, from Cloudflare's `CF-IPCountry` | DECIDED |
 | Flags | Image assets for all countries (not hand-drawn shapes), from `flag-icons` (MIT), one file per country, loaded only when shown | DECIDED |
 | Stranger reveal | **Unblur by level.** What unblurs: owner's leaning is a photo, asked for only once saving as contacts is unlocked and the person has logged in | DECIDED (what: owner's tentative idea, confirm before building) |
@@ -87,7 +87,8 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 
 ### Reactions (DECIDED: mockup approved 2026-12-13, built the same day)
 
-- From Lv 1. Press and hold a message (or right-click) to open a glass picker above it with six: ❤️ 😂 😮 😢 🔥 👍. Keyboards get a hidden "React" button.
+- From Lv 1. Press and hold a message (or right-click) to open a glass picker with six: ❤️ 😂 😮 😢 🔥 👍. Keyboards get a hidden "React" button.
+- The picker floats over the chat, above the message (below it when the header is in the way), and never moves the other messages. The rest of the chat dims while it's open.
 - One reaction per person per message. Picking another replaces it; picking the same one takes it back.
 - A badge under the bubble's inner corner shows both people's reactions; the same one from both shows as "😂 2".
 - Always end-to-end encrypted, even on the first messages: the server never knows which emoji it is.
@@ -145,7 +146,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 
 | Topic | Decision | Status |
 |---|---|---|
-| Layout | Follows twostrangers' home structure: floating chips at top, huge wordmark, a hero visual, short pitch, big pill CTA, fine print, then a level card (the mockup's mood row is dropped with mood matching). Copy the structure, never their logo, colors or flags artwork | DECIDED |
+| Layout | Follows twostrangers' home structure: floating chips at top, huge wordmark, a hero visual, short pitch, big pill CTA, fine print, then a level card, and the mood row again now that mood matching is back. Copy the structure, never their logo, colors or flags artwork | DECIDED |
 | Theme | **Dark and light**, brought back by the owner on 2026-12-13. The phone's own setting picks one (`prefers-color-scheme`). No theme button | DECIDED |
 | Design language | Material 3 (expressive shapes, tonal surfaces) + Apple Liquid Glass | DECIDED |
 | Glass usage | Glass **only for floating UI** (top chips, sheets, bars). Content surfaces (cards, bubbles) are solid, for legibility | DECIDED |
@@ -156,7 +157,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 | Avatars | You: aqua circle with person icon + your flag badge (bottom-right). Stranger: "?" circle + their flag badge | DECIDED |
 | Stranger flag | On the home screen it cycles to a random flag every ~1.6 s, using the flag image assets | DECIDED |
 | Header | Online count chip on the **left**, language (and any other) buttons on the **right** | DECIDED |
-| Motion | Subtle, purposeful (marching dots, arrowhead nudge). Always respect `prefers-reduced-motion` | DECIDED |
+| Motion | Subtle, purposeful (marching dots, arrowhead nudge). Sheets, the composer and the chat's bottom bar slide up; the header slides down; screens fade in; messages and cards rise in from their tail corner; the reaction picker and badges pop with a slight overshoot (`easing.spring`); the level bar unfolds. The transitions live in `web/src/lib/motion.ts` and use the motion tokens. Always respect `prefers-reduced-motion` | DECIDED (owner asked for animations 2026-12-13) |
 | Wordmark | "stranger / level", lowercase, 2 lines | IN MOCKUP |
 | Voice note bubble | A pill (`radius.xl`, 28) with no tail corner, so the 44px play button sits concentric at `layout.voiceInset` (6). Play button, waveform, time. Mine: aqua with a dark button. Sending: a spinning ring on the button | DECIDED |
 | Chat opening line | The time the chat started ("21.42"). Older chats (only once history exists): the day ("Kemarin", "Senin"), then the date past a week | DECIDED (day and date: PROPOSED) |
@@ -328,6 +329,8 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 - In CSS use the variables: `var(--spacing-xl)`, `var(--radius-pill)`, `var(--color-accent)`, `var(--glass-fill)`. Names are `--<group>-<key>` in kebab case (`onAccent` → `--color-on-accent`).
 - In TypeScript use `v` from `$design`: `v.spacing.xl` is `'var(--spacing-xl)'`. Use `tokens` only when you need a raw number (SVG geometry).
 - Never write a raw color, size, duration or z-index in a component. Missing value? Add a token first.
+- Write `-webkit-backdrop-filter` **before** `backdrop-filter`. The other way round, the build's minifier keeps only the prefixed one and Chrome shows no blur at all (that hid every glass blur in builds until 2026-12-13).
+- Svelte transitions: use `web/src/lib/motion.ts`. A transition on a component's root plays when the `{#if}` around it toggles, not when its screen appears; give each sheet its own `{#if}` branch so it can animate.
 - Spacing scale: `2xs` 4, `xs` 8, `s` 12, `m` 16, `l` 24, `xl` 32, `2xl` 48, `3xl` 64. Layout: `gutter` 22, `block` 24, `section` 32.
 - `design.plugin.ts` generates the CSS variables at build time; editing a token reloads the dev server.
 
@@ -362,7 +365,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 
 1. **Contacts**: unlock at Lv 2? Login by passkey (Google fallback)? History only on the phone? (Proposals in §2.)
 2. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Open detail: what's shown blurred before that (nothing? a generated avatar?).
-3. **Mood matching**: scrap it for good, or bring it back after launch?
+3. **Mood matching (back on, 2026-12-13)**: which moods, whether picking one is optional, and whether people of different moods still meet when nobody with the same mood is waiting.
 4. **Games**: which games at Lv 3 (e.g. truth or dare, 20 questions, would-you-rather, tic-tac-toe)?
 5. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
 6. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.

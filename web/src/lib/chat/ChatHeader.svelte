@@ -21,7 +21,7 @@
   );
 </script>
 
-<Glass class="top" bind:height>
+<Glass class="top" bind:height enter="down">
   <div class="who">
     <button
       class="round"

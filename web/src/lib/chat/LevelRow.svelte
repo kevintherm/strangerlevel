@@ -2,6 +2,7 @@
   import { tokens } from '$design';
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
+  import { unfold } from '$lib/motion';
   import { score } from './score.svelte';
   import { levelName, unlockAt } from './levels';
 
@@ -17,7 +18,7 @@
   });
 </script>
 
-<div class="row" class:open={score.milestone}>
+<div class="row">
   <div class="line">
     <span class="badge">Lv {score.level}</span>
     <span class="name">{i18n.t(levelName(score.level))}</span>
@@ -26,20 +27,22 @@
     {/if}
   </div>
   {#if score.milestone}
-    <div
-      class="track"
-      role="progressbar"
-      aria-label={i18n.t('progressLabel')}
-      aria-valuemin={score.start}
-      aria-valuemax={score.next || score.turns}
-      aria-valuenow={score.turns}
-    >
-      <div class="fill" style:width="{pct}%"></div>
+    <div class="more" transition:unfold>
+      <div
+        class="track"
+        role="progressbar"
+        aria-label={i18n.t('progressLabel')}
+        aria-valuemin={score.start}
+        aria-valuemax={score.next || score.turns}
+        aria-valuenow={score.turns}
+      >
+        <div class="fill" style:width="{pct}%"></div>
+      </div>
+      <p class="hint" role="status">
+        {#if next}<Icon name={next.icon} size={tokens.size.iconS} />{/if}
+        {hint}
+      </p>
     </div>
-    <p class="hint" role="status">
-      {#if next}<Icon name={next.icon} size={tokens.size.iconS} />{/if}
-      {hint}
-    </p>
   {/if}
 </div>
 
@@ -47,8 +50,15 @@
   .row {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-xs);
     padding: 0 var(--spacing-2xs) var(--spacing-2xs);
+  }
+
+  /* The bar and its hint. The gap is padding so it opens with them. */
+  .more {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding-top: var(--spacing-xs);
   }
 
   .line {

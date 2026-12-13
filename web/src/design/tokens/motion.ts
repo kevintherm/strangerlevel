@@ -15,4 +15,5 @@ export const easing = {
   standard: 'cubic-bezier(0.2, 0, 0, 1)',
   emphasized: 'cubic-bezier(0.05, 0.7, 0.1, 1)',
   exit: 'cubic-bezier(0.3, 0, 1, 1)',
+  spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)', // overshoots a little: pickers and badges popping in
 } as const;

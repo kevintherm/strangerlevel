@@ -3,6 +3,7 @@
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { maxLength } from '$lib/realtime/protocol';
   import { tokens } from '$design';
+  import { dim, rise } from '$lib/motion';
   import RecordBar from '$lib/voice/RecordBar.svelte';
   import { recorder } from '$lib/voice/recorder.svelte';
   import { chat } from './chat.svelte';
@@ -42,17 +43,17 @@
 </script>
 
 {#if tip}
-  <div class="tip" role="status" style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
+  <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
     <p class="tip-title">{i18n.t('micLocked')}</p>
     <p>{i18n.t('micTipBody')}</p>
   </div>
 {/if}
 
-<Glass class="composer" bind:height>
+<Glass class="composer" bind:height enter="up" exit>
   {#if recording}
   <RecordBar />
   {:else}
-  <form onsubmit={send}>
+  <form onsubmit={send} in:dim>
     <button
       class="mic"
       class:open={voiceOpen}
@@ -143,8 +144,8 @@
     background: var(--glass-fill);
     border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 var(--glass-edge);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     z-index: var(--layer-sticky);
     color: var(--color-muted);
     font-size: var(--text-s);

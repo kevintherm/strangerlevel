@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { glide } from '$lib/motion';
 
   // A floating glass panel (header, composer, sheet). Glass is for floating
   // UI only (AGENTS.md §3); content surfaces stay solid.
@@ -8,10 +9,21 @@
     edge = 'panel',
     class: cls = '',
     height = $bindable(0),
-  }: { children: Snippet; edge?: 'panel' | 'sheet'; class?: string; height?: number } = $props();
+    enter,
+    exit = false,
+  }: {
+    children: Snippet;
+    edge?: 'panel' | 'sheet';
+    class?: string;
+    height?: number;
+    /** Slides in from below (up) or above (down) when it appears. */
+    enter?: 'up' | 'down';
+    /** Slides back out the same way. Leave it off for glass that goes with its screen. */
+    exit?: boolean;
+  } = $props();
 </script>
 
-<div class="glass {edge} {cls}" bind:clientHeight={height}>{@render children()}</div>
+<div class="glass {edge} {cls}" bind:clientHeight={height} in:glide={enter} out:glide={exit ? enter : undefined}>{@render children()}</div>
 
 <style>
   .glass {
@@ -20,8 +32,8 @@
     background: var(--glass-fill);
     border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 var(--glass-edge);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     z-index: var(--layer-sticky);
   }
 

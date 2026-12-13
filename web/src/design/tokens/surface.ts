@@ -6,6 +6,7 @@ export const glass = {
   border: 'rgba(255, 255, 255, 0.12)',
   blur: '24px',
   saturate: '1.8',
+  shadow: '0 8px 24px rgba(0, 0, 0, 0.24)', // lifts glass that floats over content, like the reaction picker
 } as const;
 
 export const layer = {

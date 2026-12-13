@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { dim } from '$lib/motion';
   import Button from '$lib/components/Button.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { socket } from '$lib/realtime/socket.svelte';
 </script>
 
-<main>
+<main in:dim>
   <h1>{i18n.t('replacedTitle')}</h1>
   <p>{i18n.t('replacedBody')}</p>
   <Button onclick={() => socket.connect()}>{i18n.t('useHere')}</Button>

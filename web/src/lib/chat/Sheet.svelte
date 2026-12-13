@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { dim } from '$lib/motion';
   import Glass from './Glass.svelte';
 
   // A bottom sheet over a scrim. Its first button gets the focus, and Escape
@@ -20,8 +21,8 @@
 
 <svelte:window onkeydown={keydown} />
 
-<div class="scrim" aria-hidden="true" onclick={onclose}></div>
-<Glass edge="sheet">
+<div class="scrim" aria-hidden="true" onclick={onclose} transition:dim></div>
+<Glass edge="sheet" enter="up" exit>
   <div role="dialog" aria-modal="true" aria-labelledby={id} bind:this={dialog}>
     <div class="text">
       <h2 {id}>{title}</h2>

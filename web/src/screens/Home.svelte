@@ -7,6 +7,7 @@
   import AgeSheet from '$lib/safety/AgeSheet.svelte';
   import BannedSheet from '$lib/safety/BannedSheet.svelte';
   import { age } from '$lib/safety/age.svelte';
+  import { dim, rise } from '$lib/motion';
 
   let online = $state(0);
   let asking = $state(false);
@@ -39,7 +40,7 @@
   });
 </script>
 
-<header>
+<header in:dim>
   <GlassChip>
     <span class="dot" aria-hidden="true"></span>
     {i18n.t('online', { count: online.toLocaleString(i18n.lang) })}
@@ -47,22 +48,23 @@
   <GlassChip onclick={i18n.toggle} label={i18n.t('switchLang')}>{i18n.lang.toUpperCase()}</GlassChip>
 </header>
 
-<main>
+<main in:dim>
   <h1>stranger<br />level</h1>
   <p>{i18n.t('pitch')}</p>
   <Button disabled={socket.status !== 'open'} onclick={start}>{i18n.t('cta')}</Button>
   {#if socket.status === 'reconnecting'}
-    <p class="status" role="status">{i18n.t('reconnecting')}</p>
+    <p class="status" role="status" transition:rise>{i18n.t('reconnecting')}</p>
   {/if}
 </main>
 
-{#if asking || chat.bannedUntil}
+<!-- One branch per sheet: a sheet animates only when its own block opens or closes. -->
+{#if chat.bannedUntil}
   <div class="layer">
-    {#if chat.bannedUntil}
-      <BannedSheet until={chat.bannedUntil} onclose={() => (chat.bannedUntil = 0)} />
-    {:else}
-      <AgeSheet onagree={agree} onclose={() => (asking = false)} />
-    {/if}
+    <BannedSheet until={chat.bannedUntil} onclose={() => (chat.bannedUntil = 0)} />
+  </div>
+{:else if asking}
+  <div class="layer">
+    <AgeSheet onagree={agree} onclose={() => (asking = false)} />
   </div>
 {/if}
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
+  import { rise } from '$lib/motion';
 
   // A solid card in the message list: level up, partner away, chat ended.
   let {
@@ -11,7 +12,7 @@
   }: { title: string; body: Snippet | string; icon?: IconName; children?: Snippet } = $props();
 </script>
 
-<div class="card" class:celebrate={!!icon}>
+<div class="card" class:celebrate={!!icon} in:rise|global>
   {#if icon}
     <span class="icon"><Icon name={icon} /></span>
   {/if}

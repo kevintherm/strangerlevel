@@ -15,7 +15,12 @@ test('reactions: hold a message, pick one, both see it, encrypted, kept on reloa
     await bob.page.mouse.down();
     await bob.page.waitForTimeout(600);
     await bob.page.mouse.up();
-    await bob.page.getByRole('toolbar', { name: 'Reactions' }).getByRole('button', { name: 'Haha' }).click();
+    // It floats: nothing in the chat moves, and its glass really blurs (the build once dropped it).
+    const toolbar = bob.page.getByRole('toolbar', { name: 'Reactions' });
+    await expect(toolbar).toBeVisible();
+    expect(await toolbar.evaluate((el) => getComputedStyle(el).backdropFilter)).not.toBe('none');
+    expect(await toolbar.evaluate((el) => getComputedStyle(el).position)).toBe('absolute');
+    await toolbar.getByRole('button', { name: 'Haha' }).click();
     await expect(bob.page.getByRole('toolbar')).toBeHidden();
 
     await expect(bob.page.getByRole('img', { name: 'You: 😂' })).toBeVisible();
