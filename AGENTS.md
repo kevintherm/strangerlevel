@@ -38,9 +38,9 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Leveling | 4 levels; each unlocks more ways to talk | DECIDED |
 | Level visibility | The level name is always visible in the chat header. The progress bar shows only for a few seconds after a milestone: halfway to the next level, or a level up (the server marks both) | DECIDED |
 | XP source | Balanced back-and-forth: XP only grows when **both** people keep talking; one side spamming doesn't level up | DECIDED (formula PROPOSED below) |
-| Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read | DECIDED |
-| Chat history on the server | **Removed.** No server-side chat saving at any level | DECIDED |
-| Save as contacts | Both people can save each other as contacts at **Lv 2**, only when **both agree** (owner, 2026-12-14); that unlocks a history of their chats. Login, if any, comes only at that moment and must be **super frictionless** (owner's words) | DECIDED (login method and where history lives: OPEN, see below) |
+| Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read. Saved contacts' chats are the exception (see "Contacts and history") | DECIDED |
+| Chat history on the server | None for strangers. Chats between two people who **saved each other as contacts** are kept on the server, **readable** (owner, 2026-12-14). Not built yet | DECIDED |
+| Save as contacts | Both people can save each other as contacts at **Lv 2**, only when **both agree** (owner, 2026-12-14); that unlocks a history of their chats. Login, if any, comes only at that moment and must be **super frictionless** (owner's words) | DECIDED (login method: OPEN, see below) |
 | "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
 | Mood matching | **Back on** (owner, 2026-12-13), built the same day. Five moods on the home screen: Apa aja / Anything (default), Santai / Chill, Deep talk, Curhat / Vent, Flirting. The same mood meets first; Anything meets everyone; after `mood.Patience` (10 s) of waiting, anyone. The pick is remembered on the device. The partner's mood isn't shown in the chat. When the search opens to anyone, a glass card on the search screen says so ("Yang mood Deep talk lagi sepi"), and a chat met that way says "Ketemu di luar mood Deep talk" under its start time, only to the person whose mood was widened (mockup approved and built 2026-12-14). Anything never widens | DECIDED |
@@ -117,7 +117,10 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 
 - "Save as contact" unlocks at **Lv 2** and needs both people to agree. DECIDED 2026-12-14.
 - Login: the owner wants it **super frictionless**. Method OPEN. The agent's proposal (2026-12-14): no login at all to save a contact (it's tied to the device, like everything else today), then an optional one-tap passkey later to keep contacts on another phone. No email, phone number or Google account needed.
-- History: the owner wants it **kept on the server** (2026-12-14). That reverses "Chat history on the server: Removed" and touches end-to-end encryption, so it's OPEN until the owner picks: stored encrypted (the server can't read it; a new phone needs the old one or a passkey to unlock it) or stored readable (the server can read every saved chat).
+- History: **kept on the server, readable** (owner, 2026-12-14; chosen over stored encrypted). History works on any phone right away, with no key to carry over.
+  - What it costs: the server can read every saved chat, so a leak or a legal request exposes them. Under UU PDP the app is responsible for protecting them, and the privacy policy must say so. The app can't call those chats end-to-end encrypted.
+  - Stranger chats don't change: still end-to-end encrypted, still never saved.
+  - To settle in the mockup: whether contacts' chats skip end-to-end encryption altogether (the simplest), whether the stranger chat that led to saving each other goes into the history, how long history is kept, and whether either person can delete it.
 
 ### Safety and law (DECIDED: the agent's proposal, agreed by the owner 2026-12-13; not legal advice)
 
@@ -126,7 +129,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 1. **18+ only.** That avoids building parental-consent flows.
 2. **Age gate, one tap:** before the first match, "Saya 18+ dan setuju aturan" / "I'm 18+ and agree to the rules". Asked on the first tap of "Mulai ngobrol", with four short rules, and remembered on the device (`localStorage`). If Komdigi later requires stronger checks, revisit. Built 2026-12-13.
 3. **PSE registration: not doing it for now** (owner's call). Known risk: under Permenkominfo 5/2020, Komdigi can block an unregistered service in Indonesia. Revisit if the app takes off or a notice arrives; registering then is possible.
-4. **Privacy policy** under UU PDP: anonymous device ID, no chat content stored, what reports keep and for how long.
+4. **Privacy policy** under UU PDP: anonymous device ID, no stranger chat content stored, saved contacts' chats stored readable on the server (once built), what reports keep and for how long.
 5. **Before encryption starts** (first 6 messages, `chat.Plain`), the server holds back links, phone numbers, `@usernames` and "m or f" / ASL (`server/domain/safety/filter.go`, returns `error{reason: filtered}`). Built 2026-12-13.
 6. **Report:** from the chat's ⋯ menu, then one tap on a reason (spam, abuse, sexual, minor, other). A report also blocks. The server keeps the reporter and reported device, the reason, the chat's first 6 messages (`chat.Plain`, the ones before encryption) and the time, for 30 days. Encrypted messages can't be seen; that's the accepted trade-off. Built 2026-12-13.
 7. **Auto-ban:** 3 reports from different devices within 24 h bans the device for 30 days.
@@ -299,7 +302,7 @@ Known detail: `index.html` is a static file, so it doesn't run the web middlewar
 - The server decides XP, level, unlocks and game results. A Lv 1 room rejects voice notes; a Lv 3 room accepts game moves. The client only displays.
 - Identity is a random device ID in an encrypted, HttpOnly cookie (`handlers/device`). No names, emails or phone numbers until login at "save contact".
 - Rate limits per device ID and per IP; the IP is used in memory only.
-- Chat content never touches the disk, except the pre-encryption messages attached to a report, and a room saved for a few seconds during a deploy (encrypted with the app key, deleted when picked up or after the hold). Voice notes stay in memory.
+- Stranger chat content never touches the disk, except the pre-encryption messages attached to a report, and a room saved for a few seconds during a deploy (encrypted with the app key, deleted when picked up or after the hold). Voice notes stay in memory.
 
 ### Folder layout
 
@@ -336,7 +339,7 @@ web/                        Svelte app
 
 - Read this file first. Update it in the same change whenever something is decided, with the status label. Move items from §7 into the right table once the owner decides.
 - Never decide an OPEN item yourself. Ask, then record the answer here.
-- Privacy first: anonymous by default; store the minimum; no real names; never put personal data in URLs or logs; chat content never stored by the server.
+- Privacy first: anonymous by default; store the minimum; no real names; never put personal data in URLs or logs; stranger chat content never stored by the server (saved contacts' history is the one exception, §2).
 - Ship small: MVP first (§2 core loop, Lv 1–2, rejoin, reports), then contacts, games and video.
 - All UI strings live in `web/src/lib/i18n/id.json` and `en.json`; no hard-coded copy.
 - Follow the design rules in §4 for every UI change.
@@ -386,7 +389,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 
 ## 7. Open decisions (owner must decide)
 
-1. **Login and history** (contacts at Lv 2 with both agreeing is decided): which frictionless login, and is server-kept history encrypted or readable? (Options in §2, "Contacts and history".)
+1. **Login** (contacts at Lv 2 with both agreeing, and readable history on the server, are decided): which frictionless login? (The agent's proposal is in §2, "Contacts and history".)
 2. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Open detail: what's shown blurred before that (nothing? a generated avatar?).
 3. **Games**: which games at Lv 3? The agent's suggestion (2026-12-14): "Jawab bareng" (both answer one question, revealed together, questions getting deeper), "Ini atau itu" (quick this-or-that picks, then how many matched), "Dua jujur satu bohong" (guess the lie), and maybe tic-tac-toe as a break. No dares: in a stranger chat they push toward sharing photos or socials.
 4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
