@@ -49,6 +49,8 @@
     star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
     rate: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
     quiz: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7v.5M12 17h.01',
+    four: 'M4 4h16v16H4zM8.5 8.5h.01M12 8.5h.01M15.5 8.5h.01M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01',
+    arrowDown: 'M12 4v14M6 12l6 6 6-6',
   } as const;
 
   export type IconName = keyof typeof paths | 'more' | 'play' | 'pause';

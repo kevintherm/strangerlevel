@@ -4,6 +4,7 @@
   import Bubble from './Bubble.svelte';
   import Chain from './Chain.svelte';
   import Doodle from './Doodle.svelte';
+  import Four from './Four.svelte';
   import GameBar from './GameBar.svelte';
   import GameDock from './GameDock.svelte';
   import { games } from './games.svelte';
@@ -44,7 +45,7 @@
     <GameBar />
     <div class="board">
       <Players />
-      {#if games.view.kind === 'chain'}<Chain />{:else if games.view.kind === 'quiz'}<Quiz />{:else}<Doodle {ink} />{/if}
+      {#if games.view.kind === 'chain'}<Chain />{:else if games.view.kind === 'quiz'}<Quiz />{:else if games.view.kind === 'four'}<Four />{:else}<Doodle {ink} />{/if}
     </div>
     <GameDock bind:ink bind:height={bottom} />
   {/if}

@@ -422,5 +422,11 @@
   "gameQuizHow": "7 soal, 10 detik tiap soal. Makin cepet bener, makin gede poinnya.",
   "gameQuizRound": "Soal {n} dari {of}",
   "gameQuizRight": "Bener",
-  "gameQuizTheyAnswered": "Dia udah jawab"
+  "gameQuizTheyAnswered": "Dia udah jawab",
+  "gameFourAbout": "Susun 4 biji sebaris duluan.",
+  "gameFourHow": "Jatuhin biji, 4 sebaris menang. 20 detik tiap langkah.",
+  "gameFourMove": "Langkah ke-{n}",
+  "gameFourBoard": "Papan Four in a Row",
+  "gameFourCol": "Jatuhin di kolom {n}",
+  "gameFourHint": "Ketuk kolom buat jatuhin biji."
 }

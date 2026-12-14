@@ -57,6 +57,7 @@ class Games {
   }
   word(text: string) { socket.send({ t: 'game', act: 'word', text }); }
   pick(opt: number) { socket.send({ t: 'game', act: 'pick', opt }); }
+  drop(opt: number) { socket.send({ t: 'game', act: 'drop', opt }); }
   async reactWord(opt: number, emoji: Emoji | undefined) {
     if (!emoji) return socket.send({ t: 'game', act: 'react', opt });
     const box = await chat.wire.seal(emoji);

@@ -32,7 +32,15 @@ type GameView struct {
 	Turn    bool            `json:"turn,omitempty"`   // Word Chain: yours
 	Lives   Pair            `json:"lives"`
 	Quiz    *QuizView       `json:"quiz,omitempty"` // Quiz Duel
+	Four    *FourView       `json:"four,omitempty"` // Four in a Row
 	Talk    *TalkView       `json:"talk,omitempty"` // a Ngobrol game (talk_view.go)
+}
+
+// FourView is the 7×6 Four in a Row board as a seat sees it.
+type FourView struct {
+	Board string `json:"board"` // 42 chars: '0' empty, '1' mine, '2' theirs
+	Moves int    `json:"moves"`
+	Last  int    `json:"last"` // last column dropped, or -1
 }
 
 // QuizView is one Quiz Duel question as a seat sees it.
@@ -155,6 +163,9 @@ func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
 			Cat: wordOf(q.Cat), Q: wordOf(q.Q), Options: opts,
 			Choice: m.QuizChoice(to), Them: m.QuizChoice(to.Other()) != -1, Answer: ans,
 		}
+	case m.Kind == game.Four && m.Phase != game.Versus:
+		v.Turn = m.FourTurn() == to && m.Phase == game.Playing
+		v.Four = &FourView{Board: m.FourBoard(to), Moves: m.FourMoves(), Last: m.FourLast()}
 	}
 	if m.Phase == game.Over {
 		v.Result = map[int]string{int(to): "win", int(to.Other()): "lose", game.Tie: "tie"}[m.Winner]

@@ -72,3 +72,53 @@ func TestQuizDuelScoresFasterAnswersAndFinishesAfterSevenRounds(t *testing.T) {
 		t.Fatalf("over a=%+v b=%+v", overA, overB)
 	}
 }
+
+func TestFourInARowDropAndWin(t *testing.T) {
+	h, base := testHub(t)
+	a, b := pair(t, base)
+	reach(t, h, "device-a", level.Friends)
+
+	a.send(Message{Type: TypeGame, Act: "invite", Game: string(game.Four)})
+	a.expect(TypeGame)
+	b.expect(TypeGame)
+	b.send(Message{Type: TypeGame, Act: "yes"})
+	a.expect(TypeGame)
+	b.expect(TypeGame)
+
+	advanceMatch(t, h, "device-a")
+	startA := a.expect(TypeGame).Play
+	startB := b.expect(TypeGame).Play
+	if startA.Phase != "play" || !startA.Turn || startB.Turn || startA.Four == nil || len(startA.Four.Board) != 42 {
+		t.Fatalf("start a=%+v b=%+v", startA, startB)
+	}
+
+	// Seat 0 drops columns 0, 1, 2, 3 while seat 1 drops column 6 three times.
+	// A second drop from seat 0 right after move 1 is out of turn and ignored.
+	moves := [][2]int{{0, 0}, {1, 6}, {0, 1}, {1, 6}, {0, 2}, {1, 6}, {0, 3}}
+	for i, mv := range moves {
+		if mv[0] == 0 {
+			a.send(Message{Type: TypeGame, Act: "drop", Opt: mv[1]})
+			if i == 0 {
+				a.send(Message{Type: TypeGame, Act: "drop", Opt: 5})
+			}
+		} else {
+			b.send(Message{Type: TypeGame, Act: "drop", Opt: mv[1]})
+		}
+		va := a.expect(TypeGame).Play
+		vb := b.expect(TypeGame).Play
+		if i == 0 {
+			if errMsg := a.expect(TypeError); errMsg.Reason != ErrInvalid {
+				t.Fatalf("wrong turn = %+v, want invalid", errMsg)
+			}
+		}
+		if i < len(moves)-1 {
+			if va.Phase != "play" || va.Four.Moves != i+1 || va.Four.Last != mv[1] {
+				t.Fatalf("move %d a=%+v", i+1, va)
+			}
+			continue
+		}
+		if va.Phase != "over" || va.Result != "win" || vb.Result != "lose" || va.Wins.Me != 1 || va.Each[string(game.Four)].Me != 1 {
+			t.Fatalf("win a=%+v b=%+v", va, vb)
+		}
+	}
+}

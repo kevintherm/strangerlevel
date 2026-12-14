@@ -422,5 +422,11 @@
   "gameQuizHow": "7 questions, 10 seconds each. Faster right answers score more.",
   "gameQuizRound": "Question {n} of {of}",
   "gameQuizRight": "Right",
-  "gameQuizTheyAnswered": "They answered"
+  "gameQuizTheyAnswered": "They answered",
+  "gameFourAbout": "Get four in a row first.",
+  "gameFourHow": "Drop discs, four in a row wins. 20 seconds a move.",
+  "gameFourMove": "Move {n}",
+  "gameFourBoard": "Four in a Row board",
+  "gameFourCol": "Drop in column {n}",
+  "gameFourHint": "Tap a column to drop a disc."
 }

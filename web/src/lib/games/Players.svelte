@@ -6,6 +6,7 @@
   // You and them under the top bar: points in Doodle Duel, lives in Word Chain.
   const v = $derived(games.view);
   const chain = $derived(v.kind === 'chain');
+  const score = $derived(v.kind === 'four' ? (v.each?.four ?? { me: 0, them: 0 }) : v.points);
   const heart = 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z';
 </script>
 
@@ -20,9 +21,9 @@
 <div class="players">
   <span class="me"><Icon name="person" /></span>
   <span class="name">{i18n.t('gameYou')}</span>
-  {#if chain}{@render lives(v.lives.me, true)}{:else}<b class="mine">{v.points.me}</b>{/if}
+  {#if chain}{@render lives(v.lives.me, true)}{:else}<b class="mine">{score.me}</b>{/if}
   <span class="gap"></span>
-  {#if chain}{@render lives(v.lives.them, false)}{:else}<b>{v.points.them}</b>{/if}
+  {#if chain}{@render lives(v.lives.them, false)}{:else}<b>{score.them}</b>{/if}
   <span class="name">{i18n.t('gameThem')}</span>
   <span class="them">?</span>
 </div>

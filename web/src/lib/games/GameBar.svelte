@@ -11,13 +11,17 @@
   // whose turn, and the time left (a pill for Doodle Duel, a ring for Word Chain).
   const time = secondsLeft();
   const v = $derived(games.view);
-  const ring = $derived(v.kind === 'chain' || v.kind === 'quiz');
+  const ring = $derived(v.kind === 'chain' || v.kind === 'quiz' || v.kind === 'four');
   const sub = $derived(
     v.kind === 'chain'
       ? i18n.t(v.turn ? 'gameYourTurn' : 'gameTheirTurn')
       : v.kind === 'quiz'
         ? i18n.t('gameQuizRound', { n: v.round ?? 1, of: v.rounds ?? 7 })
-        : i18n.t('gameRound', { n: v.round ?? 1, of: v.rounds ?? 4 }),
+        : v.kind === 'four'
+          ? v.four?.moves
+            ? i18n.t('gameFourMove', { n: v.four.moves })
+            : i18n.t(v.turn ? 'gameYourTurn' : 'gameTheirTurn')
+          : i18n.t('gameRound', { n: v.round ?? 1, of: v.rounds ?? 4 }),
   );
   // The ring empties over the turn: Word Chain turns last 5 to 10 seconds.
   let full = $state(1);

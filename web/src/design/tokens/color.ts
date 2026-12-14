@@ -33,6 +33,9 @@ export const color = {
   ink1: '#E5484D',
   ink2: '#2F80ED',
   ink3: '#F2A93B',
+  // Four in a Row: empty slot on the board.
+  hole: '#0E1718',
+  holeShade: 'rgba(0, 0, 0, 0.25)',
   // The Lv 4 video call: always dark, since it shows video.
   callBg: '#0B1011',
   callText: '#F4FAFA',
