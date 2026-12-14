@@ -1,12 +1,18 @@
 <script lang="ts">
   import Flag from './Flag.svelte';
 
-  // The stranger: a "?" circle with their country flag as a badge.
-  let { country = '', dim = false }: { country?: string; dim?: boolean } = $props();
+  // The stranger: a "?" circle with their country flag as a badge. A contact
+  // shows the first letter of the name they were given instead.
+  let {
+    country = '',
+    dim = false,
+    initial = '',
+    large = false,
+  }: { country?: string; dim?: boolean; initial?: string; large?: boolean } = $props();
 </script>
 
-<span class="avatar" class:dim>
-  <span class="face" aria-hidden="true">?</span>
+<span class="avatar" class:dim class:large>
+  <span class="face" class:known={!!initial} aria-hidden="true">{initial || '?'}</span>
   {#if country}
     <span class="badge"><Flag {country} /></span>
   {/if}
@@ -25,6 +31,11 @@
     opacity: 0.5;
   }
 
+  .large {
+    width: var(--size-avatar-l);
+    height: var(--size-avatar-l);
+  }
+
   .face {
     display: grid;
     place-items: center;
@@ -35,6 +46,12 @@
     border: 1.5px solid var(--color-border);
     color: var(--color-muted);
     font: var(--weight-bold) var(--text-l) / var(--leading-none) var(--font-display);
+  }
+
+  .face.known {
+    background: var(--color-accent-soft);
+    border-color: transparent;
+    color: var(--color-accent-text);
   }
 
   .badge {

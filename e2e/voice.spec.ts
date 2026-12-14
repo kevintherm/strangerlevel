@@ -1,18 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { openPhone, sendMessage, startSearch, type Phone } from './helpers';
-
-// The server counts at most one turn per 3 seconds (chat.TurnGap), so
-// reaching Lv 2 takes real time.
-const turnGap = 3_100;
-
-async function climbToLevelTwo(alice: Page, bob: Page) {
-  for (let i = 0; i < 12; i++) {
-    await sendMessage(i % 2 ? bob : alice, `turn number ${i + 1}`);
-    await alice.waitForTimeout(turnGap);
-  }
-  await expect(alice.getByText('Lv 2')).toBeVisible();
-  await expect(bob.getByText('Lv 2')).toBeVisible();
-}
+import { expect, test } from '@playwright/test';
+import { climbToLevelTwo, openPhone, startSearch, type Phone } from './helpers';
 
 test('voice notes: locked at Lv 1, then recorded, encrypted, sent and played', async ({ browser }) => {
   test.setTimeout(90_000);

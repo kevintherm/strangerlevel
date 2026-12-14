@@ -10,9 +10,12 @@
   const playing = $derived(current && player.playing);
   const played = $derived(current ? Math.min(1, player.at / item.ms) : 0);
   const time = $derived(clock(current ? player.at : item.ms));
+  const busy = $derived(item.state === 'sending' || item.state === 'loading');
   const label = $derived(
     item.state === 'sending'
       ? i18n.t('voiceSending')
+      : item.state === 'loading'
+        ? i18n.t('voiceLoading')
       : !item.url
         ? i18n.t('voiceGone')
         : playing
@@ -28,13 +31,13 @@
 
 <div class="voice {item.from}" class:failed={item.state === 'failed'}>
   <div class="row">
-    <button type="button" aria-label={label} disabled={item.state === 'sending' || !item.url} onclick={tap}>
-      {#if item.state === 'sending'}
+    <button type="button" aria-label={label} disabled={busy || !item.url} onclick={tap}>
+      {#if busy}
         <svg class="ring" viewBox="0 0 44 44" aria-hidden="true">
           <circle cx="22" cy="22" r="18" />
           <circle class="arc" cx="22" cy="22" r="18" />
         </svg>
-        <Icon name="send" size={16} />
+        <Icon name={item.state === 'loading' ? 'play' : 'send'} size={16} />
       {:else}
         <Icon name={playing ? 'pause' : 'play'} size={18} />
       {/if}

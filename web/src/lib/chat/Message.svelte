@@ -4,7 +4,7 @@
   import Reactable from '$lib/reactions/Reactable.svelte';
   import Quote from '$lib/reply/Quote.svelte';
   import VoiceBubble from '$lib/voice/VoiceBubble.svelte';
-  import { chat } from './chat.svelte';
+  import { talking } from './talk.svelte';
   import type { Item } from './items';
 
   // One message or voice note in the chat, with its quote when it's a reply.
@@ -15,7 +15,7 @@
 
 {#if item.kind === 'msg'}
   {#if item.state === 'failed'}
-    <button class="bubble me failed" type="button" onclick={() => chat.retry(item.key)} in:rise|global={tail.me}>
+    <button class="bubble me failed" type="button" onclick={() => talking.now.retry(item.key)} in:rise|global={tail.me}>
       {item.text}
       <span class="note">{i18n.t('failed')}</span>
     </button>
@@ -36,10 +36,10 @@
       <!-- A voice note's pill has no room for a quote: it sits on top. -->
       <div class="quoted {item.from}">
         <Quote re={item.re} alone />
-        <VoiceBubble {item} onretry={() => chat.retry(item.key)} />
+        <VoiceBubble {item} onretry={() => talking.now.retry(item.key)} />
       </div>
     {:else}
-      <VoiceBubble {item} onretry={() => chat.retry(item.key)} />
+      <VoiceBubble {item} onretry={() => talking.now.retry(item.key)} />
     {/if}
   </Reactable>
 {/if}

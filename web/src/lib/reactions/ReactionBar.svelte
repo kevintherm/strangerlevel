@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { chat } from '$lib/chat/chat.svelte';
+  import { talking } from '$lib/chat/talk.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { pop } from '$lib/motion';
   import { emojis, reactions, type Emoji } from './reactions.svelte';
@@ -22,7 +22,7 @@
       class:on={mine === emoji}
       aria-label={i18n.t(label)}
       aria-pressed={mine === emoji}
-      onclick={() => chat.react(seq, mine === emoji ? undefined : emoji)}>{emoji}</button
+      onclick={() => talking.now.react(seq, mine === emoji ? undefined : emoji)}>{emoji}</button
     >
   {/each}
   <button type="button" class="more" aria-label={i18n.t('emojiAll')} onclick={() => reactions.more(seq)}>

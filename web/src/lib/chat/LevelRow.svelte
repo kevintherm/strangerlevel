@@ -3,7 +3,9 @@
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { unfold } from '$lib/motion';
-  import { score } from './score.svelte';
+  import { talking } from './talk.svelte';
+
+  const score = $derived(talking.now.score);
   import { levelName, unlockAt } from './levels';
 
   // The level and its bar stay the whole chat. Every counted turn pops a "+1"

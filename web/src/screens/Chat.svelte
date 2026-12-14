@@ -4,6 +4,7 @@
   import Glass from '$lib/chat/Glass.svelte';
   import LeaveSheet from '$lib/chat/LeaveSheet.svelte';
   import LockSheet from '$lib/chat/LockSheet.svelte';
+  import OfferSheet from '$lib/contacts/OfferSheet.svelte';
   import MessageList from '$lib/chat/MessageList.svelte';
   import { chat } from '$lib/chat/chat.svelte';
   import { fitVisible } from '$lib/chat/visible';
@@ -19,7 +20,7 @@
 
   let top = $state(0);
   let bottom = $state(0);
-  let sheet = $state<'' | 'leave' | 'more' | 'report' | 'lock'>('');
+  let sheet = $state<'' | 'leave' | 'more' | 'report' | 'lock' | 'offer'>('');
 
   const ended = $derived(chat.phase === 'ended');
 
@@ -55,7 +56,7 @@
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
 
-  <ChatHeader onclose={close} onmore={() => (sheet = 'more')} bind:height={top} />
+  <ChatHeader onclose={close} onmore={() => (sheet = 'more')} onsave={() => (sheet = 'offer')} bind:height={top} />
 
   {#if ended}
     <Glass edge="sheet" bind:height={bottom} enter="up" exit>
@@ -77,6 +78,8 @@
     <ReportSheet onclose={shut} onreport={report} />
   {:else if sheet === 'lock'}
     <LockSheet onclose={shut} />
+  {:else if sheet === 'offer' && !ended}
+    <OfferSheet onclose={shut} />
   {/if}
 </div>
 

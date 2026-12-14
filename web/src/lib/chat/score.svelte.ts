@@ -2,7 +2,7 @@ import { tokens } from '$design';
 import type { Milestone } from '$lib/realtime/protocol';
 
 /** The room's level and turns, as the server last sent them. */
-class Score {
+export class Score {
   level = $state(1);
   turns = $state(0);
   start = $state(0);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { chat } from '$lib/chat/chat.svelte';
+  import { talking } from '$lib/chat/talk.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import QuoteText from './QuoteText.svelte';
   import { quoted, reply } from './reply.svelte';
@@ -7,7 +7,7 @@
   // The message a reply quotes, on top of the reply. Tapping it shows the original.
   // alone: above a voice note, which has no room inside its pill.
   let { re, mine = false, alone = false }: { re: number; mine?: boolean; alone?: boolean } = $props();
-  const q = $derived(quoted(chat.items, re));
+  const q = $derived(quoted(talking.now.items, re));
 </script>
 
 <button class="quote" class:mine class:alone type="button" onclick={() => reply.show(re)}>

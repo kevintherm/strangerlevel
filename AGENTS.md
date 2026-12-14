@@ -40,8 +40,8 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | XP source | Balanced back-and-forth: XP only grows when **both** people keep talking; one side spamming doesn't level up | DECIDED (formula PROPOSED below) |
 | Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read. Saved contacts' chats are the exception (see "Contacts and history") | DECIDED |
 | Encryption notice | The chat says so (owner, 2026-12-14): under the start time, "6 pesan pertama belum terenkripsi"; right after the 6th message, a notice "Mulai dari sini, terenkripsi end-to-end" that opens a sheet on why (reports), what's locked, and that saving contacts ends it. Built 2026-12-14 | DECIDED |
-| Chat history on the server | None for strangers. Chats between two people who **saved each other as contacts** are kept on the server, **readable** (owner, 2026-12-14). Not built yet | DECIDED |
-| Save as contacts | Both people can save each other as contacts at **Lv 2**, only when **both agree** (owner, 2026-12-14); that unlocks a history of their chats. No login needed: without one, contacts are linked to the browser. Signing in with Google is optional and keeps them on any phone (owner, 2026-12-14) | DECIDED (mockup waiting for the owner's OK) |
+| Chat history on the server | None for strangers. Chats between two people who **saved each other as contacts** are kept on the server, **readable** (owner, 2026-12-14). Built 2026-12-14 | DECIDED |
+| Save as contacts | Both people can save each other as contacts at **Lv 2**, only when **both agree** (owner, 2026-12-14); that unlocks a history of their chats. No login needed: without one, contacts are linked to the browser. Signing in with Google is optional and keeps them on any phone (owner, 2026-12-14). Mockup approved and built 2026-12-14 | DECIDED |
 | "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
 | Mood matching | **Back on** (owner, 2026-12-13), built the same day. Five moods on the home screen: Apa aja / Anything (default), Santai / Chill, Deep talk, Curhat / Vent, Flirting. The same mood meets first; Anything meets everyone; after `mood.Patience` (10 s) of waiting, anyone. The pick is remembered on the device. The partner's mood isn't shown in the chat. When the search opens to anyone, a glass card on the search screen says so ("Yang mood Deep talk lagi sepi"), and a chat met that way says "Ketemu di luar mood Deep talk" under its start time, only to the person whose mood was widened (mockup approved and built 2026-12-14). Anything never widens | DECIDED |
@@ -118,13 +118,21 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 
 - "Save as contact" unlocks at **Lv 2** and needs both people to agree. DECIDED 2026-12-14.
 - Login: **none needed** to save a contact. Without one, contacts are linked to the browser (the device cookie), like the anonymous ID today; clearing the browser or changing phones loses them, and the app says so. **Google sign-in is optional** and brings contacts and their chats to any phone or browser; contacts saved before signing in move into the account. DECIDED 2026-12-14 (owner: "if they want to not sign in that's fine, just know the risk"). Replaces the agent's passkey proposal.
-  - PROPOSED: ask Google only for `openid` (no email or name) and store the Google account ID hashed. Other people never see any of it.
-  - Needs a Google Cloud OAuth client ID set up on an account the owner controls.
-- Mockup: "Lv 2 save as contacts" on the canvas (2026-12-14), with the details the agent picked (sign-in card on the Kontak page, one ask per chat, a decline tells nobody, each names the other privately, contact chats skip end-to-end encryption, the chat before saving isn't kept, deleting the contact deletes the history for both). Waiting for the owner's OK; no code until then.
+  - Google is asked only for `openid` (no email or name); the account ID is stored hashed. Other people never see any of it. Built 2026-12-14.
+  - Needs a Google Cloud OAuth client ID set up on an account the owner controls: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `server/.env`, redirect URL `<APP_URL>/auth/google/callback`. Without them the sign-in button is hidden and everything else works.
+  - Signing out leaves the contacts in the account; the browser starts over with none.
+- Mockup "Lv 2 save as contacts" on the canvas, approved by the owner 2026-12-14 ("yes build all three") and built the same day:
+  - From Lv 2 a person icon in the stranger chat's header asks; a sheet first says what saving means. The other gets a card with Simpan / Nggak dulu.
+  - One ask per chat. A no, or taking the ask back, closes it for that chat and tells nobody.
+  - Once saved, each can name the other privately ("Kenalan dari Jepang" until then).
+  - A "Kontak" button on home (with the number of new messages) opens the list: name, last message, time, unread count, and the sign-in card under it.
+  - A contact's chat has text, voice notes, reactions and replies, and keeps leveling from where the stranger chat stopped. Its ⋯ menu: rename, delete (for both, history too), block, report.
+  - Contact chats skip end-to-end encryption. The stranger chat before saving isn't kept.
 - History: **kept on the server, readable** (owner, 2026-12-14; chosen over stored encrypted). History works on any phone right away, with no key to carry over.
   - What it costs: the server can read every saved chat, so a leak or a legal request exposes them. Under UU PDP the app is responsible for protecting them, and the privacy policy must say so. The app can't call those chats end-to-end encrypted.
   - Stranger chats don't change: still end-to-end encrypted, still never saved.
-  - To settle in the mockup: whether contacts' chats skip end-to-end encryption altogether (the simplest), whether the stranger chat that led to saving each other goes into the history, how long history is kept, and whether either person can delete it.
+  - Kept until either person deletes the contact (no time limit yet: PROPOSED to revisit with the privacy policy).
+  - Not built yet: seeing whether a contact is online, push notifications.
 
 ### Safety and law (DECIDED: the agent's proposal, agreed by the owner 2026-12-13; not legal advice)
 
@@ -278,6 +286,14 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
 - Voice notes: `voice{id, cipher, iv, ms}` from Lv 2 (`server/realtime/room_voice.go`); both phones get `msg` with `ms` set. A frame may be up to 600 KB (`maxRead`) for them; `chat.ValidVoice` checks 1–62 s and at most 400 KB. Phone side: `web/src/lib/voice/` (recorder, player, bundle, UI).
 - Reactions: `react{seq, cipher, iv}` (both empty takes it back), at most 64 bytes of plaintext (`chat.MaxReactBytes`; the longest emoji is ~35), once keys are shared (`server/realtime/room_react.go`). Both phones get `react{seq, from, cipher, iv}`; `msg` carries `reacts` on replay, and `resume` resends the reactions on messages the phone already has. Phone side: `web/src/lib/reactions/`.
 - Block and report: `block` and `report{reason}` end the chat with `ended{reason: blocked|reported}` for the sender and `ended{reason: left}` for the partner. `find` from a banned device gets `banned{until}`. The hub reaches the database only through the `realtime.Safety` interface (`models.Safety`; tests use memory).
+- Contacts (`server/realtime/contacts.go`, `contact_receive.go`, `room_offer.go`; storage `server/models/contacts*.go`; rules `server/domain/contact`):
+  - Owner: each device has a "who", `d:` + its hashed ID, or `g:` + the hashed Google account once signed in (`logins` table). Contacts belong to the who, so signing in moves them into the account.
+  - Saving: `save` / `unsave` in a stranger room from Lv 2. Both get `offer{offer, contact}` (`asked`, `request`, `closed`, `saved`); `room` carries it on rejoin. Saving carries the room's turns over.
+  - The list: `contacts` (sent on every socket open) answers `contacts{contacts}` with name, country, level, last message and unread count.
+  - A contact's chat: `say`, `voice`, `react` with `contact` set, not encrypted. `history{contact, before}` pages back 50 at a time; `read{contact, seq}`, `rename{contact, name}`, `forget{contact}`, and `block` / `report` with `contact`. Both phones get `forgot` when it's deleted.
+  - A contact's voice note goes up as `audio` (the packed bundle, base64) and comes down by HTTP: `GET /voice/{seq}`, only for its two owners.
+  - Google sign-in: `/auth/google/redirect` and `/auth/google/callback` (`handlers/account`, Laravel Go `auth/social`, provider in `bootstrap/google.go`). `hello{signed}` says whether the device is signed in; `/online` says whether sign-in is set up; `signout` signs out.
+  - Phone side: `web/src/lib/contacts/` (list, offer cards, sheets, the contact chat's `talk`) and `screens/Contacts.svelte`, `ContactChat.svelte`. Messages, the composer, reactions and replies work on `talking.now` (`web/src/lib/chat/talk.svelte.ts`), so both chats share them.
 - `SERVER_MAX_CONNECTIONS` must stay well above the online count (default 8192 is too low); `LimitNOFILE` is raised in the systemd unit.
 
 ### Deploys without downtime (`deploy/`)
@@ -304,9 +320,9 @@ Known detail: `index.html` is a static file, so it doesn't run the web middlewar
 ### Server rules
 
 - The server decides XP, level, unlocks and game results. A Lv 1 room rejects voice notes; a Lv 3 room accepts game moves. The client only displays.
-- Identity is a random device ID in an encrypted, HttpOnly cookie (`handlers/device`). No names, emails or phone numbers until login at "save contact".
+- Identity is a random device ID in an encrypted, HttpOnly cookie (`handlers/device`). No names, emails or phone numbers, ever: Google sign-in keeps only a hashed account ID.
 - Rate limits per device ID and per IP; the IP is used in memory only.
-- Stranger chat content never touches the disk, except the pre-encryption messages attached to a report, and a room saved for a few seconds during a deploy (encrypted with the app key, deleted when picked up or after the hold). Voice notes stay in memory.
+- Stranger chat content never touches the disk, except the pre-encryption messages attached to a report, and a room saved for a few seconds during a deploy (encrypted with the app key, deleted when picked up or after the hold). Voice notes stay in memory. Contacts' chats are the exception: kept readable in `contact_messages`, voice notes included, until the contact is deleted.
 
 ### Folder layout
 
@@ -324,15 +340,16 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   domain/safety/            report reasons, ban rules
   domain/stats/             names of the daily counters, chat length buckets
   domain/mood/              moods and who meets whom
-  models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts)
+  domain/contact/           saving each other: the offer, contact names
+  models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts), contacts*.go and logins.go (contacts, their chats, Google sign-ins)
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
-  handlers/                 device/, socket/, online/, spa/
+  handlers/                 device/, socket/, online/, spa/, account/ (Google sign-in), voice/ (a contact's voice notes)
   database/migrations/
   tests/feature/            HTTP tests; tests/spike/ runs the real binary (-tags spike)
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
   emoji.plugin.ts           builds the emoji list for the "+" sheet at build time

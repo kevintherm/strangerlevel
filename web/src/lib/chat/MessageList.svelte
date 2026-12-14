@@ -11,6 +11,8 @@
   import LockNote from './LockNote.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { plainMessages } from '$lib/realtime/protocol';
+  import OfferCard from '$lib/contacts/OfferCard.svelte';
+  import { contacts } from '$lib/contacts/contacts.svelte';
 
   let { onlock }: { onlock: () => void } = $props();
 
@@ -28,6 +30,12 @@
   const startedAt = $derived(
     new Date(chat.startedAt).toLocaleTimeString(i18n.lang, { hour: '2-digit', minute: '2-digit' }),
   );
+  // Saving each other: the card sits where it was asked. Once the chat ended,
+  // only "saved" is left to show (its name field).
+  const offer = $derived(
+    chat.phase === 'ended' ? contacts.offer === 'saved' : ['asked', 'request', 'saved'].includes(contacts.offer),
+  );
+  const anchored = $derived(contacts.anchor === '-' || chat.items.some((i) => i.key === contacts.anchor));
   const [awayBefore, awayAfter] = $derived(i18n.t('awayBody').split('{time}'));
 
   // Follow new messages, unless the person scrolled up to read.
@@ -55,6 +63,7 @@
   {#if chat.wide}
     <p class="system wide">{i18n.t('metWide', { mood: i18n.t(moodNames[mood.current]) })}</p>
   {/if}
+  {#if offer && contacts.anchor === '-'}<OfferCard />{/if}
   {#each chat.items as item (item.key)}
     {#if item.kind !== 'level'}
       <Message {item} />
@@ -64,10 +73,16 @@
       <Card
         icon={unlock?.icon ?? 'heart'}
         title={i18n.t('levelUpTitle', { name: i18n.t(levelName(item.level)) })}
-        body={unlock ? i18n.t('levelUpBody', { unlock: i18n.t(unlock.text) }) : ''}
-      />
+      >
+        {#snippet body()}
+          {#if unlock}{i18n.t('levelUpBody', { unlock: i18n.t(unlock.text) })}{/if}
+          {#if item.level === 2}<span class="line">{i18n.t('levelUpContacts')}</span>{/if}
+        {/snippet}
+      </Card>
     {/if}
+    {#if offer && item.key === contacts.anchor}<OfferCard />{/if}
   {/each}
+  {#if offer && !anchored}<OfferCard />{/if}
 
   {#if chat.phase === 'chat' && chat.awayUntil}
     <Card title={i18n.t('awayTitle')}>
@@ -121,6 +136,10 @@
 
   .system:is(.wide, .under) {
     margin-top: calc(-1 * var(--spacing-xs));
+  }
+
+  .line {
+    display: block;
   }
 
   .outline {

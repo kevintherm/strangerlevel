@@ -22,6 +22,8 @@ export const size = {
   buttonM: 52,
   avatar: 38,
   avatarM: 40,
+  avatarL: 52, // a contact in the list
+  badge: 22, // a count of new messages
   iconS: 16,
   iconM: 20,
   iconL: 24,

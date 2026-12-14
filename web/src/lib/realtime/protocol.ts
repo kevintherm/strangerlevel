@@ -6,26 +6,49 @@ import type { Mood } from '$lib/mood/mood.svelte';
 export type Milestone = 'half' | 'level';
 export type EndReason = 'left' | 'gone' | 'self' | 'blocked' | 'reported';
 export type ReportReason = 'spam' | 'abuse' | 'sexual' | 'minor' | 'other';
+/** Saving each other as contacts, from this phone's side. */
+export type OfferState = '' | 'asked' | 'request' | 'closed' | 'saved';
 
 export type ServerMessage =
-  | { t: 'hello'; device: string }
+  | { t: 'hello'; device: string; signed?: boolean }
   | { t: 'pong' }
   | { t: 'reconnect' }
   | { t: 'replaced' }
   | { t: 'waiting'; wide?: boolean }
-  | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number; wide?: boolean }
+  | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number; wide?: boolean; offer?: OfferState; contact?: number }
   | { t: 'key'; key: string }
-  | { t: 'msg'; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; ms?: number; at: number; reacts?: Reacted[]; re?: number }
-  | { t: 'react'; seq: number; from: 'me' | 'them'; cipher?: string; iv?: string }
-  | { t: 'xp'; level: number; turns?: number; start?: number; next?: number; milestone?: Milestone }
+  | { t: 'msg'; contact?: number; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; ms?: number; at: number; reacts?: Reacted[]; re?: number }
+  | { t: 'react'; contact?: number; seq: number; from: 'me' | 'them'; cipher?: string; iv?: string; text?: string }
+  | { t: 'xp'; contact?: number; level: number; turns?: number; start?: number; next?: number; milestone?: Milestone }
   | { t: 'away'; until: number }
   | { t: 'back' }
   | { t: 'ended'; reason: EndReason }
   | { t: 'banned'; until: number }
-  | { t: 'error'; reason: 'invalid' | 'slow-down' | 'encrypt' | 'filtered'; id?: string; seq?: number };
+  | { t: 'error'; reason: 'invalid' | 'slow-down' | 'encrypt' | 'filtered'; id?: string; seq?: number; contact?: number }
+  | { t: 'offer'; offer: OfferState; contact?: number }
+  | { t: 'contacts'; contacts?: ContactInfo[] }
+  | { t: 'history'; contact: number; before?: number; more?: boolean; msgs?: ContactMsg[] }
+  | { t: 'forgot'; contact: number }
+  | { t: 'signout' };
+
+type ContactMsg = Extract<ServerMessage, { t: 'msg' }>;
+
+/** One saved contact, as its owner sees it. name is '' for the default one. */
+export type ContactInfo = {
+  id: number;
+  name: string;
+  country: string;
+  level: number;
+  turns: number;
+  start: number;
+  next: number;
+  unread: number;
+  at: number;
+  last?: ContactMsg;
+};
 
 /** One person's encrypted reaction to a message. */
-export type Reacted = { from: 'me' | 'them'; cipher: string; iv: string };
+export type Reacted = { from: 'me' | 'them'; cipher?: string; iv?: string; emoji?: string };
 
 export type ClientMessage =
   | { t: 'ping' }
@@ -39,7 +62,19 @@ export type ClientMessage =
   | { t: 'resume'; after: number }
   | { t: 'leave' }
   | { t: 'block' }
-  | { t: 'report'; reason: ReportReason };
+  | { t: 'report'; reason: ReportReason; contact?: number }
+  | { t: 'save' }
+  | { t: 'unsave' }
+  | { t: 'contacts' }
+  | { t: 'history'; contact: number; before?: number }
+  | { t: 'say'; contact: number; id: string; text: string; re?: number }
+  | { t: 'voice'; contact: number; id: string; audio: string; ms: number; re?: number }
+  | { t: 'react'; contact: number; seq: number; text: string }
+  | { t: 'read'; contact: number; seq: number }
+  | { t: 'rename'; contact: number; name: string }
+  | { t: 'forget'; contact: number }
+  | { t: 'block'; contact: number }
+  | { t: 'signout' };
 
 /** The longest message the server accepts, in characters. */
 export const maxLength = 1000;

@@ -9,6 +9,8 @@
   import MoodRow from '$lib/mood/MoodRow.svelte';
   import { age } from '$lib/safety/age.svelte';
   import { dim, rise } from '$lib/motion';
+  import ContactsButton from '$lib/contacts/ContactsButton.svelte';
+  import { contacts } from '$lib/contacts/contacts.svelte';
 
   let online = $state(0);
   let asking = $state(false);
@@ -28,7 +30,10 @@
   const load = () =>
     fetch('/online', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((body: { online: number }) => (online = body.online))
+      .then((body: { online: number; google?: boolean }) => {
+        online = body.online;
+        contacts.google = !!body.google;
+      })
       .catch(() => {});
 
   $effect(() => {
@@ -46,7 +51,10 @@
     <span class="dot" aria-hidden="true"></span>
     {i18n.t('online', { count: online.toLocaleString(i18n.lang) })}
   </GlassChip>
-  <GlassChip onclick={i18n.toggle} label={i18n.t('switchLang')}>{i18n.lang.toUpperCase()}</GlassChip>
+  <div class="end">
+    <ContactsButton />
+    <GlassChip onclick={i18n.toggle} label={i18n.t('switchLang')}>{i18n.lang.toUpperCase()}</GlassChip>
+  </div>
 </header>
 
 <main in:dim>
@@ -77,6 +85,11 @@
     display: flex;
     justify-content: space-between;
     z-index: var(--layer-sticky);
+  }
+
+  .end {
+    display: flex;
+    gap: var(--spacing-xs);
   }
 
   .dot {

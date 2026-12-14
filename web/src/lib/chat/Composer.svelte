@@ -8,16 +8,15 @@
   import { reply } from '$lib/reply/reply.svelte';
   import RecordBar from '$lib/voice/RecordBar.svelte';
   import { recorder } from '$lib/voice/recorder.svelte';
-  import { chat } from './chat.svelte';
   import Glass from './Glass.svelte';
-  import { score } from './score.svelte';
+  import { talking } from './talk.svelte';
 
   let { height = $bindable(0) }: { height?: number } = $props();
 
   let text = $state('');
   let input = $state<HTMLInputElement>();
 
-  const voiceOpen = $derived(score.level >= 2);
+  const voiceOpen = $derived(talking.now.score.level >= 2);
   const recording = $derived(recorder.state === 'recording' || recorder.state === 'full');
   let tip = $state(false);
   let tipTimer: ReturnType<typeof setTimeout> | undefined;
@@ -38,7 +37,7 @@
     event.preventDefault();
     const message = text.trim();
     if (!message) return;
-    chat.say(message);
+    talking.now.say(message);
     text = '';
     input?.focus();
   }
@@ -49,7 +48,7 @@
     <p class="tip-title">{i18n.t('micLocked')}</p>
     <p>{i18n.t('micTipBody')}</p>
   </div>
-{:else if score.solo}
+{:else if talking.now.score.solo}
   <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
     <p class="tip-title">{i18n.t('soloTitle')}</p>
     <p>{i18n.t('soloBody')}</p>

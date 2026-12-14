@@ -92,6 +92,7 @@ class Chat {
   }
 
   #receive(m: ServerMessage) {
+    if ('contact' in m && m.contact && m.t !== 'room') return; // a contact's chat: contacts/talk.svelte.ts
     switch (m.t) {
       case 'waiting':
         if (this.phase === 'chat') break;

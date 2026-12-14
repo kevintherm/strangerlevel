@@ -71,6 +71,19 @@ export async function sendMessage(page: Page, text: string) {
   await page.getByRole('button', { name: /Send|Kirim/ }).click();
 }
 
+// The server counts at most one turn per 3 seconds (chat.TurnGap), so
+// reaching Lv 2 takes real time.
+const turnGap = 3_100;
+
+export async function climbToLevelTwo(alice: Page, bob: Page) {
+  for (let i = 0; i < 12; i++) {
+    await sendMessage(i % 2 ? bob : alice, `turn number ${i + 1}`);
+    await alice.waitForTimeout(turnGap);
+  }
+  await expect(alice.getByText('Lv 2')).toBeVisible();
+  await expect(bob.getByText('Lv 2')).toBeVisible();
+}
+
 function record(frames: Frame[], dir: 'sent' | 'recv', payload: string | Buffer) {
   const raw = typeof payload === 'string' ? payload : payload.toString('utf8');
   try {
