@@ -185,7 +185,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
   - Later: a quick quiz, four in a row.
 - **Ngobrol**: cards in the chat, no clock, no winner. Built 2026-12-14 ("bikin Ngobrol cards juga").
   - **Same Question**: 5 rounds, each a question a little deeper than the last (`server/domain/game/talk_lines.go`, written for the app; none asks for a name, place, photo or account). The message field answers it ("Jawab Same Question" above it; × goes back to chatting, "Jawab" on the card comes back). Both answers open at once; "Lanjut" needs both, "Udahan" ends it. Each finished round stays in the chat where it was asked.
-  - **This or That**: 5 quick picks between two things (about 40 pairs, written for the app). The card shows which rounds matched ("Sama" / "Beda"), then "4 / 5 pilihan kalian sama" and "Main lagi", which asks again.
+  - **This or That**: 5 quick picks between two things (about 120 pairs, written for the app; `talk_lines.go`, `talk_pairs.go`). The card shows which rounds matched ("Sama" / "Beda"), then "4 / 5 pilihan kalian sama" and "Main lagi", which asks again.
   - **Two Truths and a Lie**: the asker writes three things and marks the lie, in a sheet that says not to write names, places or accounts. The other taps once; then they write ("Gantian kamu yang nulis"). The writing sheet isn't in the mockup.
   - Typed answers and lines are end-to-end encrypted with the room key: the server keeps them for the round and can't read them. Picks, which line is the lie and the guess are readable, so the server can run the game.
   - One game at a time: while a Ngobrol game is on, the game sheet says to finish it first.
@@ -195,7 +195,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - After: the winner, the points, the score with "+1" and a winning streak. Rematch needs both; the result stays in the chat as a card with its own rematch button.
 - The score lasts the chat and survives a deploy; a game in progress doesn't (it's dropped at a deploy). Not carried over to contacts yet.
 - No coins, no shop, no public rooms. Game moves don't count as turns for XP. Moves and drawings are readable by the server so it can judge.
-- Word lists: written for the app, not taken from a dictionary. About 150 things to draw (`server/domain/game/words.go`) and about 1,500 common Indonesian root words for Word Chain (`kata.txt`). A word with an affix ("makanan") isn't in it, so the refusal says to try a root word. A bigger open-licence dictionary needs the owner's OK first.
+- Word lists: written for the app, not taken from a dictionary. About 300 things to draw (`server/domain/game/words.go`, `words_more.go`), about 90 Same Question questions (`talk_lines.go`, `talk_more.go`) and about 4,500 common Indonesian root words for Word Chain (`kata.txt`; tripled 2026-12-14 after testers hit everyday words it didn't have). A word with an affix ("makanan") isn't in it, so the refusal says to try a root word. A bigger open-licence dictionary needs the owner's OK first.
 - Counted daily: games started, per game (`games_doodle`, `games_chain`, `games_same`, `games_thisor`, `games_truths`).
 - Open: live voice during games; games in contact chats.
 
