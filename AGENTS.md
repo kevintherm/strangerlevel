@@ -40,7 +40,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | XP source | Balanced back-and-forth: XP only grows when **both** people keep talking; one side spamming doesn't level up | DECIDED (formula PROPOSED below) |
 | Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read. Saved contacts' chats are the exception (see "Contacts and history") | DECIDED |
 | Chat history on the server | None for strangers. Chats between two people who **saved each other as contacts** are kept on the server, **readable** (owner, 2026-12-14). Not built yet | DECIDED |
-| Save as contacts | Both people can save each other as contacts at **Lv 2**, only when **both agree** (owner, 2026-12-14); that unlocks a history of their chats. No login: the contact belongs to the device; an optional passkey keeps contacts on another phone (owner, 2026-12-14) | DECIDED (mockup waiting for the owner's OK) |
+| Save as contacts | Both people can save each other as contacts at **Lv 2**, only when **both agree** (owner, 2026-12-14); that unlocks a history of their chats. No login needed: without one, contacts are linked to the browser. Signing in with Google is optional and keeps them on any phone (owner, 2026-12-14) | DECIDED (mockup waiting for the owner's OK) |
 | "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
 | Mood matching | **Back on** (owner, 2026-12-13), built the same day. Five moods on the home screen: Apa aja / Anything (default), Santai / Chill, Deep talk, Curhat / Vent, Flirting. The same mood meets first; Anything meets everyone; after `mood.Patience` (10 s) of waiting, anyone. The pick is remembered on the device. The partner's mood isn't shown in the chat. When the search opens to anyone, a glass card on the search screen says so ("Yang mood Deep talk lagi sepi"), and a chat met that way says "Ketemu di luar mood Deep talk" under its start time, only to the person whose mood was widened (mockup approved and built 2026-12-14). Anything never widens | DECIDED |
@@ -116,8 +116,10 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 ### Contacts and history
 
 - "Save as contact" unlocks at **Lv 2** and needs both people to agree. DECIDED 2026-12-14.
-- Login: **none** to save a contact; it belongs to the device, like the anonymous ID today. An optional passkey (Face ID, fingerprint or the phone's PIN) opens contacts on another phone. No email, phone number or Google account. DECIDED 2026-12-14 (the owner wanted it "super frictionless").
-- Mockup: "Lv 2 save as contacts" on the canvas (2026-12-14), with the details the agent picked (one ask per chat, a decline tells nobody, each names the other privately, contact chats skip end-to-end encryption, the chat before saving isn't kept, deleting the contact deletes the history for both). Waiting for the owner's OK; no code until then.
+- Login: **none needed** to save a contact. Without one, contacts are linked to the browser (the device cookie), like the anonymous ID today; clearing the browser or changing phones loses them, and the app says so. **Google sign-in is optional** and brings contacts and their chats to any phone or browser; contacts saved before signing in move into the account. DECIDED 2026-12-14 (owner: "if they want to not sign in that's fine, just know the risk"). Replaces the agent's passkey proposal.
+  - PROPOSED: ask Google only for `openid` (no email or name) and store the Google account ID hashed. Other people never see any of it.
+  - Needs a Google Cloud OAuth client ID set up on an account the owner controls.
+- Mockup: "Lv 2 save as contacts" on the canvas (2026-12-14), with the details the agent picked (sign-in card on the Kontak page, one ask per chat, a decline tells nobody, each names the other privately, contact chats skip end-to-end encryption, the chat before saving isn't kept, deleting the contact deletes the history for both). Waiting for the owner's OK; no code until then.
 - History: **kept on the server, readable** (owner, 2026-12-14; chosen over stored encrypted). History works on any phone right away, with no key to carry over.
   - What it costs: the server can read every saved chat, so a leak or a legal request exposes them. Under UU PDP the app is responsible for protecting them, and the privacy policy must say so. The app can't call those chats end-to-end encrypted.
   - Stranger chats don't change: still end-to-end encrypted, still never saved.
@@ -390,7 +392,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 
 ## 7. Open decisions (owner must decide)
 
-1. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Contacts need no login now (2026-12-14), so this becomes: once two people are contacts. Open detail: what's shown blurred before that (nothing? a generated avatar?).
+1. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Login is optional now (Google, 2026-12-14), so this needs deciding: once two people are contacts, or only once signed in? Open detail: what's shown blurred before that (nothing? a generated avatar?).
 2. **Games**: which games at Lv 3? The agent's suggestion (2026-12-14): "Jawab bareng" (both answer one question, revealed together, questions getting deeper), "Ini atau itu" (quick this-or-that picks, then how many matched), "Dua jujur satu bohong" (guess the lie), and maybe tic-tac-toe as a break. No dares: in a stranger chat they push toward sharing photos or socials.
 3. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
 4. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
