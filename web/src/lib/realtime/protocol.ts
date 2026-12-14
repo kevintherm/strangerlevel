@@ -86,6 +86,7 @@ export type ClientMessage =
   | { t: 'game'; act: 'choose' | 'lie'; opt: number }
   | { t: 'game'; act: 'answer'; cipher: string; iv: string }
   | { t: 'game'; act: 'write'; cipher: string; iv: string; opt: number }
+  | { t: 'game'; act: 'react'; opt: number; cipher?: string; iv?: string }
   | { t: 'ink'; ink: Ink }
   | { t: 'call'; act: 'ask' | 'yes' | 'no' | 'cancel' | 'end' }
   | { t: 'call'; act: 'restart'; gen: number }
@@ -129,7 +130,7 @@ export type GameView = {
   hint?: Named;
   guesses?: { text: string; close?: boolean }[];
   solved?: boolean;
-  words?: { w: string; me?: boolean }[];
+  words?: { w: string; me?: boolean; reacts?: Reacted[] }[];
   letter?: string;
   turn?: boolean;
   lives: Pair;
@@ -150,12 +151,15 @@ export type TalkView = {
   answered: Pair;
   mine?: Sealed;
   theirs?: Sealed;
+  mineRef?: number;
+  theirRef?: number;
   next: Pair;
   choice: number;
-  past?: { options: [Named, Named]; alike: boolean }[];
+  past?: { options: [Named, Named]; mine: number; theirs: number; alike: boolean; ref?: number }[];
   alike: number;
   write?: boolean;
   lines?: Sealed;
+  lineRefs?: number[];
   lie: number;
   guess: number;
 };

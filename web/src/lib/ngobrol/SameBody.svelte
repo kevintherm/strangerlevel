@@ -3,6 +3,8 @@
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { named } from '$lib/games/names';
   import { tokens } from '$design';
+  import Reactable from '$lib/reactions/Reactable.svelte';
+  import { answers } from './answers.svelte';
   import { ngobrol, type TalkCard } from './ngobrol.svelte';
 
   // Same Question: both answer, then both answers open at once.
@@ -11,6 +13,13 @@
   const t = $derived(card.talk);
   const open = $derived(!card.kept && !card.over);
   const last = $derived(t.round === t.rounds);
+  const mineText = $derived(ngobrol.text(t.mine));
+  const theirText = $derived(ngobrol.text(t.theirs));
+
+  $effect(() => {
+    answers.set(t.mineRef, 'me', mineText);
+    answers.set(t.theirRef, 'them', theirText);
+  });
 
   function answer() {
     ngobrol.answering = true;
@@ -21,8 +30,12 @@
 <p class="big">{named(t.question)}</p>
 {#if t.theirs}
   <div class="answers">
-    <div class="said mine"><span>{i18n.t('gameYou')}</span><p>{ngobrol.text(t.mine)}</p></div>
-    <div class="said"><span>{i18n.t('gameThem')}</span><p>{ngobrol.text(t.theirs)}</p></div>
+    <Reactable seq={t.mineRef ?? 0} from="me" fill>
+      <div class="said mine"><span>{i18n.t('gameYou')}</span><p>{mineText}</p></div>
+    </Reactable>
+    <Reactable seq={t.theirRef ?? 0} from="them" fill>
+      <div class="said"><span>{i18n.t('gameThem')}</span><p>{theirText}</p></div>
+    </Reactable>
   </div>
   {#if open && t.next.me}
     <p class="wait" role="status">{i18n.t('talkWaitNext')}</p>

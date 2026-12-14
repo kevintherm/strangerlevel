@@ -1,5 +1,6 @@
 import { tokens } from '$design';
 import { chat } from '$lib/chat/chat.svelte';
+import { isEmoji, type Emoji } from '$lib/reactions/reactions.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
 import type { GameKind, GameView, GuessResult, Pair, ServerMessage, WordRefusal } from '$lib/realtime/protocol';
 import { drawing } from './drawing.svelte';
@@ -22,10 +23,17 @@ class Games {
   /** Why the last Word Chain word was refused, for a moment. */
   refused = $state<WordRefusal | ''>('');
   played = $state<Played[]>([]);
+  /** Decrypted Word Chain reactions by cipher. */
+  wordEmoji = $state<Record<string, Emoji>>({});
+  /** Short floating emoji burst when the other reacts to one of your words. */
+  burst = $state<{ idx: number; emoji: Emoji; n: number } | null>(null);
 
   #room = '';
   #guesses: string[] = []; // sent, not answered yet
+  #seenReacts = new Map<number, string>(); // word idx -> partner's last cipher
   #refusedTimer: ReturnType<typeof setTimeout> | undefined;
+  #burstTimer: ReturnType<typeof setTimeout> | undefined;
+  #burstSeq = 0;
 
   constructor() {
     socket.on((m) => this.#receive(m));
@@ -48,6 +56,11 @@ class Games {
     socket.send({ t: 'game', act: 'guess', text });
   }
   word(text: string) { socket.send({ t: 'game', act: 'word', text }); }
+  async reactWord(opt: number, emoji: Emoji | undefined) {
+    if (!emoji) return socket.send({ t: 'game', act: 'react', opt });
+    const box = await chat.wire.seal(emoji);
+    if (box) socket.send({ t: 'game', act: 'react', opt, ...box });
+  }
 
   /** Back to the chat; the result stays there as a card. */
   close() {
@@ -77,7 +90,11 @@ class Games {
     this.view = v;
     this.until = v.left ? Date.now() + v.left : 0;
     if (v.phase === 'versus' && was.phase !== 'versus') this.shown = true;
-    if (v.round !== was.round || v.phase === 'versus') drawing.reset();
+    if (v.round !== was.round || v.phase === 'versus') {
+      drawing.reset();
+      if (v.phase === 'versus') this.#seenReacts.clear();
+    }
+    if (v.kind === 'chain' && v.words) this.#openWordReacts(v.words);
     if (v.phase === 'over' && was.phase !== 'over' && was.phase !== 'none' && v.kind && v.result) {
       const last = chat.items.at(-1)?.key ?? '';
       this.played.push({ key: crypto.randomUUID(), kind: v.kind, result: v.result, points: v.points, wins: v.wins, after: last });
@@ -97,11 +114,38 @@ class Games {
     this.#refusedTimer = setTimeout(() => (this.refused = ''), tokens.duration.hint);
   }
 
+  #openWordReacts(words: NonNullable<GameView['words']>) {
+    words.forEach((w, idx) => {
+      for (const r of w.reacts ?? []) {
+        if (!r.cipher || !r.iv) continue;
+        const fresh = w.me && r.from === 'them' && this.#seenReacts.get(idx) !== r.cipher;
+        if (fresh) this.#seenReacts.set(idx, r.cipher);
+        void this.#decryptWordReact(idx, r.cipher, r.iv, !!fresh);
+      }
+    });
+  }
+
+  async #decryptWordReact(idx: number, cipher: string, iv: string, pop: boolean) {
+    let emoji: Emoji | undefined = this.wordEmoji[cipher];
+    if (!emoji) {
+      const plain = await chat.wire.open(cipher, iv);
+      if (!isEmoji(plain)) return;
+      this.wordEmoji[cipher] = emoji = plain;
+    }
+    if (!pop) return;
+    this.burst = { idx, emoji, n: ++this.#burstSeq };
+    clearTimeout(this.#burstTimer);
+    this.#burstTimer = setTimeout(() => (this.burst = null), tokens.duration.gain);
+  }
+
   #reset() {
     this.view = none;
     this.shown = false;
     this.played = [];
     this.refused = '';
+    this.wordEmoji = {};
+    this.burst = null;
+    this.#seenReacts.clear();
     this.#guesses = [];
     drawing.reset();
   }

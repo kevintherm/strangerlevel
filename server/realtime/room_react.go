@@ -21,7 +21,12 @@ func (r *room) react(from chat.Seat, m Message, now time.Time) {
 		refuse(ErrSlowDown)
 		return
 	}
-	if _, ok := r.log.React(m.Seq, from, chat.Reaction{Cipher: m.Cipher, IV: m.IV}); !ok {
+	if m.Seq < 0 {
+		if !r.reactAnswer(m.Seq, from, chat.Reaction{Cipher: m.Cipher, IV: m.IV}) {
+			refuse(ErrInvalid)
+			return
+		}
+	} else if _, ok := r.log.React(m.Seq, from, chat.Reaction{Cipher: m.Cipher, IV: m.IV}); !ok {
 		refuse(ErrInvalid)
 		return
 	}
@@ -44,6 +49,7 @@ func (r *room) resume(to chat.Seat, after int) {
 	for _, e := range r.log.After(after) {
 		r.send(to, r.message(e, to))
 	}
+	r.sendAnswerReacts(to)
 }
 
 // side is "me" when seat is the one being told, else "them".

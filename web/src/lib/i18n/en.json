@@ -409,5 +409,10 @@
   "micPhoneBody": "Your phone doesn't let this browser use the mic.",
   "camPhoneBody": "Your phone doesn't let this browser use the camera.",
   "toTurns": "To {n} turns",
-  "turnsMark": "{n} turns together"
+  "turnsMark": "{n} turns together",
+  "replyToAnswer": "Replying to their answer",
+  "replyToYourAnswer": "Replying to your answer",
+  "replyAnswer": "Their answer",
+  "replyYourAnswer": "Your answer",
+  "reactWord": "React to their word"
 }

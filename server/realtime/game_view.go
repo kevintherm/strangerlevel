@@ -51,8 +51,9 @@ type GuessView struct {
 }
 
 type ChainWord struct {
-	Word string `json:"w"`
-	Me   bool   `json:"me,omitempty"`
+	Word   string  `json:"w"`
+	Me     bool    `json:"me,omitempty"`
+	Reacts []React `json:"reacts,omitempty"`
 }
 
 // Ink is a piece of a drawing: points of stroke S, or taking S back, or
@@ -118,7 +119,13 @@ func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
 		}
 	case m.Kind == game.Chain && m.Phase != game.Versus:
 		for _, w := range m.Chain() {
-			v.Words = append(v.Words, ChainWord{Word: w.Word, Me: w.From == to})
+			cw := ChainWord{Word: w.Word, Me: w.From == to}
+			for s, rc := range w.Reacts {
+				if rc.Cipher != "" {
+					cw.Reacts = append(cw.Reacts, React{From: side(chat.Seat(s), to), Cipher: rc.Cipher, IV: rc.IV})
+				}
+			}
+			v.Words = append(v.Words, cw)
 		}
 		v.Letter, v.Turn = string(m.Letter()), m.Turn() == to && m.Phase == game.Playing
 		v.Lives = Pair{Me: m.Lives(to), Them: m.Lives(to.Other())}

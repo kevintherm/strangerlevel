@@ -409,5 +409,10 @@
   "micPhoneBody": "HP kamu nggak ngasih browser ini pakai mikrofon.",
   "camPhoneBody": "HP kamu nggak ngasih browser ini pakai kamera.",
   "toTurns": "Ke {n} balasan",
-  "turnsMark": "Udah {n} balasan bareng"
+  "turnsMark": "Udah {n} balasan bareng",
+  "replyToAnswer": "Bales jawaban dia",
+  "replyToYourAnswer": "Bales jawaban kamu",
+  "replyAnswer": "Jawaban dia",
+  "replyYourAnswer": "Jawaban kamu",
+  "reactWord": "Reaksi buat kata dia"
 }

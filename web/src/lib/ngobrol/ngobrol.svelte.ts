@@ -3,6 +3,7 @@ import { chat } from '$lib/chat/chat.svelte';
 import { games } from '$lib/games/games.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
 import type { GameKind, GameView, Sealed, ServerMessage, TalkView } from '$lib/realtime/protocol';
+import { answers } from './answers.svelte';
 
 /** A Ngobrol card in the chat: the live game, or a finished round kept where it was. */
 export type TalkCard = { key: string; kind: GameKind; over: boolean; talk: TalkView; kept: boolean };
@@ -120,6 +121,7 @@ class Ngobrol {
   #reset() {
     this.kept = [];
     this.texts = {};
+    answers.clear();
     this.#last = null;
     this.answering = this.writing = false;
   }

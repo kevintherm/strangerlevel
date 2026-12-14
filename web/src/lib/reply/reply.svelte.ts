@@ -1,12 +1,13 @@
 import { tokens } from '$design';
 import type { Item } from '$lib/chat/items';
 import { still } from '$lib/motion';
+import { answers, type AnswerQuote } from '$lib/ngobrol/answers.svelte';
 
-type Quotable = Extract<Item, { kind: 'msg' | 'voice' }>;
+export type Quotable = Extract<Item, { kind: 'msg' | 'voice' }> | AnswerQuote;
 
-/** The message a reply quotes, from this phone's own copy; undefined once it's gone. */
-export const quoted = (items: Item[], seq: number) =>
-  items.find((i): i is Quotable => i.kind !== 'level' && i.seq === seq);
+/** The message or Ngobrol answer a reply quotes, from this phone's own copy. */
+export const quoted = (items: Item[], seq: number): Quotable | undefined =>
+  seq < 0 ? answers.get(seq) : items.find((i): i is Extract<Item, { kind: 'msg' | 'voice' }> => i.kind !== 'level' && i.seq === seq);
 
 /**
  * Swipe to reply. The server only ever learns the quoted message's number:

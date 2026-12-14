@@ -2,6 +2,8 @@
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { games } from '$lib/games/games.svelte';
   import { named } from '$lib/games/names';
+  import Reactable from '$lib/reactions/Reactable.svelte';
+  import { answers } from './answers.svelte';
   import Dots from './Dots.svelte';
   import { ngobrol, type TalkCard } from './ngobrol.svelte';
 
@@ -13,6 +15,13 @@
   const [a, b] = $derived(t.options ?? []);
   const pastLine = (o: [{ id: string; en: string }, { id: string; en: string }]) =>
     i18n.t('talkOrLine', { a: named(o[0]), b: named(o[1]).toLocaleLowerCase(i18n.lang) });
+
+  $effect(() => {
+    for (const p of t.past ?? []) {
+      const picked = p.options[p.theirs];
+      if (picked) answers.set(p.ref, 'them', named(picked));
+    }
+  });
 </script>
 
 {#if done}
@@ -45,10 +54,14 @@
 {/if}
 {#if t.past?.length}
   <ul aria-label={i18n.t('talkRounds')}>
-    {#each t.past as past, i (i)}
+    {#each t.past as past, i (past.ref ?? i)}
       <li>
-        <span>{pastLine(past.options)}</span>
-        <span class="badge" class:alike={past.alike}>{i18n.t(past.alike ? 'talkAlike' : 'talkDiffer')}</span>
+        <Reactable seq={past.ref ?? 0} from="them" fill>
+          <div class="past">
+            <span>{pastLine(past.options)}</span>
+            <span class="badge" class:alike={past.alike}>{i18n.t(past.alike ? 'talkAlike' : 'talkDiffer')}</span>
+          </div>
+        </Reactable>
       </li>
     {/each}
   </ul>
@@ -111,6 +124,9 @@
 
   li {
     padding: var(--spacing-2xs) 0;
+  }
+
+  .past {
     display: flex;
     align-items: center;
     justify-content: space-between;

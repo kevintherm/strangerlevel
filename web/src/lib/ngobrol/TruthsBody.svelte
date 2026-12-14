@@ -1,5 +1,7 @@
 <script lang="ts">
   import { i18n } from '$lib/i18n/i18n.svelte';
+  import Reactable from '$lib/reactions/Reactable.svelte';
+  import { answers } from './answers.svelte';
   import Dots from './Dots.svelte';
   import { ngobrol, type TalkCard } from './ngobrol.svelte';
 
@@ -12,6 +14,12 @@
   const guessed = $derived(t.guess !== -1);
   const caught = $derived(t.guess === t.lie);
   const result = $derived(t.write ? (caught ? 'talkFound' : 'talkFooled') : caught ? 'talkCaught' : 'talkMissed');
+
+  $effect(() => {
+    if (!guessed || !lines || !t.lineRefs) return;
+    const from = t.write ? 'me' : 'them';
+    for (let i = 0; i < 3; i++) answers.set(t.lineRefs[i], from, lines[i]);
+  });
 
   function badge(i: number) {
     if (t.lie === i) return 'talkLie';
@@ -37,16 +45,18 @@
     {#each lines ?? ['', '', ''] as line, i (i)}
       {@const b = badge(i)}
       <li>
-        <button
-          type="button"
-          class:lie={b === 'talkLie'}
-          aria-pressed={t.guess === i}
-          disabled={!open || t.write || guessed}
-          onclick={() => ngobrol.lie(i)}
-        >
-          <span class="text">{line}</span>
-          {#if b}<span class="badge">{i18n.t(b)}</span>{/if}
-        </button>
+        <Reactable seq={guessed ? (t.lineRefs?.[i] ?? 0) : 0} from={t.write ? 'me' : 'them'} fill>
+          <button
+            type="button"
+            class:lie={b === 'talkLie'}
+            aria-pressed={t.guess === i}
+            disabled={!open || t.write || guessed}
+            onclick={() => ngobrol.lie(i)}
+          >
+            <span class="text">{line}</span>
+            {#if b}<span class="badge">{i18n.t(b)}</span>{/if}
+          </button>
+        </Reactable>
       </li>
     {/each}
   </ul>

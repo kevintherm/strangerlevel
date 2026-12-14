@@ -1,12 +1,12 @@
 <script lang="ts">
   import { tokens } from '$design';
   import Icon from '$lib/components/Icon.svelte';
-  import type { Item } from '$lib/chat/items';
+  import type { Quotable } from './reply.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { clock } from '$lib/voice/player.svelte';
 
-  // What a quoted message said, from this phone's copy; undefined once it's gone.
-  let { q }: { q: Extract<Item, { kind: 'msg' | 'voice' }> | undefined } = $props();
+  // What a quoted message or Ngobrol answer said, from this phone's own copy.
+  let { q }: { q: Quotable | undefined } = $props();
 </script>
 
 {#if !q}

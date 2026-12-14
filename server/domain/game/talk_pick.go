@@ -15,7 +15,7 @@ func (t *Talk) Choose(s chat.Seat, opt int) bool {
 	if t.chose[s.Other()] == -1 {
 		return true
 	}
-	t.alike = append(t.alike, Past{Pair: t.Pair(), Alike: t.chose[0] == t.chose[1]})
+	t.alike = append(t.alike, Past{Pair: t.Pair(), Picks: t.chose, Alike: t.chose[0] == t.chose[1], Ref: t.ref()})
 	if t.Round == ThisOrRounds {
 		t.Over = true
 	} else {
@@ -68,9 +68,13 @@ func (t *Talk) GuessLie(s chat.Seat, i int) bool {
 		return false
 	}
 	t.guess = i
+	t.lineRefs = [3]int{t.ref(), t.ref(), t.ref()}
 
 	return true
 }
+
+// LineRefs are the negative refs for the three lines once the lie is guessed.
+func (t *Talk) LineRefs() [3]int { return t.lineRefs }
 
 // Guessed is the guess, -1 for none yet.
 func (t *Talk) Guessed() int { return t.guess }

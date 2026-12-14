@@ -19,7 +19,7 @@ func (r *room) voice(from chat.Seat, m Message, now time.Time) {
 		return
 	}
 	switch {
-	case m.ID == "" || len(m.ID) > 64 || m.Text != "" || !chat.ValidReply(m.Re, r.log.Last()):
+	case m.ID == "" || len(m.ID) > 64 || m.Text != "" || !r.validReply(m.Re):
 		refuse(ErrInvalid)
 	case !r.turns.Level().Allows(level.Voice) || !r.keysReady():
 		refuse(ErrInvalid)

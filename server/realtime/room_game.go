@@ -13,16 +13,18 @@ import (
 // play is the room's Lv 3 games: an open ask, the match, and the score
 // between the two, which outlives each match.
 type play struct {
-	asked   bool
-	kind    game.Kind
-	from    chat.Seat // who asked
-	match   *game.Match
-	talk    *game.Talk // a Ngobrol game; only one of match and talk at a time
-	record  game.Record
-	ink     inkLog
-	hinted  bool // the guesser was sent the half-time hint
-	counted bool // the match's winner is in the record
-	timer   *time.Timer
+	asked     bool
+	kind      game.Kind
+	from      chat.Seat // who asked
+	match     *game.Match
+	talk      *game.Talk // a Ngobrol game; only one of match and talk at a time
+	record    game.Record
+	ink       inkLog
+	hinted    bool // the guesser was sent the half-time hint
+	counted   bool // the match's winner is in the record
+	lastRef   int  // negative refs for revealed Ngobrol answers (-1, -2, …)
+	ansReacts map[int][2]chat.Reaction
+	timer     *time.Timer
 }
 
 // gameFrom runs a game act from seat from.
@@ -78,6 +80,9 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 			r.send(from, Message{Type: TypeGame, Reason: string(res), Play: r.gameView(from, now)})
 			return
 		}
+	case "react":
+		ok = busy && r.keysReady() && m.Text == "" && chat.ValidReact(m.Cipher, m.IV) &&
+			r.seats[from].limit.Allow(now) && p.match.ReactWord(from, m.Opt, chat.Reaction{Cipher: m.Cipher, IV: m.IV})
 	default:
 		ok = talking && r.talkFrom(from, m)
 	}
@@ -95,7 +100,9 @@ func (r *room) startGame(kind game.Kind, first chat.Seat, now time.Time) {
 	r.play.asked = false
 	r.hub.count.Add(stats.Game(string(kind)), 1)
 	if kind.Talk() {
-		r.play.match, r.play.talk = nil, game.StartTalk(kind, first, r.log.Last(), rand.IntN)
+		t := game.StartTalk(kind, first, r.log.Last(), rand.IntN)
+		t.UseRef(r.allocRef)
+		r.play.match, r.play.talk = nil, t
 		return
 	}
 	r.play.talk = nil

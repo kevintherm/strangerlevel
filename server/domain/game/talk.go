@@ -34,42 +34,58 @@ type Talk struct {
 
 	first chat.Seat // who asked
 	pick  func(n int) int
+	ref   func() int // allocates negative answer refs (-1, -2, …)
 	used  map[int]bool
 
-	question int       // Same Question: index into its round's questions; This or That: into pairs
-	answers  [2]Sealed // Same Question
-	next     [2]bool   // Same Question: wants the next question
+	question   int       // Same Question: index into its round's questions; This or That: into pairs
+	answers    [2]Sealed // Same Question
+	answerRefs [2]int    // Same Question: negative refs once both answered
+	next       [2]bool   // Same Question: wants the next question
 
 	chose [2]int // This or That: this round's pick, -1 for none yet
 	alike []Past // This or That: the rounds before
 
-	writer chat.Seat // Two Truths: who writes this round
-	lines  Sealed
-	lie    int // which line is the lie
-	guess  int // the other's guess, -1 for none yet
+	writer   chat.Seat // Two Truths: who writes this round
+	lines    Sealed
+	lineRefs [3]int // Two Truths: negative refs once the lie is guessed
+	lie      int    // which line is the lie
+	guess    int    // the other's guess, -1 for none yet
 }
 
 // Past is a finished This or That round.
 type Past struct {
 	Pair  ThisOrPair
+	Picks [2]int
 	Alike bool
+	Ref   int
 }
 
 // StartTalk begins a Ngobrol game of kind k, asked for by first, under
 // message after. pick returns a random number in [0, n).
 func StartTalk(k Kind, first chat.Seat, after int, pick func(n int) int) *Talk {
-	t := &Talk{Kind: k, first: first, pick: pick, used: map[int]bool{}, writer: first}
+	n := 0
+	t := &Talk{
+		Kind: k, first: first, pick: pick, used: map[int]bool{}, writer: first,
+		ref: func() int { n--; return n },
+	}
 	t.begin(after)
 
 	return t
+}
+
+// UseRef sets the allocator for negative answer refs, shared across games in a room.
+func (t *Talk) UseRef(fn func() int) {
+	if fn != nil {
+		t.ref = fn
+	}
 }
 
 // begin opens the next round under message after.
 func (t *Talk) begin(after int) {
 	t.Round++
 	t.After = after
-	t.answers, t.next, t.chose = [2]Sealed{}, [2]bool{}, [2]int{-1, -1}
-	t.lines, t.lie, t.guess = Sealed{}, -1, -1
+	t.answers, t.answerRefs, t.next, t.chose = [2]Sealed{}, [2]int{}, [2]bool{}, [2]int{-1, -1}
+	t.lines, t.lineRefs, t.lie, t.guess = Sealed{}, [3]int{}, -1, -1
 	switch t.Kind {
 	case Same:
 		t.question = t.fresh(len(sameQuestions[t.Round-1]), t.Round*100)
@@ -110,12 +126,18 @@ func (t *Talk) Answer(s chat.Seat, a Sealed) bool {
 		return false
 	}
 	t.answers[s] = a
+	if t.Revealed() {
+		t.answerRefs = [2]int{t.ref(), t.ref()}
+	}
 
 	return true
 }
 
 // Answers are both answers, shown only once both are in.
 func (t *Talk) Answers() [2]Sealed { return t.answers }
+
+// AnswerRefs are the negative refs for both answers once revealed.
+func (t *Talk) AnswerRefs() [2]int { return t.answerRefs }
 
 // Answered reports whether s answered this round.
 func (t *Talk) Answered(s chat.Seat) bool { return t.answers[s].set() }

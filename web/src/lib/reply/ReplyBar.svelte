@@ -8,6 +8,11 @@
 
   // Above the message field while replying: what's being replied to, and a way out.
   const q = $derived(quoted(talking.now.items, reply.to));
+  const label = $derived(
+    q?.kind === 'answer'
+      ? q.from === 'me' ? 'replyToYourAnswer' : 'replyToAnswer'
+      : q?.from === 'me' ? 'replyToYou' : 'replyToThem',
+  );
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (reply.to = 0)} />
@@ -15,7 +20,7 @@
 <div class="bar" role="status" in:dim>
   <Icon name="reply" />
   <div class="copy">
-    <p class="who">{i18n.t(q?.from === 'me' ? 'replyToYou' : 'replyToThem')}</p>
+    <p class="who">{i18n.t(label)}</p>
     <p class="text"><QuoteText {q} /></p>
   </div>
   <button type="button" aria-label={i18n.t('replyCancel')} onclick={() => (reply.to = 0)}>

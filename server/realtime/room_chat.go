@@ -74,7 +74,7 @@ func (r *room) say(from chat.Seat, m Message, now time.Time) {
 	refuse := func(reason string) {
 		r.send(from, Message{Type: TypeError, Reason: reason, ID: m.ID})
 	}
-	if len(m.ID) > 64 || !r.turns.Level().Allows(level.Text) || !chat.ValidReply(m.Re, r.log.Last()) {
+	if len(m.ID) > 64 || !r.turns.Level().Allows(level.Text) || !r.validReply(m.Re) {
 		refuse(ErrInvalid)
 		return
 	}

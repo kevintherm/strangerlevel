@@ -10,11 +10,12 @@
   import ReactionBar from './ReactionBar.svelte';
   import { reactions } from './reactions.svelte';
 
-  // seq is 0 until the server has the message: nothing to react to yet.
-  let { seq, from, children }: { seq: number; from: 'me' | 'them'; children: Snippet } = $props();
+  // seq is 0 until the server has the message/answer: nothing to react to yet.
+  // Negative seqs address revealed Ngobrol answers; fill makes them span a card.
+  let { seq, from, fill = false, children }: { seq: number; from: 'me' | 'them'; fill?: boolean; children: Snippet } = $props();
 
   const pair = $derived(reactions.of(seq));
-  const open = $derived(seq > 0 && reactions.open === seq);
+  const open = $derived(seq !== 0 && reactions.open === seq);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let start = { x: 0, y: 0 };
@@ -50,7 +51,7 @@
 
 <svelte:window onkeydown={(e) => open && e.key === 'Escape' && (reactions.open = 0)} />
 
-<div class="reactable {from}" class:flash={seq > 0 && reply.flash === seq} data-seq={seq || undefined} in:rise|global={`${side} bottom`}>
+<div class="reactable {from}" class:fill class:flash={seq !== 0 && reply.flash === seq} data-seq={seq || undefined} in:rise|global={`${side} bottom`}>
   {#if open}
     <button class="away" type="button" tabindex="-1" aria-label={i18n.t('reactClose')} onclick={() => (reactions.open = 0)} transition:dim></button>
   {/if}
@@ -70,7 +71,7 @@
       e.preventDefault();
       show();
     }}
-    {@attach swipe(() => reply.start(seq), () => seq > 0 && !reactions.open)}
+    {@attach swipe(() => reply.start(seq), () => seq !== 0 && !reactions.open)}
   >
     {@render children()}
     <ReactBadge {pair} {from} />
@@ -94,6 +95,15 @@
 
   .reactable.me {
     align-items: flex-end;
+  }
+
+  .reactable.fill {
+    align-items: stretch;
+  }
+
+  .reactable.fill .hold {
+    max-width: 100%;
+    width: 100%;
   }
 
   /* Up and down scroll the list; sideways is the swipe to reply. */

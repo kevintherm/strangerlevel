@@ -26,8 +26,9 @@ type chainState struct {
 
 // Played is one word in the chain.
 type Played struct {
-	Word string
-	From chat.Seat
+	Word   string
+	From   chat.Seat
+	Reacts [2]chat.Reaction
 }
 
 // WordResult is what a Word Chain word did.
@@ -59,6 +60,16 @@ func (m *Match) Chain() []Played { return m.chain.words }
 
 // Lives is how many lives seat s has left.
 func (m *Match) Lives(s chat.Seat) int { return m.chain.lives[s] }
+
+// ReactWord sets from's encrypted reaction on word idx (must be the other's word).
+func (m *Match) ReactWord(from chat.Seat, idx int, r chat.Reaction) bool {
+	if m.Kind != Chain || m.Phase != Playing || idx < 0 || idx >= len(m.chain.words) || m.chain.words[idx].From == from {
+		return false
+	}
+	m.chain.words[idx].Reacts[from] = r
+
+	return true
+}
 
 // Play is a word from seat from.
 func (m *Match) Play(from chat.Seat, text string, now time.Time) WordResult {

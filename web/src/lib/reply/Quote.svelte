@@ -8,10 +8,15 @@
   // alone: above a voice note, which has no room inside its pill.
   let { re, mine = false, alone = false }: { re: number; mine?: boolean; alone?: boolean } = $props();
   const q = $derived(quoted(talking.now.items, re));
+  const who = $derived(
+    !q ? ''
+    : q.kind === 'answer' ? (q.from === 'me' ? 'replyYourAnswer' : 'replyAnswer')
+    : q.from === 'me' ? 'replyYou' : 'replyThem',
+  );
 </script>
 
 <button class="quote" class:mine class:alone type="button" onclick={() => reply.show(re)}>
-  {#if q}<span class="who">{i18n.t(q.from === 'me' ? 'replyYou' : 'replyThem')}</span>{/if}
+  {#if who}<span class="who">{i18n.t(who)}</span>{/if}
   <span class="text"><QuoteText {q} /></span>
 </button>
 
