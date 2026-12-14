@@ -1,7 +1,10 @@
 <script lang="ts">
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
-  import { maxLength } from '$lib/realtime/protocol';
+  import { maxAnswer, maxLength } from '$lib/realtime/protocol';
+  import { games } from '$lib/games/games.svelte';
+  import AnswerBar from '$lib/ngobrol/AnswerBar.svelte';
+  import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
   import { tokens } from '$design';
   import { dim, rise } from '$lib/motion';
   import ReplyBar from '$lib/reply/ReplyBar.svelte';
@@ -32,6 +35,16 @@
   const mic = () => (voiceOpen ? void recorder.start() : locked('mic'));
   const game = () => (gameOpen ? ongame?.() : locked('game'));
 
+  const tipKeys = $derived(
+    tip === 'mic' ? (['micLocked', 'micTipBody'] as const)
+    : tip === 'game' ? (['gameLocked', 'gameLockedBody'] as const)
+    : talking.now.score.solo ? (['soloTitle', 'soloBody'] as const)
+    : recorder.waiting ? (['micAskTitle', 'micAskBody'] as const)
+    : null,
+  );
+  // A Same Question round is open: the field sends the answer (stranger chat only).
+  const answering = $derived(!!ongame && ngobrol.answering && !!games.view.talk?.question);
+
   $effect(() => {
     if ((tip === 'mic' && voiceOpen) || (tip === 'game' && gameOpen)) tip = '';
   });
@@ -40,31 +53,26 @@
     event.preventDefault();
     const message = text.trim();
     if (!message) return;
-    talking.now.say(message);
+    if (answering) void ngobrol.answer(message);
+    else talking.now.say(message);
     text = '';
     input?.focus();
   }
 </script>
 
-{#if tip}
-  <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
-    <p class="tip-title">{i18n.t(tip === 'mic' ? 'micLocked' : 'gameLocked')}</p>
-    <p>{i18n.t(tip === 'mic' ? 'micTipBody' : 'gameLockedBody')}</p>
-  </div>
-{:else if talking.now.score.solo}
-  <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
-    <p class="tip-title">{i18n.t('soloTitle')}</p>
-    <p>{i18n.t('soloBody')}</p>
-  </div>
-{:else if recorder.waiting}
-  <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
-    <p class="tip-title">{i18n.t('micAskTitle')}</p>
-    <p>{i18n.t('micAskBody')}</p>
-  </div>
+{#if tipKeys}
+  {#key tipKeys[0]}
+    <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
+      <p class="tip-title">{i18n.t(tipKeys[0])}</p>
+      <p>{i18n.t(tipKeys[1])}</p>
+    </div>
+  {/key}
 {/if}
 
 <Glass class="composer" bind:height enter="up" exit>
-  {#if reply.to}
+  {#if answering}
+    <AnswerBar />
+  {:else if reply.to}
     <ReplyBar />
   {/if}
   {#if recording}
@@ -85,13 +93,13 @@
     >
       <Icon name="mic" />
     </button>
-    <label class="hidden" for="chat-input">{i18n.t('messageLabel')}</label>
+    <label class="hidden" for="chat-input">{i18n.t(answering ? 'talkAnswerLabel' : 'messageLabel')}</label>
     <input
       id="chat-input"
       bind:this={input}
       bind:value={text}
-      placeholder={i18n.t('messagePlaceholder')}
-      maxlength={maxLength}
+      placeholder={i18n.t(answering ? 'talkAnswerHere' : 'messagePlaceholder')}
+      maxlength={answering ? maxAnswer : maxLength}
       autocomplete="off"
       enterkeyhint="send"
     />

@@ -3,7 +3,7 @@
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { rise } from '$lib/motion';
   import { games } from './games.svelte';
-  import { gameIcons, gameNames } from './names';
+  import { gameAbout, gameIcons, gameNames, talkKinds } from './names';
 
   // In the chat: your ask waiting for them, their ask, or a game still going
   // after you went back to the chat.
@@ -18,7 +18,7 @@
     <span class="icon"><Icon name={gameIcons[kind]} /></span>
     <div>
       <h2>{i18n.t(`${state}Title`, { game: name })}</h2>
-      <p>{i18n.t(`${state}Body`, { game: name })}</p>
+      <p>{state === 'gameAsking' && talkKinds.includes(kind) ? i18n.t(gameAbout[kind]) : i18n.t(`${state}Body`, { game: name })}</p>
     </div>
   </div>
   {#if state === 'gameAsking'}

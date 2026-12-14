@@ -11,7 +11,7 @@ import (
 // in the drawer's view until the round ends.
 type GameView struct {
 	Kind    string          `json:"kind,omitempty"`
-	Phase   string          `json:"phase"`          // asked, versus, play, pause, over; none when nothing is open
+	Phase   string          `json:"phase"`          // asked, versus, play, pause, over, talk (Ngobrol); none when nothing is open
 	By      string          `json:"by,omitempty"`   // asked: who asked, "me" or "them"
 	Left    int             `json:"left,omitempty"` // ms until the phase ends
 	Points  Pair            `json:"points"`
@@ -31,6 +31,7 @@ type GameView struct {
 	Letter  string          `json:"letter,omitempty"` // the next word starts with it
 	Turn    bool            `json:"turn,omitempty"`   // Word Chain: yours
 	Lives   Pair            `json:"lives"`
+	Talk    *TalkView       `json:"talk,omitempty"` // a Ngobrol game (talk_view.go)
 }
 
 // Pair is a number for each side.
@@ -87,6 +88,10 @@ func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
 	}
 	if p.asked {
 		v.Kind, v.Phase, v.By = string(p.kind), "asked", side(p.from, to)
+		return v
+	}
+	if p.talk != nil {
+		r.talkView(v, to)
 		return v
 	}
 	m := p.match

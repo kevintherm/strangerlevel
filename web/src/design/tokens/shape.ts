@@ -38,6 +38,7 @@ export const size = {
   waveGap: 2,
   recDot: 10,
   // Lv 3 games.
+  option: 80, // a This or That pick
   versus: 96, // each player on the versus screen
   countIn: 112, // the 3, 2, 1 ring
   letter: 80, // Word Chain's next letter

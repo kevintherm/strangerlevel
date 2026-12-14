@@ -16,6 +16,8 @@
   import InviteCard from '$lib/games/InviteCard.svelte';
   import ResultCard from '$lib/games/ResultCard.svelte';
   import { games } from '$lib/games/games.svelte';
+  import TalkCard from '$lib/ngobrol/TalkCard.svelte';
+  import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
 
   let { onlock }: { onlock: () => void } = $props();
 
@@ -51,6 +53,7 @@
     void chat.items.length;
     void chat.awayUntil;
     void chat.phase;
+    void games.view; // a game card appearing or growing
     if (!list) return;
     const nearEnd = list.scrollHeight - list.scrollTop - list.clientHeight < list.clientHeight / 3;
     if (nearEnd) tick().then(() => list.scrollTo({ top: list.scrollHeight }));
@@ -73,6 +76,7 @@
   {/if}
   {#if offer && !before}<OfferCard />{/if}
   {#each games.played.filter((p) => !p.after) as played (played.key)}<ResultCard {played} last={played === games.played.at(-1)} />{/each}
+  {#each ngobrol.at('') as card (card.key)}<TalkCard {card} />{/each}
   {#each chat.items as item (item.key)}
     {#if item.kind !== 'level'}
       <Message {item} />
@@ -93,6 +97,7 @@
     {#each games.played.filter((p) => p.after === item.key) as played (played.key)}
       <ResultCard {played} last={played === games.played.at(-1)} />
     {/each}
+    {#each ngobrol.at(item.key) as card (card.key)}<TalkCard {card} />{/each}
   {/each}
 
   {#if chat.phase === 'chat' && (games.view.phase === 'asked' || (games.live && !games.shown))}

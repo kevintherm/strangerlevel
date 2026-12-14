@@ -8,6 +8,8 @@
   import MessageList from '$lib/chat/MessageList.svelte';
   import GameScreen from '$lib/games/GameScreen.svelte';
   import GameSheet from '$lib/games/GameSheet.svelte';
+  import TruthsSheet from '$lib/ngobrol/TruthsSheet.svelte';
+  import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
   import { games } from '$lib/games/games.svelte';
   import { chat } from '$lib/chat/chat.svelte';
   import { fitVisible } from '$lib/chat/visible';
@@ -85,6 +87,8 @@
     <OfferSheet onclose={shut} />
   {:else if sheet === 'games' && !ended}
     <GameSheet onclose={shut} />
+  {:else if ngobrol.writing && !ended}
+    <TruthsSheet onclose={() => (ngobrol.writing = false)} />
   {/if}
 
   {#if games.shown && !ended}

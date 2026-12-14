@@ -61,7 +61,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 |---|---|---|---|
 | 1 | Orang asing | Strangers | Text chat, **reactions** (stickers parked, see below) |
 | 2 | Kenalan | Acquaintances | Voice notes (+ save as contacts: PROPOSED) |
-| 3 | Teman | Friends | Games together (Doodle Duel, Word Chain) |
+| 3 | Teman | Friends | Games together (Doodle Duel, Word Chain, Ngobrol cards) |
 | 4 | Dekat | Close | Video call (after the baseline ships) |
 
 The code's copy of this table is `server/domain/level/level.go`; change both together.
@@ -180,15 +180,21 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
     - A refused word says why and the turn goes on. Running out of time loses a life and passes the turn.
     - 10 s a turn, down to 5 s as the chain grows. 3 lives each. A chain of 80 ends the game: most lives wins.
   - Later: a quick quiz, four in a row.
-- **Ngobrol** (Same Question, This or That, Two Truths and a Lie): in the mockup, not built yet.
+- **Ngobrol**: cards in the chat, no clock, no winner. Built 2026-12-14 ("bikin Ngobrol cards juga").
+  - **Same Question**: 5 rounds, each a question a little deeper than the last (`server/domain/game/talk_lines.go`, written for the app; none asks for a name, place, photo or account). The message field answers it ("Jawab Same Question" above it; × goes back to chatting, "Jawab" on the card comes back). Both answers open at once; "Lanjut" needs both, "Udahan" ends it. Each finished round stays in the chat where it was asked.
+  - **This or That**: 5 quick picks between two things (about 40 pairs, written for the app). The card shows which rounds matched ("Sama" / "Beda"), then "4 / 5 pilihan kalian sama" and "Main lagi", which asks again.
+  - **Two Truths and a Lie**: the asker writes three things and marks the lie, in a sheet that says not to write names, places or accounts. The other taps once; then they write ("Gantian kamu yang nulis"). The writing sheet isn't in the mockup.
+  - Typed answers and lines are end-to-end encrypted with the room key: the server keeps them for the round and can't read them. Picks, which line is the lie and the guess are readable, so the server can run the game.
+  - One game at a time: while a Ngobrol game is on, the game sheet says to finish it first.
+  - Not kept over a deploy, like a game in progress.
 - The other is asked first (a card in the chat: Main / Nggak dulu; the asker can take it back). Then a versus screen with the score, 3-2-1, the game.
 - The chat goes on during it: their messages pop over the game, and the drawer and whoever's waiting for their turn type chat messages in the game's field. The top arrow goes back to the chat; a card there goes back to the game or stops it. Stopping counts as a loss. Not in the mockup; added so a 4-minute game can end.
 - After: the winner, the points, the score with "+1" and a winning streak. Rematch needs both; the result stays in the chat as a card with its own rematch button.
 - The score lasts the chat and survives a deploy; a game in progress doesn't (it's dropped at a deploy). Not carried over to contacts yet.
 - No coins, no shop, no public rooms. Game moves don't count as turns for XP. Moves and drawings are readable by the server so it can judge.
 - Word lists: written for the app, not taken from a dictionary. About 150 things to draw (`server/domain/game/words.go`) and about 1,500 common Indonesian root words for Word Chain (`kata.txt`). A word with an affix ("makanan") isn't in it, so the refusal says to try a root word. A bigger open-licence dictionary needs the owner's OK first.
-- Counted daily: games started, per game (`games_doodle`, `games_chain`).
-- Open: live voice during games; games in contact chats; the Ngobrol cards.
+- Counted daily: games started, per game (`games_doodle`, `games_chain`, `games_same`, `games_thisor`, `games_truths`).
+- Open: live voice during games; games in contact chats.
 
 ### Parked ideas (do NOT build unless the owner revives them)
 
@@ -315,6 +321,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
   - The room runs the match with its own timer (next to the rejoin timer in `room.loop`).
   - `ink{ink}` carries the drawing: points on a 0–1000 square, sent every 50 ms. Only the drawer may send it, at most 40 a second; the room passes it to the guesser and keeps the round's drawing, which comes back as `ink{inks}` after a reconnect, with the game.
   - Phone side: `web/src/lib/games/`.
+  - Ngobrol (`room_talk.go`, `talk_view.go`; rules `server/domain/game/talk*.go`): the same `invite` with `game` `same`, `thisor` or `truths`, then no versus. Moves: `answer` and `write` (with `cipher`, `iv`; `write` has the lie in `opt`), `choose` and `lie` (with `opt`), `next`, `swap`, `stop`. The view's phase is `talk` (or `over`), with `talk`: the round, `after` (the card sits under that message), the sealed answers (theirs only once both answered), picks, past rounds, the lines and, once guessed or to the writer, the lie. Phone side: `web/src/lib/ngobrol/`.
 - Contacts (`server/realtime/contacts.go`, `contact_receive.go`, `room_offer.go`; storage `server/models/contacts*.go`; rules `server/domain/contact`):
   - Owner: each device has a "who", `d:` + its hashed ID, or `g:` + the hashed Google account once signed in (`logins` table). Contacts belong to the who, so signing in moves them into the account.
   - Saving: `save` / `unsave` in a stranger room from Lv 2. Both get `offer{offer, contact, after}` (`asked`, `request`, `closed`, `saved`); `room` carries it on rejoin, and a deploy carries it over (`contact.SavedOffer`). `after` is the last message when it was first asked: the card stays there and later messages go under it. Saving carries the room's turns over.
@@ -370,7 +377,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   domain/stats/             names of the daily counters, chat length buckets
   domain/mood/              moods and who meets whom
   domain/contact/           saving each other: the offer, contact names
-  domain/game/              Lv 3 games: Doodle Duel, Word Chain, their word lists, the score
+  domain/game/              Lv 3 games: Doodle Duel, Word Chain, the Ngobrol cards, their word lists, the score
   models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts), contacts*.go and logins.go (contacts, their chats, Google sign-ins)
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
   handlers/                 device/, socket/, online/, spa/, account/ (Google sign-in), voice/ (a contact's voice notes)
@@ -379,7 +386,7 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), games/ (game list, invite and result cards, the game screen), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), games/ (game list, invite and result cards, the game screen), ngobrol/ (Same Question, This or That, Two Truths cards), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
   emoji.plugin.ts           builds the emoji list for the "+" sheet at build time
@@ -441,6 +448,6 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 ## 7. Open decisions (owner must decide)
 
 1. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Login is optional now (Google, 2026-12-14), so this needs deciding: once two people are contacts, or only once signed in? Open detail: what's shown blurred before that (nothing? a generated avatar?).
-2. **Games** (§2, "Lv 3 games"): live voice during games or not; games in contacts' chats or not; when to build the Ngobrol cards; whether to bring in a bigger Indonesian dictionary for Word Chain.
+2. **Games** (§2, "Lv 3 games"): live voice during games or not; games in contacts' chats or not; whether to bring in a bigger Indonesian dictionary for Word Chain.
 3. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
 4. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.

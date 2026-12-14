@@ -32,6 +32,7 @@ class Chat {
 
   #lastSeq = 0;
   #wire = new ChatWire();
+  get wire() { return this.#wire; }
 
   constructor() {
     socket.on((m) => this.#receive(m));

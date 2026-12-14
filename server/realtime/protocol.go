@@ -46,8 +46,9 @@ type Message struct {
 	Signed   bool          `json:"signed,omitempty"`   // hello: signed in with Google
 
 	// Lv 3 games (game_view.go).
-	Act  string    `json:"act,omitempty"`  // game: invite, yes, no, cancel, quit, guess, word, rematch
+	Act  string    `json:"act,omitempty"`  // game: invite, yes, no, cancel, quit, guess, word, rematch; Ngobrol: answer, next, choose, write, lie, swap, stop
 	Game string    `json:"game,omitempty"` // game invite: which (game.Kind)
+	Opt  int       `json:"opt,omitempty"`  // game choose: 0 or 1; write: which line is the lie; lie: the guess
 	Play *GameView `json:"play,omitempty"` // game: where the game stands, as you see it
 	Ink  *Ink      `json:"ink,omitempty"`  // ink: a piece of the Doodle Duel drawing
 	Inks []Ink     `json:"inks,omitempty"` // ink: the round's drawing so far, after a reconnect

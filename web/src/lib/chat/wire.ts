@@ -35,6 +35,17 @@ export class ChatWire {
     if (fresh) socket.send({ t: 'resume', after: 0 });
   }
 
+  /** Seals game text (a Ngobrol answer) with the room key; null if keys aren't ready. */
+  async seal(text: string): Promise<{ cipher: string; iv: string } | null> {
+    if (!(await this.#e2e.whenReady())) return null;
+    const { cipher, iv } = await this.#e2e.encrypt(text);
+    return { cipher, iv };
+  }
+
+  async open(cipher: string, iv: string): Promise<string | null> {
+    return (await this.#e2e.whenReady()) ? this.#e2e.decrypt(cipher, iv) : null;
+  }
+
   setPeer(key: string) {
     void this.#e2e.setPeer(key);
   }

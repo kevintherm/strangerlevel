@@ -17,6 +17,7 @@ type play struct {
 	kind    game.Kind
 	from    chat.Seat // who asked
 	match   *game.Match
+	talk    *game.Talk // a Ngobrol game; only one of match and talk at a time
 	record  game.Record
 	ink     inkLog
 	hinted  bool // the guesser was sent the half-time hint
@@ -28,11 +29,12 @@ type play struct {
 func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 	p := &r.play
 	busy := p.match != nil && p.match.Phase != game.Over
+	talking := p.talk != nil && !p.talk.Over
 	ok := r.turns.Level().Allows(level.Games)
 	switch m.Act {
 	case "invite":
 		kind := game.Kind(m.Game)
-		if ok = ok && kind.Valid() && !busy; !ok {
+		if ok = ok && kind.Valid() && !busy && !talking; !ok {
 			break
 		}
 		if p.asked && p.from != from && p.kind == kind {
@@ -68,7 +70,7 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 			return
 		}
 	default:
-		ok = false
+		ok = talking && r.talkFrom(from, m)
 	}
 	if !ok {
 		r.send(from, Message{Type: TypeError, Reason: ErrInvalid})
@@ -82,9 +84,14 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 
 func (r *room) startGame(kind game.Kind, first chat.Seat, now time.Time) {
 	r.play.asked = false
+	r.hub.count.Add(stats.Game(string(kind)), 1)
+	if kind.Talk() {
+		r.play.match, r.play.talk = nil, game.StartTalk(kind, first, r.log.Last(), rand.IntN)
+		return
+	}
+	r.play.talk = nil
 	r.play.match = game.Start(kind, first, now, rand.IntN)
 	r.play.ink, r.play.hinted, r.play.counted = inkLog{}, false, false
-	r.hub.count.Add(stats.Game(string(kind)), 1)
 }
 
 // gameOver counts a finished match in the score, once.
@@ -150,7 +157,7 @@ func (r *room) scheduleGame(now time.Time) {
 // one, with the drawing so far.
 func (r *room) sendGame(to chat.Seat, now time.Time, again bool) {
 	p := &r.play
-	if again && !p.asked && p.match == nil {
+	if again && !p.asked && p.match == nil && p.talk == nil {
 		return
 	}
 	r.send(to, Message{Type: TypeGame, Play: r.gameView(to, now)})

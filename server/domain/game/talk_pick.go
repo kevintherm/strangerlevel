@@ -1,0 +1,87 @@
+package game
+
+import "app/domain/chat"
+
+// Pair is this round's This or That.
+func (t *Talk) Pair() ThisOrPair { return thisOrPairs[t.question] }
+
+// Choose records s's pick (0 or 1) this round. Once both picked, the round
+// goes in the list and the next pair comes; after the last, the game ends.
+func (t *Talk) Choose(s chat.Seat, opt int) bool {
+	if t.Over || t.Kind != ThisOr || t.chose[s] != -1 || opt < 0 || opt > 1 {
+		return false
+	}
+	t.chose[s] = opt
+	if t.chose[s.Other()] == -1 {
+		return true
+	}
+	t.alike = append(t.alike, Past{Pair: t.Pair(), Alike: t.chose[0] == t.chose[1]})
+	if t.Round == ThisOrRounds {
+		t.Over = true
+	} else {
+		t.begin(t.After) // the card stays where the game began
+	}
+
+	return true
+}
+
+// Chose is s's pick this round, -1 for none yet.
+func (t *Talk) Chose(s chat.Seat) int { return t.chose[s] }
+
+// Rounds are the This or That rounds played so far.
+func (t *Talk) Rounds() []Past { return t.alike }
+
+// Alike is how many picks were the same.
+func (t *Talk) Alike() int {
+	n := 0
+	for _, p := range t.alike {
+		if p.Alike {
+			n++
+		}
+	}
+
+	return n
+}
+
+// Writer is who writes this round of Two Truths and a Lie.
+func (t *Talk) Writer() chat.Seat { return t.writer }
+
+// Write takes the writer's three sealed lines and which one is the lie.
+func (t *Talk) Write(s chat.Seat, lines Sealed, lie int) bool {
+	if t.Over || t.Kind != Truths || s != t.writer || t.lines.set() || !lines.set() || lie < 0 || lie > 2 {
+		return false
+	}
+	t.lines, t.lie = lines, lie
+
+	return true
+}
+
+// Lines are this round's sealed lines, once written.
+func (t *Talk) Lines() Sealed { return t.lines }
+
+// Lie is which line is the lie, -1 before it's written.
+func (t *Talk) Lie() int { return t.lie }
+
+// GuessLie is the other's one tap on the line they think is the lie.
+func (t *Talk) GuessLie(s chat.Seat, i int) bool {
+	if t.Over || t.Kind != Truths || s == t.writer || !t.lines.set() || t.guess != -1 || i < 0 || i > 2 {
+		return false
+	}
+	t.guess = i
+
+	return true
+}
+
+// Guessed is the guess, -1 for none yet.
+func (t *Talk) Guessed() int { return t.guess }
+
+// Swap is the guesser's "my turn to write": a new round under message after.
+func (t *Talk) Swap(s chat.Seat, after int) bool {
+	if t.Over || t.Kind != Truths || t.guess == -1 || s == t.writer {
+		return false
+	}
+	t.writer = s
+	t.begin(after)
+
+	return true
+}

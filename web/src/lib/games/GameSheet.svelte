@@ -5,12 +5,13 @@
   import type { GameKind } from '$lib/realtime/protocol';
   import { tokens } from '$design';
   import { games } from './games.svelte';
-  import { gameIcons, gameNames, kinds, tally } from './names';
+  import { gameAbout, gameIcons, gameNames, kinds, talkKinds, tally } from './names';
 
   // "Main bareng": the games, each with your score in it. Picking one asks them.
   let { onclose }: { onclose: () => void } = $props();
 
-  const about: Record<GameKind, 'gameDoodleAbout' | 'gameChainAbout'> = { doodle: 'gameDoodleAbout', chain: 'gameChainAbout' };
+  // A Ngobrol game still going holds off the others: finish or stop it first.
+  const busy = $derived(games.view.phase === 'talk');
 
   function pick(kind: GameKind) {
     games.invite(kind);
@@ -23,15 +24,26 @@
     <p>{i18n.t('gamesAsk')}</p>
     <p class="score"><span>{i18n.t('gameScore')}</span><b>{tally(games.view.wins)}</b></p>
   {/snippet}
+  {#if busy}<p class="busy" role="status">{i18n.t('gamesBusy')}</p>{/if}
   <h3>{i18n.t('gamesDuel')}</h3>
   {#each kinds as kind (kind)}
-    <button class="game" type="button" onclick={() => pick(kind)}>
+    <button class="game" type="button" disabled={busy} onclick={() => pick(kind)}>
       <span class="icon"><Icon name={gameIcons[kind]} size={tokens.size.iconL} /></span>
       <span class="text">
         <b>{gameNames[kind]}</b>
-        <span>{i18n.t(about[kind])}</span>
+        <span>{i18n.t(gameAbout[kind])}</span>
       </span>
       <span class="tally" aria-label={i18n.t('gameScoreOf', { score: tally(games.view.each?.[kind]) })}>{tally(games.view.each?.[kind])}</span>
+    </button>
+  {/each}
+  <h3>{i18n.t('gamesTalk')}</h3>
+  {#each talkKinds as kind (kind)}
+    <button class="game talk" type="button" disabled={busy} onclick={() => pick(kind)}>
+      <span class="icon"><Icon name={gameIcons[kind]} /></span>
+      <span class="text">
+        <b>{gameNames[kind]}</b>
+        <span>{i18n.t(gameAbout[kind])}</span>
+      </span>
     </button>
   {/each}
 </Sheet>
@@ -65,6 +77,27 @@
     border: 1px solid var(--color-accent-line);
     background: var(--color-accent-soft);
     text-align: left;
+  }
+
+  .game.talk {
+    padding-block: var(--spacing-s);
+    border-color: transparent;
+    background: var(--color-fill);
+  }
+
+  .game.talk b {
+    font: var(--weight-bold) var(--text-m) / var(--leading-tight) var(--font-body);
+  }
+
+  .game:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .busy {
+    margin: 0 var(--spacing-s);
+    color: var(--color-muted);
+    font-size: var(--text-s);
   }
 
   .icon {

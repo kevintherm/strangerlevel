@@ -80,11 +80,15 @@ export type ClientMessage =
   | { t: 'game'; act: 'invite'; game: GameKind }
   | { t: 'game'; act: 'yes' | 'no' | 'cancel' | 'quit' | 'rematch' }
   | { t: 'game'; act: 'guess' | 'word'; text: string }
+  | { t: 'game'; act: 'next' | 'swap' | 'stop' }
+  | { t: 'game'; act: 'choose' | 'lie'; opt: number }
+  | { t: 'game'; act: 'answer'; cipher: string; iv: string }
+  | { t: 'game'; act: 'write'; cipher: string; iv: string; opt: number }
   | { t: 'ink'; ink: Ink };
 
 /** Lv 3 games (server/realtime/game_view.go). */
-export type GameKind = 'doodle' | 'chain';
-export type GamePhase = 'none' | 'asked' | 'versus' | 'play' | 'pause' | 'over';
+export type GameKind = 'doodle' | 'chain' | 'same' | 'thisor' | 'truths';
+export type GamePhase = 'none' | 'asked' | 'versus' | 'play' | 'pause' | 'over' | 'talk';
 export type WordRefusal = 'invalid' | 'letter' | 'short' | 'used' | 'unknown';
 export type Pair = { me: number; them: number };
 export type Named = { id: string; en: string };
@@ -112,10 +116,39 @@ export type GameView = {
   letter?: string;
   turn?: boolean;
   lives: Pair;
+  talk?: TalkView;
+};
+
+/** Text sealed with the room key; the server passes it on unread. */
+export type Sealed = { cipher: string; iv: string };
+
+/** A Ngobrol game on a card in the chat (server/realtime/talk_view.go). */
+export type TalkView = {
+  round: number;
+  rounds?: number;
+  /** The card sits under the message with this seq. */
+  after: number;
+  question?: Named;
+  options?: Named[];
+  answered: Pair;
+  mine?: Sealed;
+  theirs?: Sealed;
+  next: Pair;
+  choice: number;
+  past?: { options: [Named, Named]; alike: boolean }[];
+  alike: number;
+  write?: boolean;
+  lines?: Sealed;
+  lie: number;
+  guess: number;
 };
 
 /** A piece of a drawing: points (x, y on a 0–1000 square) of stroke s, or undo s, or clear. */
 export type Ink = { s: number; c?: number; w?: number; p?: number[]; undo?: boolean; clear?: boolean };
+
+/** Ngobrol: the longest Same Question answer and Two Truths line, in characters (the server counts bytes). */
+export const maxAnswer = 100;
+export const maxLine = 90;
 
 /** The longest message the server accepts, in characters. */
 export const maxLength = 1000;
