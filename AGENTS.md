@@ -484,3 +484,39 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
 5. **Past Lv 4, reacting in games, new games** (owner asked 2026-12-14; mockup "Past Lv 4, reacting in games, new games" on the canvas, waiting for the owner's OK). PROPOSED: past Lv 4 the count keeps going with a hint every 50 turns, no new levels; their answers in Ngobrol cards take reactions and replies like messages, and their Word Chain words take reactions; three new games: Quiz Duel and Four in a Row (Adu), Rate It (Ngobrol).
 6. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+
+## 8. Next up (the plan, written 2026-12-14)
+
+Where things stand: Lv 1–4 are built and pushed (text, reactions, replies, voice notes, contacts, games, video calls, safety, stats). Nothing runs on the real VPS yet. In order:
+
+### A. Waiting for the owner's OK (mockup on the canvas)
+
+"Past Lv 4, reacting in games, new games" (§7 item 5). Build only what the owner approves, each piece with its Go two-client test and Playwright test, then `npm run check`, commit, push.
+
+1. **XP past Lv 4.** Server: past `level.Max`, `Turns.Next()` returns the next multiple of 50 (today 0) and `level.Milestone` gives a milestone at each one; check the contact chat carries it. Phone: `LevelRow.svelte` shows the count and +1 past Lv 4, the bar per 50, the hint "Udah {n} balasan bareng" (new i18n keys). No new levels.
+2. **Reacting and replying to their answers.**
+   - Ngobrol answers (Same Question, Rate It, This or That picks, Two Truths lines once the lie is out): give each revealed answer an address (game round + seat), add `react` with that address (encrypted like message reactions, `chat.MaxReactBytes`), kept in the round's state and sent with the talk view. Reply: `re` points at the answer; the quote reads "Jawaban dia".
+   - Word Chain: `game{act: react}` with the word's index, encrypted emoji; badge on the word, a short burst on the other phone. Not a turn.
+3. **New games** (names in English):
+   - **Quiz Duel** (Adu): 7 questions, 10 s each, same question for both, a right answer scores more the faster it is. Needs about 150 questions written for the app (`server/domain/game/quiz*.go`), nothing about either person.
+   - **Four in a Row** (Adu): 7×6 board, 20 s a move, 4 in a row wins; the waiting player's field sends chat.
+   - **Rate It** (Ngobrol): 5 rounds, rate a thing 1–10, both numbers open together; about 60 things written for the app.
+   - Each: rules in `server/domain/game`, the room in `server/realtime`, the view, the game list entry, daily counter (`games_quiz`, `games_four`, `games_rate`), AGENTS.md §2 update.
+
+### B. Launch (needs the owner first)
+
+1. **Domain** (owner): buy it, put it on a Cloudflare account the owner controls (§7 item 6).
+2. **First VPS deploy**: SSH access to Sumopod, Caddy as its own service, `server/.env` (APP_KEY, APP_URL, Google OAuth if wanted), firewall open for 80/443, the relay's UDP 18001–18002 and 49160–49400, `TURN_PUBLIC_IP`/`TURN_HOST` set. Then `DEPLOY_HOST=user@vps sh deploy/deploy.sh` and check a deploy keeps a chat alive.
+3. **Bot check** (decided, §2 item 9, not built): Cloudflare Turnstile, invisible, once a day for a new device, before matching. Needs the domain for its keys.
+4. **Privacy policy** (decided, §2 item 4, not built): a new page, so mockup first. Says what's kept: anonymous device ID, reports for 30 days, saved contacts' chats readable on the server.
+5. **Real-phone pass**: iPhone Safari (voice note format, swipe-to-reply against the back gesture), and a video call between two mobile networks through the relay.
+
+### C. Offered, not decided
+
+- A testing-only setting for Google's public STUN server, so calls connect across Wi-Fi networks before the VPS. Off by default: it shows each phone's IP to Google.
+- A short "how to play" for Word Chain before the first game (testers asked how it works). Needs a mockup.
+
+### D. Local testing notes
+
+- The local app runs behind a Cloudflare quick tunnel; its link changes each time the tunnel starts. Restart the app with SIGTERM: rooms are saved and picked up again.
+- To raise a test room's level, the agent has used a throwaway `dev:turns` command (never committed): stop the app so it saves rooms, raise `Turns.Count` in `saved_rooms`, start the app. Thresholds: 12, 40, 100.
