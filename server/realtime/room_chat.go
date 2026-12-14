@@ -26,6 +26,10 @@ func (r *room) handle(c *conn, m Message) {
 			r.react(i, m, time.Now())
 		case TypeSave, TypeUnsave:
 			r.offerFrom(i, m.Type == TypeSave)
+		case TypeGame:
+			r.gameFrom(i, m, time.Now())
+		case TypeInk:
+			r.inkFrom(i, m.Ink, time.Now())
 		case TypeKey:
 			r.shareKey(i, m.Key)
 		case TypeResume:
@@ -159,4 +163,5 @@ func (r *room) sendState(i chat.Seat) {
 		m.Until = partner.until.UnixMilli()
 	}
 	r.send(i, m)
+	r.sendGame(i, time.Now(), true)
 }

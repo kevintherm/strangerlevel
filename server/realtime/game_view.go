@@ -1,0 +1,119 @@
+package realtime
+
+import (
+	"time"
+
+	"app/domain/chat"
+	"app/domain/game"
+)
+
+// GameView is a Lv 3 game as one person sees it. The word to draw is only
+// in the drawer's view until the round ends.
+type GameView struct {
+	Kind    string      `json:"kind,omitempty"`
+	Phase   string      `json:"phase"`          // asked, versus, play, pause, over; none when nothing is open
+	By      string      `json:"by,omitempty"`   // asked: who asked, "me" or "them"
+	Left    int         `json:"left,omitempty"` // ms until the phase ends
+	Points  Pair        `json:"points"`
+	Wins    Pair        `json:"wins"`             // "Skor kalian": games won in this chat
+	Streak  int         `json:"streak,omitempty"` // your winning streak
+	Result  string      `json:"result,omitempty"` // over: win, lose or tie
+	Rematch Pair        `json:"rematch"`          // 1 when that side asked for a rematch
+	Round   int         `json:"round,omitempty"`  // Doodle Duel, from 1
+	Rounds  int         `json:"rounds,omitempty"`
+	Draw    bool        `json:"draw,omitempty"`    // Doodle Duel: you draw this round
+	Word    *WordView   `json:"word,omitempty"`    // the drawer's word; both see it in a pause
+	Hint    *WordView   `json:"hint,omitempty"`    // the guesser's: "_" per hidden letter
+	Guesses []GuessView `json:"guesses,omitempty"` // this round's wrong guesses
+	Solved  bool        `json:"solved,omitempty"`
+	Words   []ChainWord `json:"words,omitempty"`  // Word Chain, oldest first
+	Letter  string      `json:"letter,omitempty"` // the next word starts with it
+	Turn    bool        `json:"turn,omitempty"`   // Word Chain: yours
+	Lives   Pair        `json:"lives"`
+}
+
+// Pair is a number for each side.
+type Pair struct {
+	Me   int `json:"me"`
+	Them int `json:"them"`
+}
+
+type WordView struct {
+	ID string `json:"id"`
+	EN string `json:"en"`
+}
+
+type GuessView struct {
+	Text  string `json:"text"`
+	Close bool   `json:"close,omitempty"`
+}
+
+type ChainWord struct {
+	Word string `json:"w"`
+	Me   bool   `json:"me,omitempty"`
+}
+
+// Ink is a piece of a drawing: points of stroke S, or taking S back, or
+// clearing the canvas. Points are x, y pairs on a 0–1000 square.
+type Ink struct {
+	S     int   `json:"s"`
+	C     int   `json:"c,omitempty"` // colour, 0–3
+	W     int   `json:"w,omitempty"` // width, 0–2
+	P     []int `json:"p,omitempty"`
+	Undo  bool  `json:"undo,omitempty"`
+	Clear bool  `json:"clear,omitempty"`
+}
+
+func pairOf(v [2]int, to chat.Seat) Pair { return Pair{Me: v[to], Them: v[to.Other()]} }
+
+func flag(b bool) int {
+	if b {
+		return 1
+	}
+
+	return 0
+}
+
+// gameView is the room's game as the person in seat to sees it.
+func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
+	p := &r.play
+	v := &GameView{Phase: "none", Wins: pairOf(p.record.Wins, to), Streak: p.record.StreakOf(to)}
+	if p.asked {
+		v.Kind, v.Phase, v.By = string(p.kind), "asked", side(p.from, to)
+		return v
+	}
+	m := p.match
+	if m == nil {
+		return v
+	}
+
+	v.Kind, v.Phase, v.Points = string(m.Kind), string(m.Phase), pairOf(m.Points, to)
+	v.Rematch = Pair{Me: flag(m.Rematch[to]), Them: flag(m.Rematch[to.Other()])}
+	if !m.Until.IsZero() {
+		v.Left = int(max(0, m.Until.Sub(now).Milliseconds()))
+	}
+	switch {
+	case m.Kind == game.Doodle && (m.Phase == game.Playing || m.Phase == game.Pause):
+		v.Round, v.Rounds, v.Draw, v.Solved = m.Round(), game.DoodleRounds, m.Drawer() == to, m.Solved()
+		if w := m.Word(); v.Draw || m.Phase == game.Pause {
+			v.Word = &WordView{ID: w.ID, EN: w.EN}
+		} else {
+			id, en := m.Hint(now)
+			v.Hint = &WordView{ID: id, EN: en}
+		}
+		for _, g := range m.Guesses() {
+			v.Guesses = append(v.Guesses, GuessView{Text: g.Text, Close: g.Close})
+		}
+	case m.Kind == game.Chain && m.Phase != game.Versus:
+		for _, w := range m.Chain() {
+			v.Words = append(v.Words, ChainWord{Word: w.Word, Me: w.From == to})
+		}
+		v.Letter, v.Turn = string(m.Letter()), m.Turn() == to && m.Phase == game.Playing
+		v.Lives = Pair{Me: m.Lives(to), Them: m.Lives(to.Other())}
+	}
+	if m.Phase == game.Over {
+		v.Result = map[int]string{int(to): "win", int(to.Other()): "lose", game.Tie: "tie"}[m.Winner]
+	}
+
+	return v
+}

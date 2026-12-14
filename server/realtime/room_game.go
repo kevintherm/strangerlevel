@@ -1,0 +1,160 @@
+package realtime
+
+import (
+	"math/rand/v2"
+	"time"
+
+	"app/domain/chat"
+	"app/domain/game"
+	"app/domain/level"
+	"app/domain/stats"
+)
+
+// play is the room's Lv 3 games: an open ask, the match, and the score
+// between the two, which outlives each match.
+type play struct {
+	asked   bool
+	kind    game.Kind
+	from    chat.Seat // who asked
+	match   *game.Match
+	record  game.Record
+	ink     inkLog
+	hinted  bool // the guesser was sent the half-time hint
+	counted bool // the match's winner is in the record
+	timer   *time.Timer
+}
+
+// gameFrom runs a game act from seat from.
+func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
+	p := &r.play
+	busy := p.match != nil && p.match.Phase != game.Over
+	ok := r.turns.Level().Allows(level.Games)
+	switch m.Act {
+	case "invite":
+		kind := game.Kind(m.Game)
+		if ok = ok && kind.Valid() && !busy; !ok {
+			break
+		}
+		if p.asked && p.from != from && p.kind == kind {
+			r.startGame(kind, p.from, now)
+			break
+		}
+		p.asked, p.kind, p.from = true, kind, from
+	case "yes":
+		if ok = p.asked && p.from != from; ok {
+			r.startGame(p.kind, p.from, now)
+		}
+	case "no", "cancel":
+		if ok = p.asked && (p.from == from) == (m.Act == "cancel"); ok {
+			p.asked = false
+		}
+	case "quit":
+		if ok = busy && p.match.Quit(from); ok {
+			r.gameOver()
+		}
+	case "rematch":
+		if ok = p.match != nil && p.match.Phase == game.Over; ok && p.match.WantRematch(from) {
+			r.startGame(p.match.Kind, p.match.First().Other(), now)
+		}
+	case "guess":
+		ok = busy && p.match.Guess(from, m.Text, now) != game.GuessInvalid
+	case "word":
+		if !busy {
+			ok = false
+			break
+		}
+		if res := p.match.Play(from, m.Text, now); res != game.WordOK {
+			r.send(from, Message{Type: TypeGame, Reason: string(res), Play: r.gameView(from, now)})
+			return
+		}
+	default:
+		ok = false
+	}
+	if !ok {
+		r.send(from, Message{Type: TypeError, Reason: ErrInvalid})
+		return
+	}
+	if p.match != nil && p.match.Phase == game.Over && m.Act != "rematch" && m.Act != "invite" {
+		r.gameOver()
+	}
+	r.gameChanged(now)
+}
+
+func (r *room) startGame(kind game.Kind, first chat.Seat, now time.Time) {
+	r.play.asked = false
+	r.play.match = game.Start(kind, first, now, rand.IntN)
+	r.play.ink, r.play.hinted, r.play.counted = inkLog{}, false, false
+	r.hub.count.Add(stats.Game(string(kind)), 1)
+}
+
+// gameOver counts a finished match in the score, once.
+func (r *room) gameOver() {
+	if m := r.play.match; m != nil && !r.play.counted {
+		r.play.record.Add(m.Winner)
+		r.play.counted = true
+	}
+}
+
+// tickGame moves the match on when its phase runs out, and sends the
+// guesser the first letter at half time.
+func (r *room) tickGame(now time.Time) {
+	m := r.play.match
+	if m == nil {
+		return
+	}
+	round := m.Round()
+	if m.Tick(now) {
+		if m.Round() != round || m.Phase == game.Versus {
+			r.play.ink, r.play.hinted = inkLog{}, false
+		}
+		if m.Phase == game.Over {
+			r.gameOver()
+		}
+		r.gameChanged(now)
+		return
+	}
+	if m.Kind == game.Doodle && m.Phase == game.Playing && !r.play.hinted && !now.Before(m.HintAt()) {
+		r.play.hinted = true
+		r.gameChanged(now)
+		return
+	}
+	r.scheduleGame(now)
+}
+
+// gameChanged tells both people where the game stands and sets the timer.
+func (r *room) gameChanged(now time.Time) {
+	for i := range r.seats {
+		r.sendGame(chat.Seat(i), now, false)
+	}
+	r.scheduleGame(now)
+}
+
+func (r *room) scheduleGame(now time.Time) {
+	p := &r.play
+	if p.timer != nil {
+		p.timer.Stop()
+		p.timer = nil
+	}
+	m := p.match
+	if m == nil || m.Until.IsZero() {
+		return
+	}
+	next := m.Until
+	if m.Kind == game.Doodle && m.Phase == game.Playing && !p.hinted && m.HintAt().Before(next) {
+		next = m.HintAt()
+	}
+	p.timer = time.NewTimer(max(0, next.Sub(now)))
+}
+
+// sendGame sends seat to the game; on reconnect (again) only when there is
+// one, with the drawing so far.
+func (r *room) sendGame(to chat.Seat, now time.Time, again bool) {
+	p := &r.play
+	if again && !p.asked && p.match == nil {
+		return
+	}
+	r.send(to, Message{Type: TypeGame, Play: r.gameView(to, now)})
+	if again && len(p.ink.strokes) > 0 {
+		r.send(to, Message{Type: TypeInk, Inks: p.ink.strokes})
+	}
+}

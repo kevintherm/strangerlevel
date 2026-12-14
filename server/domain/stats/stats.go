@@ -24,6 +24,9 @@ const (
 	ContactNotes  = "contact_messages" // messages and voice notes between contacts
 )
 
+// Game is the counter for Lv 3 games of kind k started.
+func Game(k string) string { return "games_" + k }
+
 // QuickSkip: leaving a chat sooner than this is a skip.
 const QuickSkip = 30 * time.Second
 

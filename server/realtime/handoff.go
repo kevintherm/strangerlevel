@@ -8,6 +8,7 @@ import (
 
 	"app/domain/chat"
 	"app/domain/contact"
+	"app/domain/game"
 	"app/domain/stats"
 )
 
@@ -34,6 +35,7 @@ type SavedRoom struct {
 	// Saving each other as contacts, and the contact once they did.
 	Offer   contact.SavedOffer
 	Contact int
+	Games   game.Record // a match in progress isn't kept, only the score
 }
 
 type SavedSeat struct {
@@ -92,7 +94,7 @@ func (h *Hub) Handoff(ctx context.Context) error {
 func (r *room) stop(until time.Time) (SavedRoom, bool) {
 	out := make(chan SavedRoom, 1)
 	r.do(func() {
-		s := SavedRoom{ID: r.id, Began: r.began, Turns: r.turns.Save(), Log: r.log.Save(), Offer: r.offer.Save(), Contact: r.contact}
+		s := SavedRoom{ID: r.id, Began: r.began, Turns: r.turns.Save(), Log: r.log.Save(), Offer: r.offer.Save(), Contact: r.contact, Games: r.play.record}
 		for i, seat := range r.seats {
 			s.Seats[i] = SavedSeat{Device: seat.device, Country: seat.country, Key: seat.key, Until: seat.until, Wide: seat.wide}
 			if seat.conn != nil {
@@ -154,6 +156,7 @@ func restoredRoom(h *Hub, s SavedRoom, quiet time.Time) *room {
 		log:     chat.RestoreLog(s.Log),
 		offer:   contact.RestoreOffer(s.Offer),
 		contact: s.Contact,
+		play:    play{record: s.Games},
 		ops:     make(chan func(), 64),
 		done:    make(chan struct{}),
 	}

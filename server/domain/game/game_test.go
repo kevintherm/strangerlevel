@@ -1,0 +1,146 @@
+package game
+
+import (
+	"testing"
+	"time"
+
+	"app/domain/chat"
+)
+
+var t0 = time.Date(2026, 12, 14, 20, 0, 0, 0, time.UTC)
+
+func zero(int) int { return 0 }
+
+// started is a match of kind k past its count-in, asked for by seat 0.
+func started(t *testing.T, k Kind) *Match {
+	t.Helper()
+	m := Start(k, 0, t0, zero)
+	if m.Tick(t0.Add(time.Second)) {
+		t.Fatal("the count-in ended early")
+	}
+	if !m.Tick(t0.Add(CountIn)) || m.Phase != Playing {
+		t.Fatalf("after the count-in: %+v", m)
+	}
+
+	return m
+}
+
+func TestDoodleDuelGivesTheGuesserPointsForSpeedAndTheDrawerHalf(t *testing.T) {
+	m := started(t, Doodle)
+	now := t0.Add(CountIn)
+	if m.Drawer() != 0 || m.Word().ID != Words[0].ID {
+		t.Fatalf("round 1: drawer %d, word %+v", m.Drawer(), m.Word())
+	}
+	if m.Guess(0, "kucing", now) != GuessInvalid {
+		t.Fatal("the drawer guessed their own word")
+	}
+	if m.Guess(1, "kucink", now) != GuessWrong || !m.Guesses()[0].Close {
+		t.Fatalf("a near miss: %+v", m.Guesses())
+	}
+	if m.Guess(1, " Cat ", now.Add(20*time.Second)) != GuessRight {
+		t.Fatal("the English name didn't count")
+	}
+	if m.Points != [2]int{30, 60} || m.Phase != Pause {
+		t.Fatalf("after a guess with 40 s left: %v, %s", m.Points, m.Phase)
+	}
+}
+
+func TestDoodleDuelRunsFourRoundsTakingTurns(t *testing.T) {
+	m := started(t, Doodle)
+	now := t0.Add(CountIn)
+	drawers := []chat.Seat{}
+	for m.Phase != Over {
+		if m.Phase == Playing {
+			drawers = append(drawers, m.Drawer())
+		}
+		now = m.Until
+		m.Tick(now)
+	}
+	if len(drawers) != DoodleRounds || drawers[0] != 0 || drawers[1] != 1 || drawers[2] != 0 {
+		t.Fatalf("drawers: %v", drawers)
+	}
+	if m.Winner != Tie {
+		t.Fatalf("no one guessed anything, winner %d", m.Winner)
+	}
+}
+
+func TestTheHintShowsTheFirstLetterAtHalfTime(t *testing.T) {
+	m := started(t, Doodle)
+	if id, en := m.Hint(t0.Add(CountIn)); id != "______" || en != "___" {
+		t.Fatalf("hint at the start: %q %q", id, en)
+	}
+	if id, _ := m.Hint(t0.Add(CountIn + DrawTime/2)); id != "k_____" {
+		t.Fatalf("hint at half time: %q", id)
+	}
+}
+
+func TestWordChainChecksEachWord(t *testing.T) {
+	m := started(t, Chain)
+	now := t0.Add(CountIn)
+	if m.Letter() != 'a' || m.Turn() != 0 {
+		t.Fatalf("start: letter %c, turn %d", m.Letter(), m.Turn())
+	}
+	cases := []struct {
+		from chat.Seat
+		word string
+		want WordResult
+	}{
+		{1, "anak", WordInvalid},
+		{0, "buku", WordLetter},
+		{0, "aa", WordShort},
+		{0, "abcde", WordUnknown},
+		{0, "Anak", WordOK},
+		{1, "kucing", WordOK},
+		{0, "gajah", WordOK},
+		{1, "hujan", WordOK},
+		{0, "nanas", WordOK},
+		{1, "sapi", WordOK},
+		{0, "ikan", WordOK},
+		{1, "nanas", WordUsed},
+	}
+	for _, c := range cases {
+		if got := m.Play(c.from, c.word, now); got != c.want {
+			t.Fatalf("%d plays %q: %q, want %q", c.from, c.word, got, c.want)
+		}
+	}
+	if m.Points != [2]int{4, 3} {
+		t.Fatalf("points: %v", m.Points)
+	}
+}
+
+func TestWordChainTimeoutsCostLives(t *testing.T) {
+	m := started(t, Chain)
+	for m.Phase != Over {
+		m.Tick(m.Until)
+	}
+	// Seat 0 started, so its third timeout comes first.
+	if m.Winner != 1 || m.Lives(0) != 0 || m.Lives(1) != 1 {
+		t.Fatalf("winner %d, lives %d %d", m.Winner, m.Lives(0), m.Lives(1))
+	}
+}
+
+func TestQuittingLosesAndRematchNeedsBoth(t *testing.T) {
+	m := started(t, Chain)
+	if !m.Quit(1) || m.Winner != 0 || m.Phase != Over {
+		t.Fatalf("after a quit: %+v", m)
+	}
+	if m.WantRematch(0) || !m.WantRematch(1) {
+		t.Fatal("rematch should need both")
+	}
+}
+
+func TestRecordKeepsWinsAndStreaks(t *testing.T) {
+	var r Record
+	for _, w := range []int{0, 0, 1, 1, 1, Tie, 0} {
+		r.Add(w)
+	}
+	if r.Wins != [2]int{3, 3} || r.StreakOf(0) != 1 || r.StreakOf(1) != 0 {
+		t.Fatalf("record: %+v", r)
+	}
+}
+
+func TestTurnsGetShorter(t *testing.T) {
+	if TurnTime(0) != 10*time.Second || TurnTime(60) != 5*time.Second {
+		t.Fatal("turn times")
+	}
+}

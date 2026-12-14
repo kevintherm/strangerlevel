@@ -44,6 +44,13 @@ type Message struct {
 	Name     string        `json:"name,omitempty"`     // rename: the private name
 	Audio    string        `json:"audio,omitempty"`    // voice to a contact: the base64 bundle, not encrypted
 	Signed   bool          `json:"signed,omitempty"`   // hello: signed in with Google
+
+	// Lv 3 games (game_view.go).
+	Act  string    `json:"act,omitempty"`  // game: invite, yes, no, cancel, quit, guess, word, rematch
+	Game string    `json:"game,omitempty"` // game invite: which (game.Kind)
+	Play *GameView `json:"play,omitempty"` // game: where the game stands, as you see it
+	Ink  *Ink      `json:"ink,omitempty"`  // ink: a piece of the Doodle Duel drawing
+	Inks []Ink     `json:"inks,omitempty"` // ink: the round's drawing so far, after a reconnect
 }
 
 // React is one person's encrypted reaction, inside a msg.
@@ -78,6 +85,12 @@ const (
 	TypeRename   = "rename"   // contact, name
 	TypeForget   = "forget"   // contact: delete it for both
 	TypeSignOut  = "signout"  // unlink this device from its Google account
+
+	// Lv 3 games, both ways. To the server, game carries act (and game for
+	// an invite, text for a guess or a word); from it, play, plus reason
+	// when your word was refused (game.WordResult).
+	TypeGame = "game"
+	TypeInk  = "ink" // the drawer's strokes, passed to the guesser
 )
 
 // Server to phone.

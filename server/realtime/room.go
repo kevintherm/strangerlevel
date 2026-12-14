@@ -25,6 +25,7 @@ type room struct {
 	began   time.Time
 	offer   contact.Offer // saving each other as contacts
 	contact int           // once they did
+	play    play          // Lv 3 games
 }
 
 type seat struct {
@@ -66,9 +67,12 @@ func (r *room) loop() {
 	}
 
 	for !r.over {
-		var expired <-chan time.Time
+		var expired, ticked <-chan time.Time
 		if r.timer != nil {
 			expired = r.timer.C
+		}
+		if r.play.timer != nil {
+			ticked = r.play.timer.C
 		}
 
 		select {
@@ -77,10 +81,15 @@ func (r *room) loop() {
 		case <-expired:
 			r.timer = nil
 			r.expire(time.Now())
+		case <-ticked:
+			r.play.timer = nil
+			r.tickGame(time.Now())
 		}
 	}
-	if r.timer != nil {
-		r.timer.Stop()
+	for _, t := range []*time.Timer{r.timer, r.play.timer} {
+		if t != nil {
+			t.Stop()
+		}
 	}
 	close(r.done)
 }
@@ -171,28 +180,4 @@ func (r *room) end(to chat.Seat, reason string) {
 		r.hub.count.Add(name, n)
 	}
 	r.send(to, Message{Type: TypeEnded, Reason: reason})
-}
-
-func (r *room) seatOf(device string) (*seat, chat.Seat) {
-	for i, s := range r.seats {
-		if s.device == device {
-			return s, chat.Seat(i)
-		}
-	}
-
-	return nil, 0
-}
-
-func (r *room) hasAnyKey() bool {
-	return r.seats[0].key != "" || r.seats[1].key != ""
-}
-
-func (r *room) keysReady() bool {
-	return r.seats[0].key != "" && r.seats[1].key != ""
-}
-
-func (r *room) send(to chat.Seat, m Message) {
-	if c := r.seats[to].conn; c != nil {
-		c.send(m)
-	}
 }
