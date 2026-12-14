@@ -70,10 +70,14 @@ func For(turns int) Level {
 	return l
 }
 
-// Milestones a turn can reach. The chat shows its progress bar only then.
+// Milestones a turn can reach. BeyondStep is the turn interval for small
+// milestones past the top level (150, 200, 250, …).
 const (
 	MilestoneHalf  = "half"  // halfway to the next level
 	MilestoneLevel = "level" // a new level
+	MilestoneMark  = "mark"  // every BeyondStep turns past Max
+
+	BeyondStep = 50
 )
 
 // Milestone is the milestone reached when the turn count goes from before to
@@ -84,6 +88,10 @@ func Milestone(before, after int) string {
 		return MilestoneLevel
 	}
 	if to == Max {
+		if after > Thresholds[Max] && before/BeyondStep < after/BeyondStep {
+			return MilestoneMark
+		}
+
 		return ""
 	}
 

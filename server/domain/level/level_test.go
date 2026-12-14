@@ -74,7 +74,10 @@ func TestMilestones(t *testing.T) {
 		{11, 12, level.MilestoneLevel},
 		{25, 26, level.MilestoneHalf}, // halfway from 12 to 40
 		{99, 100, level.MilestoneLevel},
-		{150, 151, ""}, // nothing past the top
+		{100, 101, ""},
+		{149, 150, level.MilestoneMark}, // every 50 turns past Lv 4
+		{150, 151, ""},
+		{199, 200, level.MilestoneMark},
 	}
 	for _, tc := range cases {
 		if got := level.Milestone(tc.before, tc.after); got != tc.want {

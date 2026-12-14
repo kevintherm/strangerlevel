@@ -29,7 +29,7 @@ type Message struct {
 	Until     int64   `json:"until,omitempty"`     // the partner's seat is held until
 	Reason    string  `json:"reason,omitempty"`    // why a chat ended or a message failed
 	Start     int     `json:"start,omitempty"`     // room, xp: the turn count this level began at
-	Milestone string  `json:"milestone,omitempty"` // xp: "half" or "level"
+	Milestone string  `json:"milestone,omitempty"` // xp: "half", "level" or "mark"
 	Reacts    []React `json:"reacts,omitempty"`    // msg: the reactions it has so far
 	Mood      string  `json:"mood,omitempty"`      // find: what to talk about (mood.Mood); empty is any
 	Re        int     `json:"re,omitempty"`        // say, voice, msg: the seq of the message it replies to

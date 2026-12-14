@@ -50,6 +50,16 @@ func TestTurnsReachLevels(t *testing.T) {
 	if turns.Level() != level.Acquaintances || turns.Next() != 40 {
 		t.Errorf("after 12 turns: level %d next %d", turns.Level(), turns.Next())
 	}
+
+	for i := 12; i < 150; i++ {
+		turns.Record(chat.Seat(i%2), "ngobrol", t0.Add(time.Duration(i)*chat.TurnGap))
+		if i == 127 && (turns.Level() != level.Close || turns.Start() != 100 || turns.Next() != 150) {
+			t.Errorf("at 128 turns: level %d start %d next %d", turns.Level(), turns.Start(), turns.Next())
+		}
+	}
+	if turns.Level() != level.Close || turns.Count() != 150 || turns.Start() != 150 || turns.Next() != 200 {
+		t.Errorf("at 150 turns: level %d count %d start %d next %d", turns.Level(), turns.Count(), turns.Start(), turns.Next())
+	}
 }
 
 func TestLimiterAllowsABurstThenOnePerSecond(t *testing.T) {

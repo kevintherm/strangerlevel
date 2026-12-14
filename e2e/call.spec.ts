@@ -31,7 +31,7 @@ test('two strangers at Lv 4 video call, blurred until they look', async ({ brows
     await expect(alice.page.getByRole('status').getByText('Video calls open at Lv 4')).toBeVisible();
 
     await climb(alice.page, bob.page, 100, 'Lv 4');
-    await expect(alice.page.getByText('Top level', { exact: true })).toBeVisible();
+    await expect(alice.page.getByText('100', { exact: true })).toBeVisible();
 
     // Alice asks; she sees her own camera while it rings.
     await alice.page.getByRole('button', { name: 'Video call', exact: true }).click();

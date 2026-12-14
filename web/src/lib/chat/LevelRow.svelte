@@ -12,9 +12,11 @@
   // and flashes the bar. The hint shows after a milestone, and close to a level.
   const next = $derived(unlockAt(score.level + 1));
   const span = $derived(Math.max(1, score.next - score.start));
-  const pct = $derived(score.next ? Math.min(100, ((score.turns - score.start) / span) * 100) : 100);
+  const pct = $derived(score.next > score.start ? Math.min(100, Math.max(0, ((score.turns - score.start) / span) * 100)) : 100);
   const left = $derived(score.next - score.turns);
+  const mark = $derived(!next && score.milestone === 'mark');
   const hint = $derived.by(() => {
+    if (mark) return i18n.t('turnsMark', { n: score.turns });
     if (score.milestone && !next) return i18n.t('topLevel');
     if (!next) return '';
     const unlock = i18n.t(next.text);
@@ -22,27 +24,24 @@
     if (score.next && left > 0 && left <= 2) return i18n.t('soonUp', { n: left, unlock });
     return '';
   });
+  const barLabel = $derived(!next && score.next ? i18n.t('toTurns', { n: score.next }) : i18n.t('progressLabel'));
 </script>
 
 <div class="row">
   <div class="line">
     <span class="badge">Lv {score.level}</span>
     <span class="name">{i18n.t(levelName(score.level))}</span>
-    {#if score.next}
-      <span class="counter">
-        {#key score.gain}
-          {#if score.gain}<span class="plus" aria-hidden="true">+1</span>{/if}
-        {/key}
-        <span class="count">{score.turns} / {score.next}</span>
-      </span>
-    {:else}
-      <span class="count">{i18n.t('maxLevel')}</span>
-    {/if}
+    <span class="counter">
+      {#key score.gain}
+        {#if score.gain}<span class="plus" aria-hidden="true">+1</span>{/if}
+      {/key}
+      <span class="count">{next && score.next ? `${score.turns} / ${score.next}` : score.turns}</span>
+    </span>
   </div>
   <div
     class="track"
     role="progressbar"
-    aria-label={i18n.t('progressLabel')}
+    aria-label={barLabel}
     aria-valuemin={score.start}
     aria-valuemax={score.next || score.turns}
     aria-valuenow={score.turns}
@@ -55,8 +54,8 @@
   </div>
   {#if hint}
     <div class="more" transition:unfold>
-      <p class="hint" role="status">
-        {#if next}<Icon name={next.icon} size={tokens.size.iconS} />{/if}
+      <p class="hint" class:mark role="status">
+        <Icon name={next ? next.icon : 'star'} size={tokens.size.iconS} />
         {hint}
       </p>
     </div>
@@ -163,6 +162,11 @@
     gap: var(--spacing-2xs);
     color: var(--color-muted);
     font-size: var(--text-xs);
+  }
+
+  .hint.mark {
+    color: var(--color-accent-text);
+    font-weight: var(--weight-medium);
   }
 
   @media (prefers-reduced-motion: reduce) {

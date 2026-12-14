@@ -407,5 +407,7 @@
   "allowReload": "Muat ulang halaman ini",
   "allowReloadBody": "Chat kamu nggak ilang.",
   "micPhoneBody": "HP kamu nggak ngasih browser ini pakai mikrofon.",
-  "camPhoneBody": "HP kamu nggak ngasih browser ini pakai kamera."
+  "camPhoneBody": "HP kamu nggak ngasih browser ini pakai kamera.",
+  "toTurns": "Ke {n} balasan",
+  "turnsMark": "Udah {n} balasan bareng"
 }

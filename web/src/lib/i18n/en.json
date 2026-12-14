@@ -407,5 +407,7 @@
   "allowReload": "Reload this page",
   "allowReloadBody": "Your chat won't be lost.",
   "micPhoneBody": "Your phone doesn't let this browser use the mic.",
-  "camPhoneBody": "Your phone doesn't let this browser use the camera."
+  "camPhoneBody": "Your phone doesn't let this browser use the camera.",
+  "toTurns": "To {n} turns",
+  "turnsMark": "{n} turns together"
 }

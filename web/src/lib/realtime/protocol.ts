@@ -3,7 +3,7 @@
 
 import type { Mood } from '$lib/mood/mood.svelte';
 
-export type Milestone = 'half' | 'level';
+export type Milestone = 'half' | 'level' | 'mark';
 export type EndReason = 'left' | 'gone' | 'self' | 'blocked' | 'reported';
 export type ReportReason = 'spam' | 'abuse' | 'sexual' | 'minor' | 'other';
 /** Saving each other as contacts, from this phone's side. */

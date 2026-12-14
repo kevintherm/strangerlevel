@@ -80,3 +80,36 @@ test('the chat says where end-to-end encryption starts, and why', async ({ brows
     await bob.close();
   }
 });
+
+test('past Lv 4 the turn count keeps going and celebrates every 50 turns', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
+  const page = await ctx.newPage();
+  let sendServer!: (m: Record<string, unknown>) => void;
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    sendServer = (m) => ws.send(JSON.stringify(m));
+    ws.send(JSON.stringify({ t: 'hello', device: 'test-dev' }));
+    ws.onMessage((raw) => {
+      const m = JSON.parse(String(raw)) as { t: string };
+      if (m.t === 'find') {
+        ws.send(JSON.stringify({ t: 'room', room: 'r-beyond', level: 4, turns: 149, start: 100, next: 150, country: 'ID' }));
+      }
+    });
+  });
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start chatting' }).click();
+    await page.getByRole('button', { name: /I'm 18\+ and agree/ }).click();
+    await expect(page.getByText('Lv 4', { exact: true })).toBeVisible();
+    await expect(page.getByText('149', { exact: true })).toBeVisible();
+    const bar = page.getByRole('progressbar', { name: 'To 150 turns' });
+    await expect(bar).toHaveAttribute('aria-valuenow', '149');
+
+    sendServer({ t: 'xp', level: 4, turns: 150, start: 150, next: 200, milestone: 'mark' });
+    await expect(page.getByText('150', { exact: true })).toBeVisible();
+    await expect(page.getByText('+1', { exact: true })).toBeAttached();
+    await expect(page.getByRole('status').getByText('150 turns together')).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'To 200 turns' })).toHaveAttribute('aria-valuenow', '150');
+  } finally {
+    await ctx.close();
+  }
+});
