@@ -24,6 +24,8 @@ func (r *room) handle(c *conn, m Message) {
 			r.voice(i, m, time.Now())
 		case TypeReact:
 			r.react(i, m, time.Now())
+		case TypeSave, TypeUnsave:
+			r.offerFrom(i, m.Type == TypeSave)
 		case TypeKey:
 			r.shareKey(i, m.Key)
 		case TypeResume:
@@ -152,6 +154,7 @@ func (r *room) sendState(i chat.Seat) {
 	m := r.xp()
 	m.Type, m.Room, m.Country, m.Key, m.Seq = TypeRoom, r.id, partner.country, partner.key, r.log.Last()
 	m.Wide = r.seats[i].wide
+	m.Offer, m.Contact = string(r.offer.For(i)), r.contact
 	if partner.conn == nil && partner.quiet.IsZero() {
 		m.Until = partner.until.UnixMilli()
 	}

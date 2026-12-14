@@ -38,7 +38,7 @@ func (s *memorySaved) Take(device string) (SavedRoom, bool) {
 
 func TestAChatOutlivesARestart(t *testing.T) {
 	saved := newMemorySaved()
-	old := NewHub(newMemorySafety(), saved, newMemoryCounter())
+	old := NewHub(newMemorySafety(), saved, newMemoryCounter(), noContacts{})
 	a, b := pair(t, serve(t, old))
 	a.send(Message{Type: TypeSay, ID: "a1", Text: "jangan pergi"})
 	a.expect(TypeMsg)
@@ -47,7 +47,7 @@ func TestAChatOutlivesARestart(t *testing.T) {
 	b.expect(TypeXP)
 
 	// The old copy stops; the new one is already running.
-	fresh := NewHub(newMemorySafety(), saved, newMemoryCounter())
+	fresh := NewHub(newMemorySafety(), saved, newMemoryCounter(), noContacts{})
 	base := serve(t, fresh)
 	go func() { _ = old.Handoff(context.Background()) }()
 	for _, p := range []*phone{a, b} {
@@ -88,7 +88,7 @@ func TestSomeoneWhoDoesNotReturnIsAwayAfterTheGrace(t *testing.T) {
 		{Device: "device-a", Country: "ID", Until: until},
 		{Device: "device-b", Country: "SG", Until: until},
 	}}}
-	h := NewHub(newMemorySafety(), saved, newMemoryCounter())
+	h := NewHub(newMemorySafety(), saved, newMemoryCounter(), noContacts{})
 	a := dial(t, serve(t, h), "device-a", "ID")
 	if m := a.expect(TypeRoom); m.Room != "r1" || m.Until != 0 {
 		t.Fatalf("restored state %+v", m)

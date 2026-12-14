@@ -22,6 +22,7 @@ const (
 	Text      Feature = "text"
 	Reactions Feature = "reactions"
 	Voice     Feature = "voice"
+	Contacts  Feature = "contacts" // saving each other as contacts
 	Games     Feature = "games"
 	Video     Feature = "video"
 )
@@ -30,6 +31,7 @@ var unlockedAt = map[Feature]Level{
 	Text:      Strangers,
 	Reactions: Strangers,
 	Voice:     Acquaintances,
+	Contacts:  Acquaintances,
 	Games:     Friends,
 	Video:     Close,
 }

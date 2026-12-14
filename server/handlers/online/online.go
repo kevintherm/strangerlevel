@@ -12,5 +12,6 @@ func Show(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{
 		"online":  services.From(r).Realtime.Online(),
 		"country": r.Header.Get("CF-IPCountry"),
+		"google":  services.From(r).Google,
 	}).WithHeader("Cache-Control", "no-store")
 }

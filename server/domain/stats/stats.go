@@ -20,6 +20,8 @@ const (
 	VoiceNotes    = "voice_notes"
 	RoomsSaved    = "rooms_saved"    // carried over at a deploy
 	RoomsRestored = "rooms_restored" // picked up by the new copy
+	ContactsSaved = "contacts_saved"
+	ContactNotes  = "contact_messages" // messages and voice notes between contacts
 )
 
 // QuickSkip: leaving a chat sooner than this is a skip.

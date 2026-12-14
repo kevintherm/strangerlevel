@@ -7,6 +7,7 @@ import (
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth/social"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
@@ -39,7 +40,11 @@ func Options() laravel.Options {
 		Jobs:     jobs.All,
 
 		Services: laravel.BuildServices(services.New),
-		Ticks:    []laravel.Tick{realtimeHandoff, statsFlush},
+		Register: func(app *laravel.Registrar) error {
+			app.SocialProvider(social.Google, google(app.Env()))
+			return nil
+		},
+		Ticks: []laravel.Tick{realtimeHandoff, statsFlush},
 	}
 }
 

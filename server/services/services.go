@@ -13,6 +13,7 @@ import (
 type Services struct {
 	Realtime *realtime.Hub
 	Stats    *models.Stats
+	Google   bool // signing in with Google is set up
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -21,8 +22,9 @@ func New(env *config.Env, app *laravel.App) Services {
 	counts := models.NewStats(ctx)
 
 	return Services{
-		Realtime: realtime.NewHub(models.NewSafety(ctx), models.NewRooms(ctx), counts),
+		Realtime: realtime.NewHub(models.NewSafety(ctx), models.NewRooms(ctx), counts, models.NewContacts(ctx)),
 		Stats:    counts,
+		Google:   env.String("GOOGLE_CLIENT_ID", "") != "",
 	}
 }
 

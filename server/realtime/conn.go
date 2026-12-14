@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"app/domain/chat"
 )
 
 const (
@@ -27,6 +29,8 @@ type conn struct {
 	ws      *websocket.Conn
 	device  string
 	country string
+	who     string       // the owner of the device's contacts
+	limit   chat.Limiter // how fast it may write to contacts; its reader goroutine's alone
 	out     chan Message
 	last    chan final
 }

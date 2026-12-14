@@ -6,22 +6,25 @@ import (
 	"time"
 
 	"app/domain/chat"
+	"app/domain/contact"
 	"app/domain/stats"
 )
 
 // room is one chat between two people. Everything about it lives in its own
 // goroutine, so it needs no locks: other goroutines hand it work through ops.
 type room struct {
-	id    string
-	hub   *Hub
-	seats [2]*seat
-	turns chat.Turns
-	log   chat.Log
-	ops   chan func()
-	done  chan struct{}
-	timer *time.Timer
-	over  bool
-	began time.Time
+	id      string
+	hub     *Hub
+	seats   [2]*seat
+	turns   chat.Turns
+	log     chat.Log
+	ops     chan func()
+	done    chan struct{}
+	timer   *time.Timer
+	over    bool
+	began   time.Time
+	offer   contact.Offer // saving each other as contacts
+	contact int           // once they did
 }
 
 type seat struct {

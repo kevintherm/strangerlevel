@@ -34,13 +34,24 @@ type Message struct {
 	Mood      string  `json:"mood,omitempty"`      // find: what to talk about (mood.Mood); empty is any
 	Re        int     `json:"re,omitempty"`        // say, voice, msg: the seq of the message it replies to
 	Wide      bool    `json:"wide,omitempty"`      // waiting, room: no one in your mood, so anyone
+
+	Offer    string        `json:"offer,omitempty"`    // room, offer: saving each other (contact.State)
+	Contact  int           `json:"contact,omitempty"`  // the contact a message is about
+	Contacts []ContactInfo `json:"contacts,omitempty"` // contacts: the whole list
+	Msgs     []Message     `json:"msgs,omitempty"`     // history: oldest first
+	Before   int           `json:"before,omitempty"`   // history: older than this seq; 0 for the newest
+	More     bool          `json:"more,omitempty"`     // history: there are older ones
+	Name     string        `json:"name,omitempty"`     // rename: the private name
+	Audio    string        `json:"audio,omitempty"`    // voice to a contact: the base64 bundle, not encrypted
+	Signed   bool          `json:"signed,omitempty"`   // hello: signed in with Google
 }
 
 // React is one person's encrypted reaction, inside a msg.
 type React struct {
 	From   string `json:"from"`
-	Cipher string `json:"cipher"`
-	IV     string `json:"iv"`
+	Cipher string `json:"cipher,omitempty"`
+	IV     string `json:"iv,omitempty"`
+	Emoji  string `json:"emoji,omitempty"` // in a contact's chat, which isn't encrypted
 }
 
 // Phone to server.
@@ -56,6 +67,17 @@ const (
 	TypeLeave  = "leave"  // end the chat on purpose
 	TypeBlock  = "block"  // end the chat and never meet again; also after it ended
 	TypeReport = "report" // block, plus a report: reason
+
+	// Saving each other in a chat from Lv 2. Then, with contact set, say,
+	// voice, react, block and report work on a contact's chat.
+	TypeSave     = "save"     // ask to save each other, or say yes to their ask
+	TypeUnsave   = "unsave"   // take your ask back, or say no
+	TypeContacts = "contacts" // the list of contacts; also server to phone
+	TypeHistory  = "history"  // contact, before; also server to phone: msgs, more
+	TypeRead     = "read"     // contact, seq: seen up to here
+	TypeRename   = "rename"   // contact, name
+	TypeForget   = "forget"   // contact: delete it for both
+	TypeSignOut  = "signout"  // unlink this device from its Google account
 )
 
 // Server to phone.
@@ -73,6 +95,8 @@ const (
 	TypeBack      = "back"      // the partner is back
 	TypeEnded     = "ended"     // reason: left, gone, self, blocked or reported
 	TypeBanned    = "banned"    // in reply to find: until
+	TypeOffer     = "offer"     // offer, contact: where saving each other stands
+	TypeForgot    = "forgot"    // contact: deleted, by either of the two
 	TypeError     = "error"     // reason: invalid, slow-down or no-room; id
 )
 

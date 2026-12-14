@@ -21,11 +21,13 @@ import (
 type Hub struct {
 	mu      sync.Mutex
 	all     map[*conn]struct{}
-	devices map[string]*conn // the live connection of each device
-	rooms   map[string]*room // the room each device is in
-	last    map[string]after // each device's ended chat, until it looks again
+	devices map[string]*conn              // the live connection of each device
+	rooms   map[string]*room              // the room each device is in
+	last    map[string]after              // each device's ended chat, until it looks again
+	owners  map[string]map[*conn]struct{} // each contacts owner's live connections
 	safety  Safety
 	saved   Saved
+	people  Contacts
 	count   Counter
 	restore sync.Mutex // one saved room is picked up at a time
 	match   *matchmaker
@@ -34,14 +36,16 @@ type Hub struct {
 	done    sync.WaitGroup
 }
 
-func NewHub(safety Safety, saved Saved, count Counter) *Hub {
+func NewHub(safety Safety, saved Saved, count Counter, people Contacts) *Hub {
 	h := &Hub{
 		all:     map[*conn]struct{}{},
 		devices: map[string]*conn{},
 		rooms:   map[string]*room{},
 		last:    map[string]after{},
+		owners:  map[string]map[*conn]struct{}{},
 		safety:  safety,
 		saved:   saved,
+		people:  people,
 		count:   count,
 		hold:    chat.HoldFor,
 	}
@@ -71,7 +75,9 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, device, country stri
 	}
 
 	c := newConn(ws, device, country)
-	c.send(Message{Type: TypeHello, Device: fingerprint(device)})
+	who, signed := h.people.Who(device)
+	c.who = who
+	c.send(Message{Type: TypeHello, Device: fingerprint(device), Signed: signed})
 	h.pickUp(device)
 	if rm := h.add(c); rm != nil {
 		rm.attach(c)
@@ -93,6 +99,7 @@ func (h *Hub) add(c *conn) *room {
 	h.done.Add(1)
 	h.all[c] = struct{}{}
 	h.devices[c.device] = c
+	h.own(c)
 
 	return h.rooms[c.device]
 }
@@ -104,6 +111,7 @@ func (h *Hub) remove(c *conn) {
 		return
 	}
 	delete(h.all, c)
+	h.disown(c)
 	if h.devices[c.device] == c {
 		delete(h.devices, c.device)
 		delete(h.last, c.device)

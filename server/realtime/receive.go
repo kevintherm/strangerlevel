@@ -5,6 +5,11 @@ import "app/domain/mood"
 // receive handles one message from a phone. Rooms check everything about
 // a chat message themselves; here only the shape and the target are checked.
 func (h *Hub) receive(c *conn, m Message) {
+	if m.Contact != 0 {
+		h.contactChat(c, m)
+		return
+	}
+
 	switch m.Type {
 	case TypePing:
 		c.send(Message{Type: TypePong})
@@ -26,7 +31,14 @@ func (h *Hub) receive(c *conn, m Message) {
 			h.punishAfter(c, m)
 		}
 
-	case TypeSay, TypeVoice, TypeReact, TypeKey, TypeResume, TypeLeave:
+	case TypeContacts:
+		c.send(Message{Type: TypeContacts, Contacts: h.people.List(c.who)})
+
+	case TypeSignOut:
+		h.people.SignOut(c.device)
+		c.send(Message{Type: TypeSignOut})
+
+	case TypeSay, TypeVoice, TypeReact, TypeKey, TypeResume, TypeLeave, TypeSave, TypeUnsave:
 		rm := h.roomOf(c.device)
 		switch {
 		case rm != nil:

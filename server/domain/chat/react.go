@@ -1,5 +1,10 @@
 package chat
 
+import (
+	"strings"
+	"unicode/utf8"
+)
+
 // MaxReactBytes bounds a reaction's plaintext: one emoji, in UTF-8. The
 // longest are ZWJ sequences and subdivision flags, up to ~35 bytes.
 const MaxReactBytes = 64
@@ -38,4 +43,10 @@ func (l *Log) React(seq int, from Seat, r Reaction) (Entry, bool) {
 // Reacted reports whether anyone reacted to e.
 func (e Entry) Reacted() bool {
 	return e.Reacts[0].Cipher != "" || e.Reacts[1].Cipher != ""
+}
+
+// ValidEmoji reports whether text can be a reaction in a contact's chat,
+// which isn't encrypted: one emoji, at most MaxReactBytes of UTF-8.
+func ValidEmoji(text string) bool {
+	return text != "" && len(text) <= MaxReactBytes && utf8.ValidString(text) && !strings.ContainsAny(text, " \t\n")
 }

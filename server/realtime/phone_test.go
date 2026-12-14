@@ -23,7 +23,7 @@ type phone struct {
 // string, so each test client can be its own phone.
 func testHub(t *testing.T) (*Hub, string) {
 	t.Helper()
-	h := NewHub(newMemorySafety(), newMemorySaved(), newMemoryCounter())
+	h := NewHub(newMemorySafety(), newMemorySaved(), newMemoryCounter(), noContacts{})
 
 	return h, serve(t, h)
 }
