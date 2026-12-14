@@ -127,6 +127,7 @@ There is no reliable public data on how long stranger chats last (one vendor cla
   - While it waits for an answer (yours or theirs), the card floats over the composer, so it can't scroll out of reach (owner, 2026-12-14: in the chat it scrolled away and people thought it was broken). Once saved it stays in the chat where it was asked, and the person icon scrolls back to it.
   - One ask per chat. A no, or taking the ask back, closes it for that chat and tells nobody.
   - Once saved, each can name the other privately ("Kenalan dari Jepang" until then).
+  - From then on the other person goes by that name, never "Orang asing": in the stranger chat's header, the call and game screens, and the reply bar ("Bales {name}"), also in the contact's chat. A new name shows at once. Fixed 2026-12-15.
   - A "Kontak" button on home (with the number of new messages) opens the list: name, last message, time, unread count, and the sign-in card under it.
   - A contact's chat has text, voice notes, reactions and replies, and keeps leveling from where the stranger chat stopped. Its ⋯ menu: rename, delete (for both, history too), block, report.
   - Contact chats skip end-to-end encryption. The stranger chat before saving isn't kept.

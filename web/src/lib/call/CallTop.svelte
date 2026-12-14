@@ -1,5 +1,6 @@
 <script lang="ts">
   import { chat } from '$lib/chat/chat.svelte';
+  import { partnerName } from '$lib/contacts/partner.svelte';
   import Flag from '$lib/components/Flag.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
@@ -16,7 +17,7 @@
   </button>
   <div class="who">
     {#if call.live}
-      <p class="name">{i18n.t('stranger')}{#if chat.country}<span class="flag"><Flag country={chat.country} /></span>{/if}</p>
+      <p class="name">{partnerName()}{#if chat.country}<span class="flag"><Flag country={chat.country} /></span>{/if}</p>
       <p class="sub"><Clock since={call.since} /></p>
     {:else}
       <p class="name">{i18n.t('callLabel')}</p>

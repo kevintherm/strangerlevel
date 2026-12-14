@@ -42,6 +42,10 @@ test('two strangers save each other at Lv 2, then talk again from Contacts', asy
     await alice.page.getByLabel('Give them a name').fill('Coffee friend');
     await alice.page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(alice.page.getByText('Name saved.')).toBeVisible();
+    // Once saved, the header shows the contact's name: Alice's at once, Bob's default.
+    await expect(alice.page.getByText('Coffee friend', { exact: true })).toBeVisible();
+    await expect(bob.page.getByText(/^Acquaintance/).first()).toBeVisible();
+    for (const phone of [alice, bob]) await expect(phone.page.getByText('Stranger', { exact: true })).toBeHidden();
 
     // The card stays where it was asked: later messages go under it, also after a reload.
     await sendMessage(bob.page, 'said after saving');
@@ -72,6 +76,11 @@ test('two strangers save each other at Lv 2, then talk again from Contacts', asy
     await expect(bob.page.getByText('hi again, it is me')).toBeVisible();
     await sendMessage(bob.page, 'nice to see you back');
     await expect(alice.page.getByText('nice to see you back')).toBeVisible();
+    // A reply names the contact, not "the stranger".
+    await alice.page.locator('[data-seq]').filter({ hasText: 'nice to see you back' }).getByRole('button', { name: 'Reply', exact: true }).focus();
+    await alice.page.keyboard.press('Enter');
+    await expect(alice.page.getByRole('status').filter({ hasText: 'Replying to Coffee friend' })).toBeVisible();
+    await alice.page.keyboard.press('Escape');
 
     // A reload stays in the chat, and its history comes back from the server.
     await bob.page.reload();

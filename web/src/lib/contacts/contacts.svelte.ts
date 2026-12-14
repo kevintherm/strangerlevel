@@ -45,7 +45,11 @@ class Contacts {
 
   save() { socket.send({ t: 'save' }); }
   unsave() { socket.send({ t: 'unsave' }); }
-  rename(id: number, name: string) { socket.send({ t: 'rename', contact: id, name }); }
+  rename(id: number, name: string) {
+    const k = this.find(id);
+    if (k) k.name = name;
+    socket.send({ t: 'rename', contact: id, name });
+  }
   forget(id: number) { socket.send({ t: 'forget', contact: id }); }
   block(id: number) { socket.send({ t: 'block', contact: id }); }
   report(id: number, reason: ReportReason) { socket.send({ t: 'report', contact: id, reason }); }

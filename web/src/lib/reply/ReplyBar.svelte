@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '$lib/components/Icon.svelte';
   import { talking } from '$lib/chat/talk.svelte';
+  import { savedName } from '$lib/contacts/partner.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { dim } from '$lib/motion';
   import QuoteText from './QuoteText.svelte';
@@ -10,8 +11,10 @@
   const q = $derived(quoted(talking.now.items, reply.to));
   const label = $derived(
     q?.kind === 'answer'
-      ? q.from === 'me' ? 'replyToYourAnswer' : 'replyToAnswer'
-      : q?.from === 'me' ? 'replyToYou' : 'replyToThem',
+      ? i18n.t(q.from === 'me' ? 'replyToYourAnswer' : 'replyToAnswer')
+      : q?.from === 'me'
+        ? i18n.t('replyToYou')
+        : savedName() ? i18n.t('replyToName', { name: savedName()! }) : i18n.t('replyToThem'),
   );
 </script>
 
@@ -20,7 +23,7 @@
 <div class="bar" role="status" in:dim>
   <Icon name="reply" />
   <div class="copy">
-    <p class="who">{i18n.t(label)}</p>
+    <p class="who">{label}</p>
     <p class="text"><QuoteText {q} /></p>
   </div>
   <button type="button" aria-label={i18n.t('replyCancel')} onclick={() => (reply.to = 0)}>

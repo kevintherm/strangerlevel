@@ -7,6 +7,7 @@
   import LevelRow from './LevelRow.svelte';
   import SaveButton from '$lib/contacts/SaveButton.svelte';
   import CallButton from '$lib/call/CallButton.svelte';
+  import { partnerName } from '$lib/contacts/partner.svelte';
 
   let {
     onclose,
@@ -36,7 +37,7 @@
     </button>
     <Avatar country={chat.country} dim={!status.live} />
     <div class="text">
-      <p class="name">{i18n.t('stranger')}</p>
+      <p class="name">{partnerName()}</p>
       <p class="status"><span class="dot" class:live={status.live}></span>{status.text}</p>
     </div>
     <SaveButton {onsave} />

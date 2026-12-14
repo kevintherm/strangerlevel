@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { partnerName } from '$lib/contacts/partner.svelte';
   import { chat } from '$lib/chat/chat.svelte';
   import Flag from '$lib/components/Flag.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -27,7 +28,7 @@
     <span class="vs">vs</span>
     <div class="side">
       <span class="face them">?{#if chat.country}<span class="flag"><Flag country={chat.country} /></span>{/if}</span>
-      <b>{i18n.t('stranger')}</b>
+      <b>{partnerName()}</b>
     </div>
   </div>
   <div class="score">
