@@ -36,7 +36,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 |---|---|---|
 | Matching | Random 1:1 stranger, anonymous, no account to start | DECIDED |
 | Leveling | 4 levels; each unlocks more ways to talk | DECIDED |
-| Level visibility | The level, its bar and the count ("8 / 12") stay in the chat header the whole chat (owner, 2026-12-14; it used to show only at milestones). Every counted turn, from either person, pops a "+1" by the count and flashes the bar, with a short buzz on Android. A message that doesn't count gets nothing; after someone's 3rd message in a row, a tip says once per chat that XP grows again when the other replies. The hint line shows after a milestone (halfway, level up) and in the last 2 turns before a level ("2 lagi, voice note kebuka"). Screen readers hear the hints, not every +1. Built 2026-12-14 | DECIDED |
+| Level visibility | The level, its bar and the count ("8 / 12") stay in the chat header the whole chat (owner, 2026-12-14; it used to show only at milestones). Past Lv 4 the count keeps going with a 50-turn bar (`level.BeyondStep`) and a milestone hint every 50 turns ("Udah {n} balasan bareng"), no new levels, in both stranger and contact chats (owner, 2026-12-14). Every counted turn, from either person, pops a "+1" by the count and flashes the bar, with a short buzz on Android. A message that doesn't count gets nothing; after someone's 3rd message in a row, a tip says once per chat that XP grows again when the other replies. The hint line shows after a milestone (halfway, level up, every 50 turns past Lv 4) and in the last 2 turns before a level ("2 lagi, voice note kebuka"). Screen readers hear the hints, not every +1. Built 2026-12-14 | DECIDED |
 | XP source | Balanced back-and-forth: XP only grows when **both** people keep talking; one side spamming doesn't level up | DECIDED (formula PROPOSED below) |
 | Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read. Saved contacts' chats are the exception (see "Contacts and history") | DECIDED |
 | Encryption notice | The chat says so (owner, 2026-12-14): under the start time, "6 pesan pertama belum terenkripsi"; right after the 6th message, a notice "Mulai dari sini, terenkripsi end-to-end" that opens a sheet on why (reports), what's locked, and that saving contacts ends it. Built 2026-12-14 | DECIDED |
@@ -61,7 +61,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 |---|---|---|---|
 | 1 | Orang asing | Strangers | Text chat, **reactions** (stickers parked, see below) |
 | 2 | Kenalan | Acquaintances | Voice notes (+ save as contacts: PROPOSED) |
-| 3 | Teman | Friends | Games together (Doodle Duel, Word Chain, Ngobrol cards) |
+| 3 | Teman | Friends | Games together (Doodle Duel, Word Chain, Quiz Duel, Four in a Row, Ngobrol cards) |
 | 4 | Dekat | Close | Video call |
 
 The code's copy of this table is `server/domain/level/level.go`; change both together.
@@ -169,7 +169,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - Read them on the server with `./app stats` (`--days 30` for more).
 - Per-device counts aren't kept. Bans have their own table.
 
-### Lv 3 games (DECIDED: "Lv 3 game mode" mockup approved 2026-12-14, Doodle Duel and Word Chain built the same day)
+### Lv 3 games (DECIDED: "Lv 3 game mode" and "Past Lv 4, reacting in games, new games" mockups approved and built 2026-12-14)
 
 - Owner, 2026-12-14: game names stay **English**; **no truth or dare** (in a stranger chat, dares push toward sharing photos or socials). Games must feel like a real product, like Hago, not a chat feature.
 - The first mockup ("Lv 3 games": game cards in the chat) was too light; "Lv 3 game mode" replaces its list.
@@ -182,12 +182,16 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
   - **Word Chain**: Indonesian sambung kata. The next word starts with the last letter of the one before; 3 letters at least, no repeats, and it must be in the app's word list.
     - A refused word says why and the turn goes on. Running out of time loses a life and passes the turn.
     - 10 s a turn, down to 5 s as the chain grows. 3 lives each. A chain of 80 ends the game: most lives wins.
-  - Later: a quick quiz, four in a row.
+    - Tapping the other person's word opens the 6 quick reactions (`game{act: react}`, encrypted with the room key); a badge sits on the word and floats up in a short burst on their phone. Not a turn. Built 2026-12-14.
+  - **Quiz Duel**: 7 questions, 10 s each, same question for both. Faster right answer scores more (up to 100 + 20 per second left). About 150 bilingual general-knowledge questions written for the app (`server/domain/game/quiz_q1.go`, `quiz_q2.go`), nothing about either person. Built 2026-12-14.
+  - **Four in a Row**: 7×6 board, 20 s a move, 4 in a row wins (full board ties). Both players can chat from the dock while playing. Built 2026-12-14.
 - **Ngobrol**: cards in the chat, no clock, no winner. Built 2026-12-14 ("bikin Ngobrol cards juga").
   - **Same Question**: 5 rounds, each a question a little deeper than the last (`server/domain/game/talk_lines.go`, written for the app; none asks for a name, place, photo or account). The message field answers it ("Jawab Same Question" above it; × goes back to chatting, "Jawab" on the card comes back). Both answers open at once; "Lanjut" needs both, "Udahan" ends it. Each finished round stays in the chat where it was asked.
   - **This or That**: 5 quick picks between two things (about 120 pairs, written for the app; `talk_lines.go`, `talk_pairs.go`). The card shows which rounds matched ("Sama" / "Beda"), then "4 / 5 pilihan kalian sama" and "Main lagi", which asks again.
   - **Two Truths and a Lie**: the asker writes three things and marks the lie, in a sheet that says not to write names, places or accounts. The other taps once; then they write ("Gantian kamu yang nulis"). The writing sheet isn't in the mockup.
-  - Typed answers and lines are end-to-end encrypted with the room key: the server keeps them for the round and can't read them. Picks, which line is the lie and the guess are readable, so the server can run the game.
+  - **Rate It**: 5 rounds, rate a thing 1–10; both numbers open together. About 60 bilingual things written for the app (`server/domain/game/talk_rate.go`). Built 2026-12-14.
+  - **Reacting and replying to answers** (built 2026-12-14): each revealed answer (Same Question answers, This or That rounds, Two Truths lines once the lie is out, Rate It rounds) gets a unique negative room ref (`-1, -2, …`), so it takes encrypted reactions and swipe-to-reply (quoting "Jawaban dia" / "Jawaban kamu") just like chat messages.
+  - Typed answers and lines are end-to-end encrypted with the room key: the server keeps them for the round and can't read them. Picks, ratings, which line is the lie and the guess are readable, so the server can run the game.
   - One game at a time: while a Ngobrol game is on, the game sheet says to finish it first.
   - Not kept over a deploy, like a game in progress.
 - The other is asked first (a card in the chat: Main / Nggak dulu; the asker can take it back). Then a versus screen with the score, 3-2-1, the game.
@@ -196,12 +200,12 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - The score lasts the chat and survives a deploy; a game in progress doesn't (it's dropped at a deploy). Not carried over to contacts yet.
 - No coins, no shop, no public rooms. Game moves don't count as turns for XP. Moves and drawings are readable by the server so it can judge.
 - Word lists: written for the app, not taken from a dictionary. About 300 things to draw (`server/domain/game/words.go`, `words_more.go`), about 90 Same Question questions (`talk_lines.go`, `talk_more.go`) and about 4,500 common Indonesian root words for Word Chain (`kata.txt`; tripled 2026-12-14 after testers hit everyday words it didn't have). A word with an affix ("makanan") isn't in it, so the refusal says to try a root word. A bigger open-licence dictionary needs the owner's OK first.
-- Counted daily: games started, per game (`games_doodle`, `games_chain`, `games_same`, `games_thisor`, `games_truths`).
+- Counted daily: games started, per game (`games_doodle`, `games_chain`, `games_quiz`, `games_four`, `games_same`, `games_thisor`, `games_truths`, `games_rate`).
 - Open: live voice during games; games in contact chats.
 
 ### Lv 4 video call (DECIDED: mockup approved 2026-12-14, built the same day)
 
-- A camera button in the stranger chat's header. Below Lv 4 it's locked; a tap says "Video call kebuka di Lv 4" over the composer. At Lv 4 the header shows "Level tertinggi" in place of the count.
+- A camera button in the stranger chat's header. Below Lv 4 it's locked; a tap says "Video call kebuka di Lv 4" over the composer. Past Lv 4 the turn count keeps climbing every 50 turns (§2 "Level visibility").
 - The button opens a sheet first (you check your camera first; their video starts blurred; nothing is recorded), then "Ajak video call".
   - The sheet's third line in the mockup said the video doesn't go through our server. That's not true when the relay is used, so it says "Videonya nggak direkam di mana pun" instead.
 - The other gets a card in the chat (Angkat / Nggak dulu) and a short buzz on Android. A no, or 30 s without an answer (`call.RingFor`), ends it quietly.
@@ -482,41 +486,26 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 2. **Games** (§2, "Lv 3 games"): live voice during games or not; games in contacts' chats or not; whether to bring in a bigger Indonesian dictionary for Word Chain.
 3. **Video calls** (§2, "Lv 4 video call"): video calls with saved contacts or not; a time limit per call or not.
 4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
-5. **Past Lv 4, reacting in games, new games** (owner asked 2026-12-14; mockup "Past Lv 4, reacting in games, new games" on the canvas, waiting for the owner's OK). PROPOSED: past Lv 4 the count keeps going with a hint every 50 turns, no new levels; their answers in Ngobrol cards take reactions and replies like messages, and their Word Chain words take reactions; three new games: Quiz Duel and Four in a Row (Adu), Rate It (Ngobrol).
-6. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+5. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
 
 ## 8. Next up (the plan, written 2026-12-14)
 
-Where things stand: Lv 1–4 are built and pushed (text, reactions, replies, voice notes, contacts, games, video calls, safety, stats). Nothing runs on the real VPS yet. In order:
+Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, Word Chain reactions, Quiz Duel, Four in a Row and Rate It are built and pushed (text, reactions, replies, voice notes, contacts, 8 games, video calls, safety, stats). Nothing runs on the real VPS yet. In order:
 
-### A. Waiting for the owner's OK (mockup on the canvas)
+### A. Launch (needs the owner first)
 
-"Past Lv 4, reacting in games, new games" (§7 item 5). Build only what the owner approves, each piece with its Go two-client test and Playwright test, then `npm run check`, commit, push.
-
-1. **XP past Lv 4.** Server: past `level.Max`, `Turns.Next()` returns the next multiple of 50 (today 0) and `level.Milestone` gives a milestone at each one; check the contact chat carries it. Phone: `LevelRow.svelte` shows the count and +1 past Lv 4, the bar per 50, the hint "Udah {n} balasan bareng" (new i18n keys). No new levels.
-2. **Reacting and replying to their answers.**
-   - Ngobrol answers (Same Question, Rate It, This or That picks, Two Truths lines once the lie is out): give each revealed answer an address (game round + seat), add `react` with that address (encrypted like message reactions, `chat.MaxReactBytes`), kept in the round's state and sent with the talk view. Reply: `re` points at the answer; the quote reads "Jawaban dia".
-   - Word Chain: `game{act: react}` with the word's index, encrypted emoji; badge on the word, a short burst on the other phone. Not a turn.
-3. **New games** (names in English):
-   - **Quiz Duel** (Adu): 7 questions, 10 s each, same question for both, a right answer scores more the faster it is. Needs about 150 questions written for the app (`server/domain/game/quiz*.go`), nothing about either person.
-   - **Four in a Row** (Adu): 7×6 board, 20 s a move, 4 in a row wins; the waiting player's field sends chat.
-   - **Rate It** (Ngobrol): 5 rounds, rate a thing 1–10, both numbers open together; about 60 things written for the app.
-   - Each: rules in `server/domain/game`, the room in `server/realtime`, the view, the game list entry, daily counter (`games_quiz`, `games_four`, `games_rate`), AGENTS.md §2 update.
-
-### B. Launch (needs the owner first)
-
-1. **Domain** (owner): buy it, put it on a Cloudflare account the owner controls (§7 item 6).
+1. **Domain** (owner): buy it, put it on a Cloudflare account the owner controls (§7 item 5).
 2. **First VPS deploy**: SSH access to Sumopod, Caddy as its own service, `server/.env` (APP_KEY, APP_URL, Google OAuth if wanted), firewall open for 80/443, the relay's UDP 18001–18002 and 49160–49400, `TURN_PUBLIC_IP`/`TURN_HOST` set. Then `DEPLOY_HOST=user@vps sh deploy/deploy.sh` and check a deploy keeps a chat alive.
 3. **Bot check** (decided, §2 item 9, not built): Cloudflare Turnstile, invisible, once a day for a new device, before matching. Needs the domain for its keys.
 4. **Privacy policy** (decided, §2 item 4, not built): a new page, so mockup first. Says what's kept: anonymous device ID, reports for 30 days, saved contacts' chats readable on the server.
 5. **Real-phone pass**: iPhone Safari (voice note format, swipe-to-reply against the back gesture), and a video call between two mobile networks through the relay.
 
-### C. Offered, not decided
+### B. Offered, not decided
 
 - A testing-only setting for Google's public STUN server, so calls connect across Wi-Fi networks before the VPS. Off by default: it shows each phone's IP to Google.
 - A short "how to play" for Word Chain before the first game (testers asked how it works). Needs a mockup.
 
-### D. Local testing notes
+### C. Local testing notes
 
 - The local app runs behind a Cloudflare quick tunnel; its link changes each time the tunnel starts. Restart the app with SIGTERM: rooms are saved and picked up again.
 - To raise a test room's level, the agent has used a throwaway `dev:turns` command (never committed): stop the app so it saves rooms, raise `Turns.Count` in `saved_rooms`, start the app. Thresholds: 12, 40, 100.
