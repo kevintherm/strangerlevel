@@ -7,16 +7,18 @@ import (
 )
 
 const (
-	FourCols = 7
-	FourRows = 6
-	FourTime = 20 * time.Second
+	FourCols  = 7
+	FourRows  = 6
+	FourTime  = 20 * time.Second
+	FourPause = 1800 * time.Millisecond
 )
 
 type fourState struct {
 	board [FourRows][FourCols]int // 0 empty, 1 seat 0, 2 seat 1
 	turn  chat.Seat
 	moves int
-	last  int // last column dropped, -1 before the first move
+	last  int   // last column dropped, -1 before the first move
+	win   []int // cell indices (r*7 + c) of the winning line
 }
 
 // FourTurn is whose move it is in Four in a Row.
@@ -27,6 +29,9 @@ func (m *Match) FourMoves() int { return m.four.moves }
 
 // FourLast is the column of the most recent drop, or -1.
 func (m *Match) FourLast() int { return m.four.last }
+
+// FourWin is the cell indices of the winning line during the end pause.
+func (m *Match) FourWin() []int { return m.four.win }
 
 // FourBoard encodes the 6×7 board from seat to's point of view: '0' empty,
 // '1' mine, '2' theirs, top row first.
@@ -71,14 +76,15 @@ func (m *Match) Drop(from chat.Seat, col int, now time.Time) bool {
 	m.four.moves++
 	m.four.last = col
 
-	if m.fourWon(row, col, mark) {
+	if win := m.fourWon(row, col, mark); len(win) >= 4 {
+		m.four.win = win
 		m.Winner = int(from)
-		m.finish()
+		m.Phase, m.Until = Pause, now.Add(FourPause)
 		return true
 	}
 	if m.four.moves >= FourRows*FourCols {
 		m.Winner = Tie
-		m.finish()
+		m.Phase, m.Until = Pause, now.Add(FourPause)
 		return true
 	}
 	m.four.turn = from.Other()
@@ -97,23 +103,23 @@ func (m *Match) fourTimeout() {
 	m.finish()
 }
 
-func (m *Match) fourWon(row, col, mark int) bool {
+func (m *Match) fourWon(row, col, mark int) []int {
 	dirs := [4][2]int{{0, 1}, {1, 0}, {1, 1}, {1, -1}}
 	for _, d := range dirs {
-		count := 1
+		line := []int{row*FourCols + col}
 		for _, sign := range [2]int{1, -1} {
 			for step := 1; step < 4; step++ {
 				r, c := row+d[0]*sign*step, col+d[1]*sign*step
 				if r < 0 || r >= FourRows || c < 0 || c >= FourCols || m.four.board[r][c] != mark {
 					break
 				}
-				count++
+				line = append(line, r*FourCols+c)
 			}
 		}
-		if count >= 4 {
-			return true
+		if len(line) >= 4 {
+			return line
 		}
 	}
 
-	return false
+	return nil
 }

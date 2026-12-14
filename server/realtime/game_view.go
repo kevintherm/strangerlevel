@@ -40,7 +40,8 @@ type GameView struct {
 type FourView struct {
 	Board string `json:"board"` // 42 chars: '0' empty, '1' mine, '2' theirs
 	Moves int    `json:"moves"`
-	Last  int    `json:"last"` // last column dropped, or -1
+	Last  int    `json:"last"`          // last column dropped, or -1
+	Win   []int  `json:"win,omitempty"` // winning 4-in-a-row cell indices during pause
 }
 
 // QuizView is one Quiz Duel question as a seat sees it.
@@ -165,9 +166,9 @@ func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
 		}
 	case m.Kind == game.Four && m.Phase != game.Versus:
 		v.Turn = m.FourTurn() == to && m.Phase == game.Playing
-		v.Four = &FourView{Board: m.FourBoard(to), Moves: m.FourMoves(), Last: m.FourLast()}
+		v.Four = &FourView{Board: m.FourBoard(to), Moves: m.FourMoves(), Last: m.FourLast(), Win: m.FourWin()}
 	}
-	if m.Phase == game.Over {
+	if m.Phase == game.Over || (m.Kind == game.Four && m.Phase == game.Pause) {
 		v.Result = map[int]string{int(to): "win", int(to.Other()): "lose", game.Tie: "tie"}[m.Winner]
 	}
 

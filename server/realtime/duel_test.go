@@ -117,8 +117,14 @@ func TestFourInARowDropAndWin(t *testing.T) {
 			}
 			continue
 		}
-		if va.Phase != "over" || va.Result != "win" || vb.Result != "lose" || va.Wins.Me != 1 || va.Each[string(game.Four)].Me != 1 {
-			t.Fatalf("win a=%+v b=%+v", va, vb)
+		if va.Phase != "pause" || va.Result != "win" || vb.Result != "lose" || len(va.Four.Win) != 4 {
+			t.Fatalf("pause a=%+v b=%+v", va, vb)
+		}
+		advanceMatch(t, h, "device-a")
+		overA := a.expect(TypeGame).Play
+		overB := b.expect(TypeGame).Play
+		if overA.Phase != "over" || overA.Result != "win" || overB.Result != "lose" || overA.Wins.Me != 1 || overA.Each[string(game.Four)].Me != 1 {
+			t.Fatalf("win a=%+v b=%+v", overA, overB)
 		}
 	}
 }

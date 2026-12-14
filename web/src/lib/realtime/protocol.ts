@@ -135,7 +135,7 @@ export type GameView = {
   turn?: boolean;
   lives: Pair;
   quiz?: QuizView;
-  four?: { board: string; moves: number; last: number };
+  four?: { board: string; moves: number; last: number; win?: number[] };
   talk?: TalkView;
 };
 

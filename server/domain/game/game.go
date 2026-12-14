@@ -97,6 +97,8 @@ func (m *Match) Tick(now time.Time) bool {
 		m.chainTimeout(now)
 	case m.Phase == Pause && m.Kind == Quiz:
 		m.nextQuizRound(now)
+	case m.Phase == Pause && m.Kind == Four:
+		m.finish()
 	case m.Phase == Pause:
 		m.nextRound(now)
 	}
