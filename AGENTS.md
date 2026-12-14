@@ -48,7 +48,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Country | Each user's country flag is shown, from Cloudflare's `CF-IPCountry` | DECIDED |
 | Flags | Image assets for all countries (not hand-drawn shapes), from `flag-icons` (MIT), one file per country, loaded only when shown | DECIDED |
 | Stranger reveal | **Unblur by level.** What unblurs: owner's leaning is a photo, asked for only once saving as contacts is unlocked and the person has logged in | DECIDED (what: owner's tentative idea, confirm before building) |
-| Video calls | Yes, but **after the baseline works** (text, levels, voice notes) | DECIDED |
+| Video calls | Yes, but **after the baseline works** (text, levels, voice notes). Mockup "Lv 4 video call" on the canvas (2026-12-14): a camera button in the header from Lv 4, the other is asked first, your own camera shows while it rings, their video starts blurred until you tap, the chat goes on over the call, and the call stays in the chat as a card. Waiting for the owner's OK; no code until then | DECIDED (mockup: PROPOSED) |
 | Moderation and age | The "Safety and law" plan below, agreed by the owner, except PSE registration | DECIDED |
 | Monetization | None for now | DECIDED |
 | Analytics | Measure **all** of: time in chat, level reached, rejoin use (plus skips) | DECIDED (how: PROPOSED below) |
