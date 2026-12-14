@@ -11,11 +11,13 @@
   // whose turn, and the time left (a pill for Doodle Duel, a ring for Word Chain).
   const time = secondsLeft();
   const v = $derived(games.view);
-  const chain = $derived(v.kind === 'chain');
+  const ring = $derived(v.kind === 'chain' || v.kind === 'quiz');
   const sub = $derived(
-    chain
+    v.kind === 'chain'
       ? i18n.t(v.turn ? 'gameYourTurn' : 'gameTheirTurn')
-      : i18n.t('gameRound', { n: v.round ?? 1, of: v.rounds ?? 4 }),
+      : v.kind === 'quiz'
+        ? i18n.t('gameQuizRound', { n: v.round ?? 1, of: v.rounds ?? 7 })
+        : i18n.t('gameRound', { n: v.round ?? 1, of: v.rounds ?? 4 }),
   );
   // The ring empties over the turn: Word Chain turns last 5 to 10 seconds.
   let full = $state(1);
@@ -34,7 +36,7 @@
       <h1>{gameNames[v.kind ?? 'doodle']}</h1>
       <p>{sub}</p>
     </div>
-    {#if v.phase === 'play' && chain}
+    {#if v.phase === 'play' && ring}
       <div class="ring" role="timer" aria-label={i18n.t('gameSecondsLeft', { n: time.left })}>
         <svg width={tokens.size.touch} height={tokens.size.touch} aria-hidden="true">
           <circle class="track" cx="50%" cy="50%" {r} />

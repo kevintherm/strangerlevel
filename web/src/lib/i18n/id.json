@@ -417,5 +417,10 @@
   "reactWord": "Reaksi buat kata dia",
   "gameRateAbout": "Kasih nilai 1 sampai 10.",
   "talkRatePrompt": "Seberapa suka kamu, 1 sampai 10?",
-  "talkRateLabel": "Nilai kamu"
+  "talkRateLabel": "Nilai kamu",
+  "gameQuizAbout": "Jawab paling cepet, poin paling gede.",
+  "gameQuizHow": "7 soal, 10 detik tiap soal. Makin cepet bener, makin gede poinnya.",
+  "gameQuizRound": "Soal {n} dari {of}",
+  "gameQuizRight": "Bener",
+  "gameQuizTheyAnswered": "Dia udah jawab"
 }

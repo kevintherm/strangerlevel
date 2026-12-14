@@ -1,0 +1,100 @@
+package game
+
+func init() {
+	quizPool = append(quizPool, quizPart1...)
+}
+
+func qq(catID, catEN, qID, qEN string, o0i, o0e, o1i, o1e, o2i, o2e, o3i, o3e string, a int) QuizQuestion {
+	return QuizQuestion{
+		Cat: Line{ID: catID, EN: catEN},
+		Q:   Line{ID: qID, EN: qEN},
+		Options: [4]Line{
+			{ID: o0i, EN: o0e}, {ID: o1i, EN: o1e},
+			{ID: o2i, EN: o2e}, {ID: o3i, EN: o3e},
+		},
+		Answer: a,
+	}
+}
+
+func qs(catID, catEN, qID, qEN, o0, o1, o2, o3 string, a int) QuizQuestion {
+	return qq(catID, catEN, qID, qEN, o0, o0, o1, o1, o2, o2, o3, o3, a)
+}
+
+// 75 general-knowledge questions (part 1 of 2), written for the app.
+var quizPart1 = []QuizQuestion{
+	qs("Geografi", "Geography", "Ibu kota Australia itu…", "The capital of Australia is…", "Sydney", "Canberra", "Melbourne", "Perth", 1),
+	qs("Geografi", "Geography", "Sungai terpanjang di Indonesia adalah…", "The longest river in Indonesia is…", "Mahakam", "Kapuas", "Musi", "Bengawan Solo", 1),
+	qs("Geografi", "Geography", "Danau terbesar di Indonesia adalah…", "The largest lake in Indonesia is…", "Danau Toba", "Danau Singkarak", "Danau Poso", "Danau Sentani", 0),
+	qs("Geografi", "Geography", "Ibu kota Kanada adalah…", "The capital of Canada is…", "Toronto", "Vancouver", "Ottawa", "Montreal", 2),
+	qs("Geografi", "Geography", "Negara terkecil di dunia adalah…", "The smallest country in the world is…", "Monako", "Vatikan", "San Marino", "Nauru", 1),
+	qs("Geografi", "Geography", "Gunung tertinggi di Pulau Jawa adalah…", "The highest mountain on Java is…", "Merapi", "Slamet", "Semeru", "Lawu", 2),
+	qs("Geografi", "Geography", "Ibu kota Brasil adalah…", "The capital of Brazil is…", "Rio de Janeiro", "Sao Paulo", "Brasilia", "Salvador", 2),
+	qs("Geografi", "Geography", "Samudra terluas di bumi adalah…", "The largest ocean on Earth is…", "Atlantik", "Hindia", "Pasifik", "Arktik", 2),
+	qs("Geografi", "Geography", "Gurun terluas di dunia (non-kutub) adalah…", "The largest hot desert in the world is…", "Gobi", "Sahara", "Kalahari", "Arabia", 1),
+	qs("Geografi", "Geography", "Ibu kota Korea Selatan adalah…", "The capital of South Korea is…", "Busan", "Incheon", "Seoul", "Daegu", 2),
+	qs("Geografi", "Geography", "Negara yang dijuluki Negeri Matahari Terbit…", "Which country is the Land of the Rising Sun?", "Thailand", "Jepang", "Vietnam", "Tiongkok", 1),
+	qs("Geografi", "Geography", "Selat yang memisahkan Jawa dan Sumatra adalah…", "Which strait separates Java and Sumatra?", "Selat Bali", "Selat Sunda", "Selat Malaka", "Selat Makassar", 1),
+	qs("Geografi", "Geography", "Ibu kota Turki adalah…", "The capital of Turkey is…", "Istanbul", "Izmir", "Ankara", "Antalya", 2),
+	qs("Geografi", "Geography", "Benua terkecil di dunia adalah…", "The smallest continent is…", "Eropa", "Antartika", "Australia", "Amerika Selatan", 2),
+	qs("Geografi", "Geography", "Pulau terbesar di dunia adalah…", "The largest island in the world is…", "Kalimantan", "Madagaskar", "Greenland", "Papua", 2),
+	qs("Geografi", "Geography", "Ibu kota Selandia Baru adalah…", "The capital of New Zealand is…", "Auckland", "Wellington", "Christchurch", "Queenstown", 1),
+	qs("Geografi", "Geography", "Sungai Nil bermuara ke laut…", "The Nile River flows into which sea?", "Laut Merah", "Laut Mediterania", "Laut Hitam", "Laut Arab", 1),
+	qs("Geografi", "Geography", "Candi Borobudur terletak di kabupaten…", "Borobudur temple is in which regency?", "Sleman", "Klaten", "Magelang", "Boyolali", 2),
+	qs("Geografi", "Geography", "Ibu kota Swiss adalah…", "The capital of Switzerland is…", "Zurich", "Jenewa", "Bern", "Basel", 2),
+	qs("Geografi", "Geography", "Negara dengan garis pantai terpanjang di dunia…", "Which country has the longest coastline?", "Indonesia", "Rusia", "Kanada", "Australia", 2),
+	qs("Geografi", "Geography", "Ibu kota Vietnam adalah…", "The capital of Vietnam is…", "Ho Chi Minh", "Hanoi", "Da Nang", "Hue", 1),
+	qs("Geografi", "Geography", "Pegunungan Andes terletak di benua…", "The Andes mountains are on which continent?", "Asia", "Eropa", "Amerika Selatan", "Afrika", 2),
+	qs("Geografi", "Geography", "Ibu kota Mesir adalah…", "The capital of Egypt is…", "Alexandria", "Kairo", "Luxor", "Giza", 1),
+	qs("Geografi", "Geography", "Pulau Komodo berada di provinsi…", "Komodo Island is in which province?", "NTB", "NTT", "Bali", "Maluku", 1),
+	qs("Geografi", "Geography", "Ibu kota Norwegia adalah…", "The capital of Norway is…", "Stockholm", "Oslo", "Helsinki", "Kopenhagen", 1),
+	qs("Sains", "Science", "Planet terdekat dari Matahari adalah…", "The closest planet to the Sun is…", "Venus", "Merkurius", "Mars", "Bumi", 1),
+	qs("Sains", "Science", "Simbol kimia untuk emas adalah…", "The chemical symbol for gold is…", "Ag", "Gd", "Au", "Go", 2),
+	qs("Sains", "Science", "Gas terbanyak di atmosfer Bumi adalah…", "The most abundant gas in Earth's air is…", "Oksigen", "Karbon dioksida", "Nitrogen", "Argon", 2),
+	qs("Sains", "Science", "Planet terbesar di tata surya adalah…", "The largest planet in our solar system is…", "Saturnus", "Jupiter", "Neptunus", "Uranus", 1),
+	qs("Sains", "Science", "Air mendidih pada suhu berapa (1 atm)?", "Water boils at what temperature (1 atm)?", "90°C", "100°C", "110°C", "80°C", 1),
+	qq("Sains", "Science", "Organ yang memompa darah di tubuh adalah…", "Which organ pumps blood through the body?", "Paru-paru", "Lungs", "Hati", "Liver", "Jantung", "Heart", "Ginjal", "Kidney", 2),
+	qs("Sains", "Science", "Rumus kimia air adalah…", "The chemical formula for water is…", "CO2", "H2O", "O2", "NaCl", 1),
+	qs("Sains", "Science", "Simbol kimia untuk besi adalah…", "The chemical symbol for iron is…", "Ir", "Be", "Fe", "In", 2),
+	qq("Sains", "Science", "Berapa jumlah tulang dewasa pada manusia (sekitar)?", "Roughly how many bones in an adult human?", "106", "106", "206", "206", "306", "306", "156", "156", 1),
+	qq("Sains", "Science", "Hewan darat tercepat di dunia adalah…", "The fastest land animal is the…", "Singa", "Lion", "Citah", "Cheetah", "Kuda", "Horse", "Rusa", "Deer", 1),
+	qs("Sains", "Science", "Planet yang dijuluki Planet Merah adalah…", "Which planet is known as the Red Planet?", "Venus", "Mars", "Jupiter", "Merkurius", 1),
+	qq("Sains", "Science", "Tumbuhan membuat makanan lewat proses…", "Plants make food through…", "Respirasi", "Respiration", "Fotosintesis", "Photosynthesis", "Fermentasi", "Fermentation", "Evaporasi", "Evaporation", 1),
+	qs("Sains", "Science", "Kecepatan cahaya di ruang hampa sekitar…", "The speed of light in vacuum is roughly…", "300 km/s", "3.000 km/s", "300.000 km/s", "30.000 km/s", 2),
+	qq("Sains", "Science", "Mineral paling keras di alam adalah…", "The hardest natural mineral is…", "Kuarsa", "Quartz", "Intan", "Diamond", "Besi", "Iron", "Granit", "Granite", 1),
+	qq("Sains", "Science", "Berapa banyak jantung yang dimiliki gurita?", "How many hearts does an octopus have?", "1", "1", "2", "2", "3", "3", "4", "4", 2),
+	qs("Sains", "Science", "Logam yang cair pada suhu ruang adalah…", "Which metal is liquid at room temperature?", "Timah", "Raksa", "Seng", "Tembaga", 1),
+	qq("Sains", "Science", "Bagian sel yang jadi pusat energi adalah…", "The powerhouse of the cell is the…", "Ribosom", "Ribosome", "Mitokondria", "Mitochondria", "Vakuola", "Vacuole", "Lisosom", "Lysosome", 1),
+	qq("Sains", "Science", "Suara tidak bisa merambat di…", "Sound cannot travel through…", "Air", "Water", "Baja", "Steel", "Ruang hampa", "Vacuum", "Udara", "Air", 2),
+	qs("Sains", "Science", "Satelit alami Bumi adalah…", "Earth's natural satellite is…", "Phobos", "Titan", "Bulan", "Europa", 2),
+	qq("Sains", "Science", "Hewan mamalia terbesar di dunia adalah…", "The largest mammal in the world is the…", "Gajah Afrika", "African elephant", "Paus biru", "Blue whale", "Jerapah", "Giraffe", "Hiu paus", "Whale shark", 1),
+	qs("Sains", "Science", "Vitamin yang dibantu sinar matahari pagi adalah…", "Which vitamin is made with morning sunlight?", "Vitamin A", "Vitamin B12", "Vitamin C", "Vitamin D", 3),
+	qs("Sains", "Science", "Simbol kimia natrium (garam) adalah…", "The chemical symbol for sodium is…", "So", "Na", "Nt", "Sm", 1),
+	qq("Sains", "Science", "Gaya yang menarik benda ke Bumi disebut…", "The force pulling objects to Earth is…", "Magnet", "Magnetism", "Gravitasi", "Gravity", "Gesekan", "Friction", "Inersia", "Inertia", 1),
+	qs("Sains", "Science", "Skala untuk mengukur kekuatan gempa adalah…", "Earthquake magnitude is measured on the…", "Kelvin", "Richter", "Beaufort", "Decibel", 1),
+	qq("Sains", "Science", "Darah manusia membawa oksigen dengan bantuan…", "Human blood carries oxygen using…", "Insulin", "Insulin", "Hemoglobin", "Hemoglobin", "Kolagen", "Collagen", "Keratin", "Keratin", 1),
+	qs("Sejarah", "History", "Indonesia merdeka pada tahun…", "Indonesia declared independence in…", "1942", "1945", "1949", "1950", 1),
+	qs("Sejarah", "History", "Piramida Giza dibangun di negara…", "The Pyramids of Giza were built in…", "Yunani", "Mesir", "Meksiko", "Irak", 1),
+	qs("Sejarah", "History", "Kapal Titanic tenggelam pada tahun…", "The Titanic sank in…", "1905", "1912", "1920", "1931", 1),
+	qs("Sejarah", "History", "Manusia pertama yang mendarat di Bulan adalah…", "The first person to walk on the Moon was…", "Yuri Gagarin", "Buzz Aldrin", "Neil Armstrong", "John Glenn", 2),
+	qs("Sejarah", "History", "Tembok Berlin runtuh pada tahun…", "The Berlin Wall fell in…", "1979", "1985", "1989", "1993", 2),
+	qs("Sejarah", "History", "Kerajaan Majapahit berpusat di wilayah…", "The Majapahit Empire was centered in…", "Jawa Timur", "Jawa Barat", "Sumatra Selatan", "Kalimantan", 0),
+	qs("Sejarah", "History", "Penemu bola lampu pijar komersial adalah…", "Who popularized the incandescent light bulb?", "Nikola Tesla", "Thomas Edison", "Isaac Newton", "Galileo", 1),
+	qs("Sejarah", "History", "Perang Dunia II berakhir pada tahun…", "World War II ended in…", "1943", "1944", "1945", "1946", 2),
+	qs("Sejarah", "History", "Sumpah Pemuda diikrarkan pada tanggal…", "Indonesia's Youth Pledge was declared on…", "17 Agustus 1928", "28 Oktober 1928", "10 November 1928", "20 Mei 1908", 1),
+	qs("Sejarah", "History", "Koloseum berada di kota…", "The Colosseum is in which city?", "Athena", "Roma", "Venesia", "Milan", 1),
+	qs("Sejarah", "History", "Mesin cetak modern di Eropa ditemukan oleh…", "The movable-type press in Europe was built by…", "Leonardo da Vinci", "Johannes Gutenberg", "Galileo", "Marconi", 1),
+	qs("Sejarah", "History", "Kerajaan Sriwijaya berpusat di…", "The Srivijaya kingdom was centered in…", "Palembang", "Makassar", "Banten", "Surabaya", 0),
+	qs("Sejarah", "History", "Siapa pelukis Mona Lisa?", "Who painted the Mona Lisa?", "Michelangelo", "Leonardo da Vinci", "Picasso", "Van Gogh", 1),
+	qs("Sejarah", "History", "Penemu telepon adalah…", "Who is credited with inventing the telephone?", "Alexander Graham Bell", "Guglielmo Marconi", "James Watt", "Wright Brothers", 0),
+	qs("Sejarah", "History", "Machu Picchu dibangun oleh peradaban…", "Machu Picchu was built by which civilization?", "Maya", "Aztek", "Inca", "Olmec", 2),
+	qs("Sejarah", "History", "Pesawat terbang bermotor pertama diterbangkan…", "The first powered airplane was flown by…", "Wright Bersaudara", "Charles Lindbergh", "Amelia Earhart", "Santos-Dumont", 0),
+	qs("Sejarah", "History", "Konferensi Asia Afrika 1955 digelar di…", "The 1955 Asian-African Conference was in…", "Jakarta", "Bandung", "Surabaya", "Yogyakarta", 1),
+	qs("Sejarah", "History", "Penemu penisilin (antibiotik) adalah…", "Who discovered penicillin?", "Louis Pasteur", "Alexander Fleming", "Marie Curie", "Robert Koch", 1),
+	qs("Sejarah", "History", "Tembok Besar dibangun terutama untuk menjaga…", "The Great Wall was built primarily in…", "Jepang", "Tiongkok", "Korea", "Mongolia", 1),
+	qs("Sejarah", "History", "Candi Prambanan adalah candi bercorak…", "Prambanan is a temple of which tradition?", "Buddha", "Hindu", "Shinto", "Tao", 1),
+	qs("Sejarah", "History", "Kompas pertama kali dikembangkan di…", "The magnetic compass was first developed in…", "Yunani", "Tiongkok", "Mesir", "India", 1),
+	qs("Sejarah", "History", "Siapa penulis teori relativitas?", "Who developed the theory of relativity?", "Isaac Newton", "Albert Einstein", "Niels Bohr", "Stephen Hawking", 1),
+	qs("Sejarah", "History", "Taj Mahal terletak di kota…", "The Taj Mahal is in which city?", "New Delhi", "Mumbai", "Agra", "Jaipur", 2),
+	qs("Sejarah", "History", "Kota kuno Pompeii terkubur letusan gunung…", "Ancient Pompeii was buried by Mount…", "Etna", "Vesuvius", "Stromboli", "Olympus", 1),
+	qs("Sejarah", "History", "Candi Borobudur dibangun pada masa dinasti…", "Borobudur was built under which dynasty?", "Majapahit", "Syailendra", "Singasari", "Mataram Islam", 1),
+}

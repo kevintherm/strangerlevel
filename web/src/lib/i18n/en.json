@@ -417,5 +417,10 @@
   "reactWord": "React to their word",
   "gameRateAbout": "Rate things from 1 to 10.",
   "talkRatePrompt": "How much do you like it, 1 to 10?",
-  "talkRateLabel": "Your rating"
+  "talkRateLabel": "Your rating",
+  "gameQuizAbout": "Faster right answer, more points.",
+  "gameQuizHow": "7 questions, 10 seconds each. Faster right answers score more.",
+  "gameQuizRound": "Question {n} of {of}",
+  "gameQuizRight": "Right",
+  "gameQuizTheyAnswered": "They answered"
 }

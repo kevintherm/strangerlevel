@@ -6,6 +6,7 @@ import type { IconName } from '$lib/components/Icon.svelte';
 export const gameNames: Record<GameKind, string> = {
   doodle: 'Doodle Duel',
   chain: 'Word Chain',
+  quiz: 'Quiz Duel',
   same: 'Same Question',
   thisor: 'This or That',
   truths: 'Two Truths and a Lie',
@@ -14,6 +15,7 @@ export const gameNames: Record<GameKind, string> = {
 export const gameIcons: Record<GameKind, IconName> = {
   doodle: 'brush',
   chain: 'chain',
+  quiz: 'quiz',
   same: 'same',
   thisor: 'thisor',
   truths: 'truths',
@@ -22,13 +24,14 @@ export const gameIcons: Record<GameKind, IconName> = {
 export const gameAbout = {
   doodle: 'gameDoodleAbout',
   chain: 'gameChainAbout',
+  quiz: 'gameQuizAbout',
   same: 'gameSameAbout',
   thisor: 'gameThisOrAbout',
   truths: 'gameTruthsAbout',
   rate: 'gameRateAbout',
 } as const satisfies Record<GameKind, string>;
 /** Adu: real-time 1v1 on the game screen. Ngobrol: a card in the chat. */
-export const kinds: GameKind[] = ['doodle', 'chain'];
+export const kinds: GameKind[] = ['doodle', 'chain', 'quiz'];
 export const talkKinds: GameKind[] = ['same', 'thisor', 'truths', 'rate'];
 
 /** "3 – 2", mine first. */

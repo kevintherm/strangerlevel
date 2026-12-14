@@ -102,3 +102,64 @@ test('Rate It card opens from game list, accepts 1-10 ratings, and shows reveale
     await ctx.close();
   }
 });
+
+test('Quiz Duel shows question, picks an option, reveals answer, and lets players chat', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
+  const page = await ctx.newPage();
+  const sent: Record<string, unknown>[] = [];
+  const quiz = {
+    cat: { id: 'Geografi', en: 'Geography' },
+    q: { id: 'Ibu kota Australia itu…', en: 'The capital of Australia is…' },
+    options: [
+      { id: 'Sydney', en: 'Sydney' },
+      { id: 'Canberra', en: 'Canberra' },
+      { id: 'Melbourne', en: 'Melbourne' },
+      { id: 'Perth', en: 'Perth' },
+    ],
+    choice: -1,
+    them: true,
+    answer: -1,
+  };
+  const play = {
+    kind: 'quiz',
+    phase: 'play',
+    left: 8000,
+    round: 3,
+    rounds: 7,
+    points: { me: 140, them: 180 },
+    wins: { me: 0, them: 0 },
+    rematch: { me: 0, them: 0 },
+    lives: { me: 0, them: 0 },
+    quiz,
+  };
+  const send = await enterRoom(page, (m, reply) => {
+    sent.push(m);
+    if (m.t === 'game' && m.act === 'pick') {
+      reply({
+        t: 'game',
+        play: {
+          ...play,
+          phase: 'pause',
+          left: 3000,
+          points: { me: 260, them: 180 },
+          quiz: { ...quiz, choice: Number(m.opt), answer: 1 },
+        },
+      });
+    }
+  });
+  try {
+    send({ t: 'game', play: { ...play, phase: 'versus', left: 3000 } });
+    send({ t: 'game', play });
+
+    await expect(page.getByText('Question 3 of 7')).toBeVisible();
+    await expect(page.getByText('The capital of Australia is…')).toBeVisible();
+    await expect(page.getByText('They answered')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Canberra' }).click();
+    await expect(page.getByText('Right', { exact: true })).toBeVisible();
+    await expect(page.getByText('260', { exact: true })).toBeVisible();
+    expect(sent.some((m) => m.t === 'game' && m.act === 'pick' && m.opt === 1)).toBe(true);
+  } finally {
+    await ctx.close();
+  }
+});

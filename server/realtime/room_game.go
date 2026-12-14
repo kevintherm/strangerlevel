@@ -80,6 +80,8 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 			r.send(from, Message{Type: TypeGame, Reason: string(res), Play: r.gameView(from, now)})
 			return
 		}
+	case "pick":
+		ok = busy && p.match.QuizPick(from, m.Opt, now)
 	case "react":
 		ok = busy && r.keysReady() && m.Text == "" && chat.ValidReact(m.Cipher, m.IV) &&
 			r.seats[from].limit.Allow(now) && p.match.ReactWord(from, m.Opt, chat.Reaction{Cipher: m.Cipher, IV: m.IV})

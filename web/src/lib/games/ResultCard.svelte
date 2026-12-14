@@ -18,7 +18,7 @@
     <span class="done">{i18n.t('gameDone')}</span>
   </div>
   <p class="big">{i18n.t(title)}</p>
-  {#if played.kind === 'doodle'}
+  {#if played.kind === 'doodle' || played.kind === 'quiz'}
     <div class="points">
       <div class="me"><span>{i18n.t('gameYou')}</span><b>{played.points.me}</b></div>
       <div><span>{i18n.t('gameThem')}</span><b>{played.points.them}</b></div>

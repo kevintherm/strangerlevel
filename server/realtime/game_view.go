@@ -31,7 +31,18 @@ type GameView struct {
 	Letter  string          `json:"letter,omitempty"` // the next word starts with it
 	Turn    bool            `json:"turn,omitempty"`   // Word Chain: yours
 	Lives   Pair            `json:"lives"`
+	Quiz    *QuizView       `json:"quiz,omitempty"` // Quiz Duel
 	Talk    *TalkView       `json:"talk,omitempty"` // a Ngobrol game (talk_view.go)
+}
+
+// QuizView is one Quiz Duel question as a seat sees it.
+type QuizView struct {
+	Cat     WordView   `json:"cat"`
+	Q       WordView   `json:"q"`
+	Options []WordView `json:"options"`
+	Choice  int        `json:"choice"`         // 0..3, or -1
+	Them    bool       `json:"them,omitempty"` // partner already answered
+	Answer  int        `json:"answer"`         // 0..3 during pause, else -1
 }
 
 // Pair is a number for each side.
@@ -129,6 +140,21 @@ func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
 		}
 		v.Letter, v.Turn = string(m.Letter()), m.Turn() == to && m.Phase == game.Playing
 		v.Lives = Pair{Me: m.Lives(to), Them: m.Lives(to.Other())}
+	case m.Kind == game.Quiz && (m.Phase == game.Playing || m.Phase == game.Pause):
+		q := m.Quiz()
+		opts := make([]WordView, 4)
+		for i, o := range q.Options {
+			opts[i] = wordOf(o)
+		}
+		ans := -1
+		if m.Phase == game.Pause {
+			ans = q.Answer
+		}
+		v.Round, v.Rounds = m.QuizRound(), game.QuizRounds
+		v.Quiz = &QuizView{
+			Cat: wordOf(q.Cat), Q: wordOf(q.Q), Options: opts,
+			Choice: m.QuizChoice(to), Them: m.QuizChoice(to.Other()) != -1, Answer: ans,
+		}
 	}
 	if m.Phase == game.Over {
 		v.Result = map[int]string{int(to): "win", int(to.Other()): "lose", game.Tie: "tie"}[m.Winner]

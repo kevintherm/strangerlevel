@@ -9,6 +9,7 @@
   import { games } from './games.svelte';
   import { gameNames } from './names';
   import Players from './Players.svelte';
+  import Quiz from './Quiz.svelte';
   import Result from './Result.svelte';
   import Versus from './Versus.svelte';
 
@@ -43,7 +44,7 @@
     <GameBar />
     <div class="board">
       <Players />
-      {#if games.view.kind === 'chain'}<Chain />{:else}<Doodle {ink} />{/if}
+      {#if games.view.kind === 'chain'}<Chain />{:else if games.view.kind === 'quiz'}<Quiz />{:else}<Doodle {ink} />{/if}
     </div>
     <GameDock bind:ink bind:height={bottom} />
   {/if}

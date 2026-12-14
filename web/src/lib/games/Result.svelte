@@ -21,7 +21,7 @@
     <h1>{i18n.t(title)}</h1>
     <p>{gameNames[v.kind ?? 'doodle']}</p>
   </div>
-  {#if v.kind === 'doodle'}
+  {#if v.kind === 'doodle' || v.kind === 'quiz'}
     <div class="points">
       <div><span>{i18n.t('gameYou')}</span><b class="mine">{v.points.me}</b></div>
       <div><span>{i18n.t('gameThem')}</span><b>{v.points.them}</b></div>

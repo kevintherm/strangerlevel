@@ -15,6 +15,7 @@ type Kind string
 const (
 	Doodle Kind = "doodle" // one draws, the other guesses
 	Chain  Kind = "chain"  // Indonesian word chain
+	Quiz   Kind = "quiz"   // 7 general-knowledge questions, faster scores more
 	Same   Kind = "same"   // Ngobrol: one question, both answer
 	ThisOr Kind = "thisor" // Ngobrol: quick picks between two things
 	Truths Kind = "truths" // Ngobrol: two truths and a lie
@@ -22,7 +23,7 @@ const (
 )
 
 // Valid reports whether k is a game the app has.
-func (k Kind) Valid() bool { return k == Doodle || k == Chain || k.Talk() }
+func (k Kind) Valid() bool { return k == Doodle || k == Chain || k == Quiz || k.Talk() }
 
 // Talk reports whether k is a Ngobrol game: played on a card in the chat,
 // with no clock and no winner.
@@ -60,6 +61,7 @@ type Match struct {
 	pick   func(n int) int
 	doodle doodle
 	chain  chainState
+	quiz   quizState
 }
 
 // Start begins a match of kind k, asked for by first. pick returns a random
@@ -77,12 +79,18 @@ func (m *Match) Tick(now time.Time) bool {
 	switch {
 	case m.Phase == Versus && m.Kind == Doodle:
 		m.startRound(now)
+	case m.Phase == Versus && m.Kind == Quiz:
+		m.startQuiz(now)
 	case m.Phase == Versus:
 		m.startChain(now)
 	case m.Phase == Playing && m.Kind == Doodle:
 		m.Phase, m.Until = Pause, now.Add(Between)
+	case m.Phase == Playing && m.Kind == Quiz:
+		m.Phase, m.Until = Pause, now.Add(QuizBetween)
 	case m.Phase == Playing:
 		m.chainTimeout(now)
+	case m.Phase == Pause && m.Kind == Quiz:
+		m.nextQuizRound(now)
 	case m.Phase == Pause:
 		m.nextRound(now)
 	}
