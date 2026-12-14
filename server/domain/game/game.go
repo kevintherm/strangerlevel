@@ -18,6 +18,7 @@ const (
 	Same   Kind = "same"   // Ngobrol: one question, both answer
 	ThisOr Kind = "thisor" // Ngobrol: quick picks between two things
 	Truths Kind = "truths" // Ngobrol: two truths and a lie
+	Rate   Kind = "rate"   // Ngobrol: rate a thing 1 to 10
 )
 
 // Valid reports whether k is a game the app has.
@@ -25,7 +26,7 @@ func (k Kind) Valid() bool { return k == Doodle || k == Chain || k.Talk() }
 
 // Talk reports whether k is a Ngobrol game: played on a card in the chat,
 // with no clock and no winner.
-func (k Kind) Talk() bool { return k == Same || k == ThisOr || k == Truths }
+func (k Kind) Talk() bool { return k == Same || k == ThisOr || k == Truths || k == Rate }
 
 // Phase is where a match stands.
 type Phase string

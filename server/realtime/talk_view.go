@@ -22,6 +22,7 @@ type TalkView struct {
 	Next     Pair         `json:"next"`               // 1 once that side wants the next question
 	Choice   int          `json:"choice"`             // This or That: your pick, -1 for none
 	Past     []PastPick   `json:"past,omitempty"`     // This or That: the rounds before
+	Rated    []RatedPick  `json:"rated,omitempty"`    // Rate It: the rounds before
 	Alike    int          `json:"alike"`              // This or That: picks that were the same
 	Write    bool         `json:"write,omitempty"`    // Two Truths: you write this round
 	Lines    *game.Sealed `json:"lines,omitempty"`    // Two Truths: the three lines
@@ -37,6 +38,14 @@ type PastPick struct {
 	Theirs  int         `json:"theirs"`
 	Alike   bool        `json:"alike"`
 	Ref     int         `json:"ref,omitempty"`
+}
+
+// RatedPick is a finished Rate It round.
+type RatedPick struct {
+	Thing  WordView `json:"thing"`
+	Mine   int      `json:"mine"`
+	Theirs int      `json:"theirs"`
+	Ref    int      `json:"ref,omitempty"`
 }
 
 func wordOf(l game.Line) WordView { return WordView{ID: l.ID, EN: l.EN} }
@@ -90,6 +99,15 @@ func (r *room) talkView(v *GameView, to chat.Seat) {
 		if tv.Guess != -1 {
 			refs := t.LineRefs()
 			tv.LineRefs = refs[:]
+		}
+	case game.Rate:
+		q := wordOf(t.Thing())
+		tv.Rounds, tv.Question, tv.Choice = game.RateRounds, &q, t.Chose(to)
+		tv.Answered = Pair{Me: flag(t.Chose(to) != -1), Them: flag(t.Chose(to.Other()) != -1)}
+		for _, past := range t.RatedRounds() {
+			tv.Rated = append(tv.Rated, RatedPick{
+				Thing: wordOf(past.Thing), Mine: past.Scores[to], Theirs: past.Scores[to.Other()], Ref: past.Ref,
+			})
 		}
 	}
 	v.Talk = tv

@@ -75,6 +75,7 @@ class Ngobrol {
   swap() { socket.send({ t: 'game', act: 'swap' }); }
   stop() { socket.send({ t: 'game', act: 'stop' }); }
   choose(opt: number) { socket.send({ t: 'game', act: 'choose', opt }); }
+  rate(opt: number) { socket.send({ t: 'game', act: 'rate', opt }); }
   lie(opt: number) { socket.send({ t: 'game', act: 'lie', opt }); }
 
   #receive(m: ServerMessage) {
@@ -108,7 +109,11 @@ class Ngobrol {
     const was = this.#last;
     if (!was || (next && same(was, next))) return;
     const t = was.talk;
-    const shows = was.kind === 'same' ? !!t.theirs : was.kind === 'truths' ? t.guess !== -1 : (t.past?.length ?? 0) > 0;
+    const shows =
+      was.kind === 'same' ? !!t.theirs
+      : was.kind === 'truths' ? t.guess !== -1
+      : was.kind === 'rate' ? (t.rated?.length ?? 0) > 0
+      : (t.past?.length ?? 0) > 0;
     if (shows) this.kept.push({ ...was, key: crypto.randomUUID(), kept: true });
     if (!next) this.#last = null;
   }
@@ -130,7 +135,7 @@ class Ngobrol {
 /** Whether two views are the same card: the same game, and for Same Question and Two Truths, the same round. */
 function same(a: TalkCard, b: TalkCard) {
   if (a.kind !== b.kind || (a.over && !b.over)) return false;
-  return a.kind === 'thisor' ? b.talk.round >= a.talk.round : a.talk.round === b.talk.round;
+  return a.kind === 'thisor' || a.kind === 'rate' ? b.talk.round >= a.talk.round : a.talk.round === b.talk.round;
 }
 
 /** Cuts text to at most max UTF-8 bytes, the limit the server checks. */

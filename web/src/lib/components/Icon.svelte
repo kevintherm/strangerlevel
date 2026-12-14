@@ -47,6 +47,7 @@
     two: 'M9 9a3 3 0 0 1 6 0c0 2.5-6 4.5-6 8h6',
     three: 'M9 7h6l-3.5 4a3 3 0 1 1-2.5 5',
     star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+    rate: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   } as const;
 
   export type IconName = keyof typeof paths | 'more' | 'play' | 'pause';

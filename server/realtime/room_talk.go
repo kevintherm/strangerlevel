@@ -17,6 +17,8 @@ func (r *room) talkFrom(from chat.Seat, m Message) bool {
 		return t.Next(from, r.log.Last())
 	case "choose":
 		return t.Choose(from, m.Opt)
+	case "rate":
+		return t.Rate(from, m.Opt)
 	case "write":
 		return fits(sealed, game.MaxLines) && t.Write(from, sealed, m.Opt)
 	case "lie":

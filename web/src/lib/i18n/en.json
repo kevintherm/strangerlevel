@@ -414,5 +414,8 @@
   "replyToYourAnswer": "Replying to your answer",
   "replyAnswer": "Their answer",
   "replyYourAnswer": "Your answer",
-  "reactWord": "React to their word"
+  "reactWord": "React to their word",
+  "gameRateAbout": "Rate things from 1 to 10.",
+  "talkRatePrompt": "How much do you like it, 1 to 10?",
+  "talkRateLabel": "Your rating"
 }

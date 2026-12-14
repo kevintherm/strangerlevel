@@ -4,6 +4,7 @@
   import { rise } from '$lib/motion';
   import { gameIcons, gameNames } from '$lib/games/names';
   import type { TalkCard } from './ngobrol.svelte';
+  import RateBody from './RateBody.svelte';
   import SameBody from './SameBody.svelte';
   import ThisOrBody from './ThisOrBody.svelte';
   import TruthsBody from './TruthsBody.svelte';
@@ -15,7 +16,7 @@
   const pill = $derived.by(() => {
     if (card.over || card.kept) return i18n.t('gameDone');
     if (card.kind === 'thisor') return `${t.round} / ${t.rounds}`;
-    if (card.kind === 'same') return i18n.t('gameRound', { n: t.round, of: t.rounds ?? 0 });
+    if (card.kind === 'same' || card.kind === 'rate') return i18n.t('gameRound', { n: t.round, of: t.rounds ?? 0 });
     if (t.write) return i18n.t(t.lines ? 'talkTheyGuess' : 'talkYouWrite');
     return i18n.t(t.lines ? 'talkYouGuess' : 'talkTheyWrite');
   });
@@ -31,6 +32,8 @@
     <SameBody {card} />
   {:else if card.kind === 'thisor'}
     <ThisOrBody {card} />
+  {:else if card.kind === 'rate'}
+    <RateBody {card} />
   {:else}
     <TruthsBody {card} />
   {/if}

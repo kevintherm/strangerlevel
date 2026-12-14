@@ -414,5 +414,8 @@
   "replyToYourAnswer": "Bales jawaban kamu",
   "replyAnswer": "Jawaban dia",
   "replyYourAnswer": "Jawaban kamu",
-  "reactWord": "Reaksi buat kata dia"
+  "reactWord": "Reaksi buat kata dia",
+  "gameRateAbout": "Kasih nilai 1 sampai 10.",
+  "talkRatePrompt": "Seberapa suka kamu, 1 sampai 10?",
+  "talkRateLabel": "Nilai kamu"
 }

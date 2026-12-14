@@ -89,3 +89,29 @@ func (t *Talk) Swap(s chat.Seat, after int) bool {
 
 	return true
 }
+
+// Thing is this round's Rate It subject.
+func (t *Talk) Thing() Line { return rateThings[t.question] }
+
+// Rate records s's rating (1..10) this round. Once both rated, both open
+// together and the next thing comes; after RateRounds, the game ends.
+func (t *Talk) Rate(s chat.Seat, score int) bool {
+	if t.Over || t.Kind != Rate || t.chose[s] != -1 || score < 1 || score > 10 {
+		return false
+	}
+	t.chose[s] = score
+	if t.chose[s.Other()] == -1 {
+		return true
+	}
+	t.rated = append(t.rated, Rated{Thing: t.Thing(), Scores: t.chose, Ref: t.ref()})
+	if t.Round == RateRounds {
+		t.Over = true
+	} else {
+		t.begin(t.After)
+	}
+
+	return true
+}
+
+// RatedRounds are the finished Rate It rounds so far.
+func (t *Talk) RatedRounds() []Rated { return t.rated }

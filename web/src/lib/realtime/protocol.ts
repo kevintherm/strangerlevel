@@ -83,7 +83,7 @@ export type ClientMessage =
   | { t: 'game'; act: 'yes' | 'no' | 'cancel' | 'quit' | 'rematch' }
   | { t: 'game'; act: 'guess' | 'word'; text: string }
   | { t: 'game'; act: 'next' | 'swap' | 'stop' }
-  | { t: 'game'; act: 'choose' | 'lie'; opt: number }
+  | { t: 'game'; act: 'choose' | 'lie' | 'rate'; opt: number }
   | { t: 'game'; act: 'answer'; cipher: string; iv: string }
   | { t: 'game'; act: 'write'; cipher: string; iv: string; opt: number }
   | { t: 'game'; act: 'react'; opt: number; cipher?: string; iv?: string }
@@ -103,7 +103,7 @@ export type CallView = {
 };
 
 /** Lv 3 games (server/realtime/game_view.go). */
-export type GameKind = 'doodle' | 'chain' | 'same' | 'thisor' | 'truths';
+export type GameKind = 'doodle' | 'chain' | 'same' | 'thisor' | 'truths' | 'rate';
 export type GamePhase = 'none' | 'asked' | 'versus' | 'play' | 'pause' | 'over' | 'talk';
 /** What a Doodle Duel guess did, sent to the guesser. */
 export type GuessResult = 'right' | 'missed';
@@ -156,6 +156,7 @@ export type TalkView = {
   next: Pair;
   choice: number;
   past?: { options: [Named, Named]; mine: number; theirs: number; alike: boolean; ref?: number }[];
+  rated?: { thing: Named; mine: number; theirs: number; ref?: number }[];
   alike: number;
   write?: boolean;
   lines?: Sealed;

@@ -9,18 +9,27 @@ export const gameNames: Record<GameKind, string> = {
   same: 'Same Question',
   thisor: 'This or That',
   truths: 'Two Truths and a Lie',
+  rate: 'Rate It',
 };
-export const gameIcons: Record<GameKind, IconName> = { doodle: 'brush', chain: 'chain', same: 'same', thisor: 'thisor', truths: 'truths' };
+export const gameIcons: Record<GameKind, IconName> = {
+  doodle: 'brush',
+  chain: 'chain',
+  same: 'same',
+  thisor: 'thisor',
+  truths: 'truths',
+  rate: 'rate',
+};
 export const gameAbout = {
   doodle: 'gameDoodleAbout',
   chain: 'gameChainAbout',
   same: 'gameSameAbout',
   thisor: 'gameThisOrAbout',
   truths: 'gameTruthsAbout',
+  rate: 'gameRateAbout',
 } as const satisfies Record<GameKind, string>;
 /** Adu: real-time 1v1 on the game screen. Ngobrol: a card in the chat. */
 export const kinds: GameKind[] = ['doodle', 'chain'];
-export const talkKinds: GameKind[] = ['same', 'thisor', 'truths'];
+export const talkKinds: GameKind[] = ['same', 'thisor', 'truths', 'rate'];
 
 /** "3 – 2", mine first. */
 export const tally = (p: { me: number; them: number } | undefined) => `${p?.me ?? 0} – ${p?.them ?? 0}`;

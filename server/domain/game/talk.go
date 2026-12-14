@@ -7,6 +7,7 @@ import "app/domain/chat"
 const (
 	SameRounds   = 5
 	ThisOrRounds = 5
+	RateRounds   = 5
 )
 
 // Longest plaintext, in bytes, of a sealed Same Question answer and of the
@@ -42,8 +43,9 @@ type Talk struct {
 	answerRefs [2]int    // Same Question: negative refs once both answered
 	next       [2]bool   // Same Question: wants the next question
 
-	chose [2]int // This or That: this round's pick, -1 for none yet
-	alike []Past // This or That: the rounds before
+	chose [2]int  // This or That (0/1) or Rate It (1..10); -1 for none yet
+	alike []Past  // This or That: the rounds before
+	rated []Rated // Rate It: the rounds before
 
 	writer   chat.Seat // Two Truths: who writes this round
 	lines    Sealed
@@ -58,6 +60,13 @@ type Past struct {
 	Picks [2]int
 	Alike bool
 	Ref   int
+}
+
+// Rated is a finished Rate It round.
+type Rated struct {
+	Thing  Line
+	Scores [2]int
+	Ref    int
 }
 
 // StartTalk begins a Ngobrol game of kind k, asked for by first, under
@@ -91,6 +100,8 @@ func (t *Talk) begin(after int) {
 		t.question = t.fresh(len(sameQuestions[t.Round-1]), t.Round*100)
 	case ThisOr:
 		t.question = t.fresh(len(thisOrPairs), 0)
+	case Rate:
+		t.question = t.fresh(len(rateThings), 900)
 	}
 }
 

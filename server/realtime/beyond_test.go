@@ -137,3 +137,42 @@ func TestWordChainReactToPartnerWord(t *testing.T) {
 		t.Fatalf("b chain reacts = %+v", vb.Words[0].Reacts)
 	}
 }
+
+func TestRateItPlaysFiveRoundsAndOpensRatingsTogether(t *testing.T) {
+	h, base := testHub(t)
+	a, b := pair(t, base)
+	reach(t, h, "device-a", level.Friends)
+
+	a.send(Message{Type: TypeGame, Act: "invite", Game: string(game.Rate)})
+	a.expect(TypeGame)
+	b.expect(TypeGame)
+	b.send(Message{Type: TypeGame, Act: "yes"})
+	if v := a.expect(TypeGame).Play; v.Kind != "rate" || v.Phase != "talk" || v.Talk.Round != 1 || v.Talk.Rounds != game.RateRounds {
+		t.Fatalf("start rate = %+v", v)
+	}
+	b.expect(TypeGame)
+
+	// Out-of-range rating is refused.
+	a.send(Message{Type: TypeGame, Act: "rate", Opt: 11})
+	a.expect(TypeError)
+
+	for r := range game.RateRounds {
+		a.send(Message{Type: TypeGame, Act: "rate", Opt: 8})
+		a.expect(TypeGame)
+		if vb := b.expect(TypeGame).Play.Talk; vb.Answered.Them != 1 || vb.Choice != -1 {
+			t.Fatalf("round %d waiting b = %+v", r+1, vb)
+		}
+		b.send(Message{Type: TypeGame, Act: "rate", Opt: 9})
+		va := a.expect(TypeGame).Play
+		vb := b.expect(TypeGame).Play
+		if len(va.Talk.Rated) != r+1 || va.Talk.Rated[r].Mine != 8 || va.Talk.Rated[r].Theirs != 9 || va.Talk.Rated[r].Ref >= 0 {
+			t.Fatalf("round %d rated a = %+v", r+1, va.Talk.Rated)
+		}
+		if vb.Talk.Rated[r].Mine != 9 || vb.Talk.Rated[r].Theirs != 8 {
+			t.Fatalf("round %d rated b = %+v", r+1, vb.Talk.Rated)
+		}
+		if r == game.RateRounds-1 && (va.Phase != "over" || vb.Phase != "over") {
+			t.Fatalf("expected over after round 5, got %s / %s", va.Phase, vb.Phase)
+		}
+	}
+}
