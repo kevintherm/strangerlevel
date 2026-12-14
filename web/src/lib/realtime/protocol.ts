@@ -29,7 +29,9 @@ export type ServerMessage =
   | { t: 'contacts'; contacts?: ContactInfo[] }
   | { t: 'history'; contact: number; before?: number; more?: boolean; msgs?: ContactMsg[] }
   | { t: 'forgot'; contact: number }
-  | { t: 'signout' };
+  | { t: 'signout' }
+  | { t: 'game'; play: GameView; reason?: WordRefusal }
+  | { t: 'ink'; ink?: Ink; inks?: Ink[] };
 
 type ContactMsg = Extract<ServerMessage, { t: 'msg' }>;
 
@@ -74,7 +76,46 @@ export type ClientMessage =
   | { t: 'rename'; contact: number; name: string }
   | { t: 'forget'; contact: number }
   | { t: 'block'; contact: number }
-  | { t: 'signout' };
+  | { t: 'signout' }
+  | { t: 'game'; act: 'invite'; game: GameKind }
+  | { t: 'game'; act: 'yes' | 'no' | 'cancel' | 'quit' | 'rematch' }
+  | { t: 'game'; act: 'guess' | 'word'; text: string }
+  | { t: 'ink'; ink: Ink };
+
+/** Lv 3 games (server/realtime/game_view.go). */
+export type GameKind = 'doodle' | 'chain';
+export type GamePhase = 'none' | 'asked' | 'versus' | 'play' | 'pause' | 'over';
+export type WordRefusal = 'invalid' | 'letter' | 'short' | 'used' | 'unknown';
+export type Pair = { me: number; them: number };
+export type Named = { id: string; en: string };
+
+/** A game as this phone sees it. Only the drawer gets the word while drawing. */
+export type GameView = {
+  kind?: GameKind;
+  phase: GamePhase;
+  by?: 'me' | 'them';
+  left?: number;
+  points: Pair;
+  wins: Pair;
+  each?: Partial<Record<GameKind, Pair>>;
+  streak?: number;
+  result?: 'win' | 'lose' | 'tie';
+  rematch: Pair;
+  round?: number;
+  rounds?: number;
+  draw?: boolean;
+  word?: Named;
+  hint?: Named;
+  guesses?: { text: string; close?: boolean }[];
+  solved?: boolean;
+  words?: { w: string; me?: boolean }[];
+  letter?: string;
+  turn?: boolean;
+  lives: Pair;
+};
+
+/** A piece of a drawing: points (x, y on a 0–1000 square) of stroke s, or undo s, or clear. */
+export type Ink = { s: number; c?: number; w?: number; p?: number[]; undo?: boolean; clear?: boolean };
 
 /** The longest message the server accepts, in characters. */
 export const maxLength = 1000;

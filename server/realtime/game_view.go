@@ -10,26 +10,27 @@ import (
 // GameView is a Lv 3 game as one person sees it. The word to draw is only
 // in the drawer's view until the round ends.
 type GameView struct {
-	Kind    string      `json:"kind,omitempty"`
-	Phase   string      `json:"phase"`          // asked, versus, play, pause, over; none when nothing is open
-	By      string      `json:"by,omitempty"`   // asked: who asked, "me" or "them"
-	Left    int         `json:"left,omitempty"` // ms until the phase ends
-	Points  Pair        `json:"points"`
-	Wins    Pair        `json:"wins"`             // "Skor kalian": games won in this chat
-	Streak  int         `json:"streak,omitempty"` // your winning streak
-	Result  string      `json:"result,omitempty"` // over: win, lose or tie
-	Rematch Pair        `json:"rematch"`          // 1 when that side asked for a rematch
-	Round   int         `json:"round,omitempty"`  // Doodle Duel, from 1
-	Rounds  int         `json:"rounds,omitempty"`
-	Draw    bool        `json:"draw,omitempty"`    // Doodle Duel: you draw this round
-	Word    *WordView   `json:"word,omitempty"`    // the drawer's word; both see it in a pause
-	Hint    *WordView   `json:"hint,omitempty"`    // the guesser's: "_" per hidden letter
-	Guesses []GuessView `json:"guesses,omitempty"` // this round's wrong guesses
-	Solved  bool        `json:"solved,omitempty"`
-	Words   []ChainWord `json:"words,omitempty"`  // Word Chain, oldest first
-	Letter  string      `json:"letter,omitempty"` // the next word starts with it
-	Turn    bool        `json:"turn,omitempty"`   // Word Chain: yours
-	Lives   Pair        `json:"lives"`
+	Kind    string          `json:"kind,omitempty"`
+	Phase   string          `json:"phase"`          // asked, versus, play, pause, over; none when nothing is open
+	By      string          `json:"by,omitempty"`   // asked: who asked, "me" or "them"
+	Left    int             `json:"left,omitempty"` // ms until the phase ends
+	Points  Pair            `json:"points"`
+	Wins    Pair            `json:"wins"`             // "Skor kalian": games won in this chat
+	Each    map[string]Pair `json:"each,omitempty"`   // the same, for each game
+	Streak  int             `json:"streak,omitempty"` // your winning streak
+	Result  string          `json:"result,omitempty"` // over: win, lose or tie
+	Rematch Pair            `json:"rematch"`          // 1 when that side asked for a rematch
+	Round   int             `json:"round,omitempty"`  // Doodle Duel, from 1
+	Rounds  int             `json:"rounds,omitempty"`
+	Draw    bool            `json:"draw,omitempty"`    // Doodle Duel: you draw this round
+	Word    *WordView       `json:"word,omitempty"`    // the drawer's word; both see it in a pause
+	Hint    *WordView       `json:"hint,omitempty"`    // the guesser's: "_" per hidden letter
+	Guesses []GuessView     `json:"guesses,omitempty"` // this round's wrong guesses
+	Solved  bool            `json:"solved,omitempty"`
+	Words   []ChainWord     `json:"words,omitempty"`  // Word Chain, oldest first
+	Letter  string          `json:"letter,omitempty"` // the next word starts with it
+	Turn    bool            `json:"turn,omitempty"`   // Word Chain: yours
+	Lives   Pair            `json:"lives"`
 }
 
 // Pair is a number for each side.
@@ -78,6 +79,12 @@ func flag(b bool) int {
 func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
 	p := &r.play
 	v := &GameView{Phase: "none", Wins: pairOf(p.record.Wins, to), Streak: p.record.StreakOf(to)}
+	for k, w := range p.record.Each {
+		if v.Each == nil {
+			v.Each = map[string]Pair{}
+		}
+		v.Each[string(k)] = pairOf(w, to)
+	}
 	if p.asked {
 		v.Kind, v.Phase, v.By = string(p.kind), "asked", side(p.from, to)
 		return v

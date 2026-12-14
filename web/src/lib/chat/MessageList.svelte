@@ -13,6 +13,9 @@
   import { plainMessages } from '$lib/realtime/protocol';
   import OfferCard from '$lib/contacts/OfferCard.svelte';
   import { contacts } from '$lib/contacts/contacts.svelte';
+  import InviteCard from '$lib/games/InviteCard.svelte';
+  import ResultCard from '$lib/games/ResultCard.svelte';
+  import { games } from '$lib/games/games.svelte';
 
   let { onlock }: { onlock: () => void } = $props();
 
@@ -69,6 +72,7 @@
     <p class="system wide">{i18n.t('metWide', { mood: i18n.t(moodNames[mood.current]) })}</p>
   {/if}
   {#if offer && !before}<OfferCard />{/if}
+  {#each games.played.filter((p) => !p.after) as played (played.key)}<ResultCard {played} last={played === games.played.at(-1)} />{/each}
   {#each chat.items as item (item.key)}
     {#if item.kind !== 'level'}
       <Message {item} />
@@ -86,7 +90,14 @@
       </Card>
     {/if}
     {#if offer && item.key === before}<OfferCard />{/if}
+    {#each games.played.filter((p) => p.after === item.key) as played (played.key)}
+      <ResultCard {played} last={played === games.played.at(-1)} />
+    {/each}
   {/each}
+
+  {#if chat.phase === 'chat' && (games.view.phase === 'asked' || (games.live && !games.shown))}
+    <InviteCard />
+  {/if}
 
 
   {#if chat.phase === 'chat' && chat.awayUntil}

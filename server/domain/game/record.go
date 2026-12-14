@@ -6,18 +6,25 @@ import "app/domain/chat"
 // each ("Skor kalian 3 – 2"), and the current winning streak.
 type Record struct {
 	Wins   [2]int
-	Streak int       // games in a row won by Holder
-	Holder chat.Seat // who holds the streak
+	Each   map[Kind][2]int // wins in each game
+	Streak int             // games in a row won by Holder
+	Holder chat.Seat       // who holds the streak
 }
 
-// Add counts a finished match's winner: a seat, or Tie.
-func (r *Record) Add(winner int) {
+// Add counts the winner of a finished match of kind k: a seat, or Tie.
+func (r *Record) Add(k Kind, winner int) {
 	if winner != 0 && winner != 1 {
 		r.Streak = 0
 		return
 	}
 	w := chat.Seat(winner)
 	r.Wins[w]++
+	if r.Each == nil {
+		r.Each = map[Kind][2]int{}
+	}
+	each := r.Each[k]
+	each[w]++
+	r.Each[k] = each
 	if r.Streak > 0 && r.Holder == w {
 		r.Streak++
 		return

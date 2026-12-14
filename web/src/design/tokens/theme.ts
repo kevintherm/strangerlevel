@@ -28,6 +28,7 @@ export const light: { color: Override<typeof color>; glass: Override<typeof glas
     fade: 'rgba(242, 247, 247, 0.96)',
     fadeClear: 'rgba(242, 247, 247, 0)',
     waveDim: 'rgba(78, 101, 102, 0.35)',
+    paper: '#FFFFFF',
   },
   glass: {
     fill: 'rgba(255, 255, 255, 0.78)',

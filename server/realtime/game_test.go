@@ -135,7 +135,7 @@ func TestQuittingCountsAsALossAndRematchNeedsBoth(t *testing.T) {
 
 	b.send(Message{Type: TypeGame, Act: "quit"})
 	va, vb := both(a, b)
-	if va.Result != "win" || vb.Result != "lose" || va.Wins.Me != 1 || vb.Wins.Them != 1 || va.Streak != 1 {
+	if va.Result != "win" || vb.Result != "lose" || va.Wins.Me != 1 || vb.Wins.Them != 1 || va.Streak != 1 || va.Each["chain"].Me != 1 {
 		t.Fatalf("after a quit: %+v / %+v", va, vb)
 	}
 

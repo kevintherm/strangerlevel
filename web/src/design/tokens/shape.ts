@@ -37,4 +37,12 @@ export const size = {
   waveBar: 3,
   waveGap: 2,
   recDot: 10,
+  // Lv 3 games.
+  versus: 96, // each player on the versus screen
+  countIn: 112, // the 3, 2, 1 ring
+  letter: 80, // Word Chain's next letter
+  heart: 18, // a life
+  ring: 4, // the turn timer's stroke
+  underline: 3, // the last letter of a Word Chain word
+  swatch: 3, // the ring around the picked ink
 } as const;

@@ -6,6 +6,9 @@
   import LockSheet from '$lib/chat/LockSheet.svelte';
   import OfferSheet from '$lib/contacts/OfferSheet.svelte';
   import MessageList from '$lib/chat/MessageList.svelte';
+  import GameScreen from '$lib/games/GameScreen.svelte';
+  import GameSheet from '$lib/games/GameSheet.svelte';
+  import { games } from '$lib/games/games.svelte';
   import { chat } from '$lib/chat/chat.svelte';
   import { fitVisible } from '$lib/chat/visible';
   import { dim } from '$lib/motion';
@@ -20,7 +23,7 @@
 
   let top = $state(0);
   let bottom = $state(0);
-  let sheet = $state<'' | 'leave' | 'more' | 'report' | 'lock' | 'offer'>('');
+  let sheet = $state<'' | 'leave' | 'more' | 'report' | 'lock' | 'offer' | 'games'>('');
 
   const ended = $derived(chat.phase === 'ended');
 
@@ -63,7 +66,7 @@
       <button class="find" type="button" onclick={() => chat.find()}>{i18n.t('findNew')}</button>
     </Glass>
   {:else}
-    <Composer bind:height={bottom} />
+    <Composer bind:height={bottom} ongame={() => (games.live ? (games.shown = true) : (sheet = 'games'))} />
   {/if}
 
   {#if recorder.problem}
@@ -80,6 +83,12 @@
     <LockSheet onclose={shut} />
   {:else if sheet === 'offer' && !ended}
     <OfferSheet onclose={shut} />
+  {:else if sheet === 'games' && !ended}
+    <GameSheet onclose={shut} />
+  {/if}
+
+  {#if games.shown && !ended}
+    <GameScreen />
   {/if}
 </div>
 

@@ -76,12 +76,17 @@ export async function sendMessage(page: Page, text: string) {
 const turnGap = 3_100;
 
 export async function climbToLevelTwo(alice: Page, bob: Page) {
-  for (let i = 0; i < 12; i++) {
+  await climb(alice, bob, 12, 'Lv 2');
+}
+
+/** Takes turns until the room has `turns` of them: 40 is Lv 3, about two minutes. */
+export async function climb(alice: Page, bob: Page, turns: number, level: string) {
+  for (let i = 0; i < turns; i++) {
     await sendMessage(i % 2 ? bob : alice, `turn number ${i + 1}`);
     await alice.waitForTimeout(turnGap);
   }
-  await expect(alice.getByText('Lv 2')).toBeVisible();
-  await expect(bob.getByText('Lv 2')).toBeVisible();
+  await expect(alice.getByText(level)).toBeVisible();
+  await expect(bob.getByText(level)).toBeVisible();
 }
 
 function record(frames: Frame[], dir: 'sent' | 'recv', payload: string | Buffer) {

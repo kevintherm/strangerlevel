@@ -27,4 +27,10 @@ export const color = {
   onAccentSoft: 'rgba(11, 52, 55, 0.12)', // a quote inside my own aqua bubble
   flash: 'rgba(255, 255, 255, 0.6)', // sweeps over the aqua level bar when a turn counts
   accentTrack: 'rgba(133, 206, 209, 0.3)', // behind the sending ring
+  // Doodle Duel: the paper and its four inks, the same in both themes.
+  paper: '#F7FBFB',
+  ink0: '#0E1718',
+  ink1: '#E5484D',
+  ink2: '#2F80ED',
+  ink3: '#F2A93B',
 } as const;

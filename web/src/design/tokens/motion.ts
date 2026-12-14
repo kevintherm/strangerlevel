@@ -12,6 +12,8 @@ export const duration = {
   flash: 1400, // a message lights up after tapping a quote of it
   micWait: 1200, // the browser hasn't answered the mic prompt yet: say where it is
   gain: 1600, // the "+1" and the bar's flash when a turn counts
+  inkBatch: 50, // a drawing goes out in pieces this often
+  beat: 1000, // the count-in and the next letter pulse once a second
 } as const;
 
 export const easing = {

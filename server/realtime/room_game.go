@@ -90,7 +90,7 @@ func (r *room) startGame(kind game.Kind, first chat.Seat, now time.Time) {
 // gameOver counts a finished match in the score, once.
 func (r *room) gameOver() {
 	if m := r.play.match; m != nil && !r.play.counted {
-		r.play.record.Add(m.Winner)
+		r.play.record.Add(m.Kind, m.Winner)
 		r.play.counted = true
 	}
 }

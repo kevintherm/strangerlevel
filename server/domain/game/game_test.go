@@ -132,9 +132,10 @@ func TestQuittingLosesAndRematchNeedsBoth(t *testing.T) {
 func TestRecordKeepsWinsAndStreaks(t *testing.T) {
 	var r Record
 	for _, w := range []int{0, 0, 1, 1, 1, Tie, 0} {
-		r.Add(w)
+		r.Add(Chain, w)
 	}
-	if r.Wins != [2]int{3, 3} || r.StreakOf(0) != 1 || r.StreakOf(1) != 0 {
+	r.Add(Doodle, 1)
+	if r.Wins != [2]int{3, 4} || r.Each[Chain] != [2]int{3, 3} || r.Each[Doodle] != [2]int{0, 1} || r.StreakOf(1) != 1 || r.StreakOf(0) != 0 {
 		t.Fatalf("record: %+v", r)
 	}
 }

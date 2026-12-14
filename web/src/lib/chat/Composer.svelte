@@ -11,26 +11,29 @@
   import Glass from './Glass.svelte';
   import { talking } from './talk.svelte';
 
-  let { height = $bindable(0) }: { height?: number } = $props();
+  // ongame: the stranger chat's game button (Lv 3 games); contact chats have none.
+  let { height = $bindable(0), ongame }: { height?: number; ongame?: () => void } = $props();
 
   let text = $state('');
   let input = $state<HTMLInputElement>();
 
   const voiceOpen = $derived(talking.now.score.level >= 2);
+  const gameOpen = $derived(talking.now.score.level >= 3);
   const recording = $derived(recorder.state === 'recording' || recorder.state === 'full');
-  let tip = $state(false);
+  let tip = $state<'' | 'mic' | 'game'>('');
   let tipTimer: ReturnType<typeof setTimeout> | undefined;
 
-  // Below Lv 2 the mic only says when it opens, for a few seconds.
-  function mic() {
-    if (voiceOpen) return void recorder.start();
-    tip = !tip;
+  // A locked button only says when it opens, for a few seconds.
+  function locked(which: 'mic' | 'game') {
+    tip = tip === which ? '' : which;
     clearTimeout(tipTimer);
-    if (tip) tipTimer = setTimeout(() => (tip = false), tokens.duration.hint);
+    if (tip) tipTimer = setTimeout(() => (tip = ''), tokens.duration.hint);
   }
+  const mic = () => (voiceOpen ? void recorder.start() : locked('mic'));
+  const game = () => (gameOpen ? ongame?.() : locked('game'));
 
   $effect(() => {
-    if (voiceOpen) tip = false;
+    if ((tip === 'mic' && voiceOpen) || (tip === 'game' && gameOpen)) tip = '';
   });
 
   function send(event: SubmitEvent) {
@@ -45,8 +48,8 @@
 
 {#if tip}
   <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
-    <p class="tip-title">{i18n.t('micLocked')}</p>
-    <p>{i18n.t('micTipBody')}</p>
+    <p class="tip-title">{i18n.t(tip === 'mic' ? 'micLocked' : 'gameLocked')}</p>
+    <p>{i18n.t(tip === 'mic' ? 'micTipBody' : 'gameLockedBody')}</p>
   </div>
 {:else if talking.now.score.solo}
   <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
@@ -68,6 +71,11 @@
   <RecordBar />
   {:else}
   <form onsubmit={send} in:dim>
+    {#if ongame}
+      <button class="mic" class:open={gameOpen} type="button" onclick={game} aria-label={gameOpen ? i18n.t('gameOpen') : i18n.t('gameLocked')}>
+        <Icon name="game" />
+      </button>
+    {/if}
     <button
       class="mic"
       class:open={voiceOpen}
