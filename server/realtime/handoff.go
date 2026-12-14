@@ -6,6 +6,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"app/domain/call"
 	"app/domain/chat"
 	"app/domain/contact"
 	"app/domain/game"
@@ -36,6 +37,8 @@ type SavedRoom struct {
 	Offer   contact.SavedOffer
 	Contact int
 	Games   game.Record // a match in progress isn't kept, only the score
+	// The video call: the phones stay connected to each other meanwhile.
+	Call call.Call
 }
 
 type SavedSeat struct {
@@ -94,7 +97,7 @@ func (h *Hub) Handoff(ctx context.Context) error {
 func (r *room) stop(until time.Time) (SavedRoom, bool) {
 	out := make(chan SavedRoom, 1)
 	r.do(func() {
-		s := SavedRoom{ID: r.id, Began: r.began, Turns: r.turns.Save(), Log: r.log.Save(), Offer: r.offer.Save(), Contact: r.contact, Games: r.play.record}
+		s := SavedRoom{ID: r.id, Began: r.began, Turns: r.turns.Save(), Log: r.log.Save(), Offer: r.offer.Save(), Contact: r.contact, Games: r.play.record, Call: r.call}
 		for i, seat := range r.seats {
 			s.Seats[i] = SavedSeat{Device: seat.device, Country: seat.country, Key: seat.key, Until: seat.until, Wide: seat.wide}
 			if seat.conn != nil {
@@ -157,6 +160,7 @@ func restoredRoom(h *Hub, s SavedRoom, quiet time.Time) *room {
 		offer:   contact.RestoreOffer(s.Offer),
 		contact: s.Contact,
 		play:    play{record: s.Games},
+		call:    s.Call,
 		ops:     make(chan func(), 64),
 		done:    make(chan struct{}),
 	}

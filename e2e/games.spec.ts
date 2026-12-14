@@ -46,11 +46,12 @@ test('two friends play Doodle Duel at Lv 3, and the chat goes on', async ({ brow
     await expect.poll(() => bob.frames.some((f) => f.dir === 'recv' && f.data.t === 'ink')).toBe(true);
     await shot(alice.page, 'draw');
 
-    // A wrong guess shows to both; the drawer's word is right.
-    const guess = bob.page.getByRole('textbox', { name: 'Your guess' });
+    // A wrong guess shows to both, and goes in the chat; the drawer's word is right.
+    const guess = bob.page.getByRole('textbox', { name: 'A guess or a message' });
     await guess.fill('zzzz');
     await guess.press('Enter');
-    await expect(alice.page.getByText('zzzz')).toBeVisible();
+    await expect(alice.page.getByRole('region', { name: 'Doodle Duel' }).getByText('zzzz')).toBeVisible();
+    await expect(alice.page.getByRole('log', { includeHidden: true }).getByText('zzzz')).toHaveCount(1); // the chat is under the game
     await shot(bob.page, 'guess');
 
     // The chat goes on: Alice's message pops over Bob's game.

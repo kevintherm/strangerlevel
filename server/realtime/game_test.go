@@ -85,10 +85,16 @@ func TestDoodleDuelShowsTheWordOnlyToTheDrawer(t *testing.T) {
 	b.send(Message{Type: TypeInk, Ink: &Ink{S: 1, P: []int{1, 1}}}) // not theirs to draw: dropped
 
 	b.send(Message{Type: TypeGame, Act: "guess", Text: "zzzz"})
+	if m := b.expect(TypeGame); m.Reason != GuessMissed { // the guesser's phone posts it in the chat
+		t.Fatalf("a missed guess: %+v", m)
+	}
 	if _, vb := both(a, b); len(vb.Guesses) != 1 || vb.Guesses[0].Text != "zzzz" {
 		t.Fatalf("after a wrong guess: %+v", vb)
 	}
 	b.send(Message{Type: TypeGame, Act: "guess", Text: va.Word.EN})
+	if m := b.expect(TypeGame); m.Reason != GuessHit {
+		t.Fatalf("the right guess: %+v", m)
+	}
 	va, vb = both(a, b)
 	if vb.Phase != "pause" || !vb.Solved || vb.Word == nil || vb.Points.Me <= va.Points.Me || va.Points.Me == 0 {
 		t.Fatalf("after the right guess: %+v / %+v", va, vb)

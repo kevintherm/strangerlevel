@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tokens } from '$design';
   import { dim } from '$lib/motion';
   import Bubble from './Bubble.svelte';
   import Chain from './Chain.svelte';
@@ -14,6 +15,7 @@
   // A game, full screen over the chat: versus, the game, the result.
   let ink = $state(0);
   let bottom = $state(0);
+  let actions = $state(0);
 
   const phase = $derived(games.view.phase);
 
@@ -32,11 +34,11 @@
   const board = $derived(phase === 'play' || phase === 'pause');
 </script>
 
-<div class="screen" {@attach cover} role="region" aria-label={gameNames[games.view.kind ?? 'doodle']} transition:dim style:--dock="{bottom}px">
+<div class="screen" {@attach cover} role="region" aria-label={gameNames[games.view.kind ?? 'doodle']} transition:dim style:--dock="{phase === 'over' ? actions + tokens.spacing.m : bottom}px">
   {#if phase === 'versus'}
     <Versus />
   {:else if phase === 'over'}
-    <Result />
+    <Result bind:height={actions} />
   {:else if board}
     <GameBar />
     <div class="board">

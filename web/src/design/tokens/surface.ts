@@ -5,6 +5,7 @@ export const glass = {
   edge: 'rgba(255, 255, 255, 0.12)', // bright top edge
   border: 'rgba(255, 255, 255, 0.12)',
   blur: '24px',
+  veil: '28px', // the blur over their video until you choose to see it
   saturate: '1.8',
   shadow: '0 8px 24px rgba(0, 0, 0, 0.24)', // lifts glass that floats over content, like the reaction picker
 } as const;

@@ -35,6 +35,8 @@
         {/key}
         <span class="count">{score.turns} / {score.next}</span>
       </span>
+    {:else}
+      <span class="count">{i18n.t('maxLevel')}</span>
     {/if}
   </div>
   <div

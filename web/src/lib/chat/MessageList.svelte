@@ -18,6 +18,9 @@
   import { games } from '$lib/games/games.svelte';
   import TalkCard from '$lib/ngobrol/TalkCard.svelte';
   import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
+  import { call } from '$lib/call/call.svelte';
+  import PastCard from '$lib/call/PastCard.svelte';
+  import RingCard from '$lib/call/RingCard.svelte';
 
   let { onlock }: { onlock: () => void } = $props();
 
@@ -37,15 +40,15 @@
   );
   // Saving each other: the card sits where it was asked. Once the chat ended,
   // only "saved" is left to show (its name field).
-  const offer = $derived(
-    chat.phase === 'ended' ? contacts.offer === 'saved' : ['asked', 'request', 'saved'].includes(contacts.offer),
-  );
+  // While it waits (asked, request) it floats over the composer instead.
+  const offer = $derived(contacts.offer === 'saved');
   // The card follows the last item from before the ask, so messages sent
   // after it (or still sending) go under it, and it never has to move.
   const before = $derived.by(() => {
     const newer = chat.items.findIndex((i) => i.kind !== 'level' && (i.seq === 0 || i.seq > contacts.after));
     return chat.items[(newer === -1 ? chat.items.length : newer) - 1]?.key ?? '';
   });
+  const lastCall = $derived((call.view.past?.length ?? 0) - 1);
   const [awayBefore, awayAfter] = $derived(i18n.t('awayBody').split('{time}'));
 
   // Follow new messages, unless the person scrolled up to read.
@@ -54,6 +57,7 @@
     void chat.awayUntil;
     void chat.phase;
     void games.view; // a game card appearing or growing
+    void call.view;
     if (!list) return;
     const nearEnd = list.scrollHeight - list.scrollTop - list.clientHeight < list.clientHeight / 3;
     if (nearEnd) tick().then(() => list.scrollTo({ top: list.scrollHeight }));
@@ -77,6 +81,7 @@
   {#if offer && !before}<OfferCard />{/if}
   {#each games.played.filter((p) => !p.after) as played (played.key)}<ResultCard {played} last={played === games.played.at(-1)} />{/each}
   {#each ngobrol.at('') as card (card.key)}<TalkCard {card} />{/each}
+  {#each call.past('') as p (p.i)}<PastCard ms={p.ms} last={p.i === lastCall} />{/each}
   {#each chat.items as item (item.key)}
     {#if item.kind !== 'level'}
       <Message {item} />
@@ -98,11 +103,13 @@
       <ResultCard {played} last={played === games.played.at(-1)} />
     {/each}
     {#each ngobrol.at(item.key) as card (card.key)}<TalkCard {card} />{/each}
+    {#each call.past(item.key) as p (p.i)}<PastCard ms={p.ms} last={p.i === lastCall} />{/each}
   {/each}
 
   {#if chat.phase === 'chat' && (games.view.phase === 'asked' || (games.live && !games.shown))}
     <InviteCard />
   {/if}
+  {#if chat.phase === 'chat' && call.ringing && (call.view.by === 'them' || !call.shown)}<RingCard />{/if}
 
 
   {#if chat.phase === 'chat' && chat.awayUntil}

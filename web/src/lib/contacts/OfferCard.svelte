@@ -5,7 +5,9 @@
   import { contacts } from './contacts.svelte';
 
   // Where saving each other stands, in the stranger chat: waiting for them,
-  // their ask, or saved (with a private name for them).
+  // their ask, or saved (with a private name for them). While it waits it
+  // floats over the composer (floating), so it can't scroll out of reach.
+  let { floating = false }: { floating?: boolean } = $props();
   let name = $state('');
   let named = $state(false);
 
@@ -19,7 +21,7 @@
 </script>
 
 {#key contacts.offer}
-  <section class="card {contacts.offer}" in:rise|global>
+  <section class="card {contacts.offer}" class:floating id={floating ? undefined : 'offer-card'} in:rise|global>
     <div class="head">
       <span class="icon"><Icon name={icon} /></span>
       <div>
@@ -59,6 +61,14 @@
     border-radius: var(--radius-l);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
+  }
+
+  /* Inside its glass panel: the glass is the surface. */
+  .card.floating {
+    margin: 0;
+    padding: var(--spacing-xs);
+    background: none;
+    border: none;
   }
 
   .card:is(.request, .saved) {

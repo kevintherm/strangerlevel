@@ -9,8 +9,9 @@
   import { games } from './games.svelte';
 
   // The game's bottom bar. The drawer gets the inks, undo and clear; the
-  // field takes a guess, a Word Chain word on your turn, or else a chat
-  // message, since the chat goes on during the game.
+  // field takes a Word Chain word on your turn, or else a chat message,
+  // since the chat goes on during the game. The guesser's messages are
+  // guesses too: one that misses goes in the chat.
   let { ink = $bindable(0), height = $bindable(0) }: { ink?: number; height?: number } = $props();
 
   let text = $state('');
@@ -68,7 +69,7 @@
       bind:this={input}
       bind:value={text}
       placeholder={mode === 'guess' ? i18n.t('gameGuessHere') : mode === 'word' ? i18n.t('gameWordFrom', { letter }) : i18n.t('messagePlaceholder')}
-      maxlength={mode === 'say' ? undefined : 40}
+      maxlength={mode === 'word' ? 40 : undefined}
       autocomplete="off"
       autocapitalize="off"
       enterkeyhint="send"

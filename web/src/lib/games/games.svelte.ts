@@ -1,7 +1,7 @@
 import { tokens } from '$design';
 import { chat } from '$lib/chat/chat.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
-import type { GameKind, GameView, Pair, ServerMessage, WordRefusal } from '$lib/realtime/protocol';
+import type { GameKind, GameView, GuessResult, Pair, ServerMessage, WordRefusal } from '$lib/realtime/protocol';
 import { drawing } from './drawing.svelte';
 
 /** A finished game, kept as a card in the chat under the message it followed. */
@@ -24,6 +24,7 @@ class Games {
   played = $state<Played[]>([]);
 
   #room = '';
+  #guesses: string[] = []; // sent, not answered yet
   #refusedTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -41,7 +42,11 @@ class Games {
   cancel() { socket.send({ t: 'game', act: 'cancel' }); }
   quit() { socket.send({ t: 'game', act: 'quit' }); }
   rematch() { socket.send({ t: 'game', act: 'rematch' }); }
-  guess(text: string) { socket.send({ t: 'game', act: 'guess', text }); }
+  /** Everything the guesser types is a guess; one that missed goes in the chat too. */
+  guess(text: string) {
+    this.#guesses.push(text);
+    socket.send({ t: 'game', act: 'guess', text });
+  }
   word(text: string) { socket.send({ t: 'game', act: 'word', text }); }
 
   /** Back to the chat; the result stays there as a card. */
@@ -67,7 +72,7 @@ class Games {
     }
   }
 
-  #game(v: GameView, reason?: WordRefusal) {
+  #game(v: GameView, reason?: WordRefusal | GuessResult) {
     const was = this.view;
     this.view = v;
     this.until = v.left ? Date.now() + v.left : 0;
@@ -77,7 +82,13 @@ class Games {
       const last = chat.items.at(-1)?.key ?? '';
       this.played.push({ key: crypto.randomUUID(), kind: v.kind, result: v.result, points: v.points, wins: v.wins, after: last });
     }
-    if (reason) this.#refuse(reason);
+    if (reason === 'right' || reason === 'missed') this.#guessed(reason);
+    else if (reason) this.#refuse(reason);
+  }
+
+  #guessed(result: GuessResult) {
+    const text = this.#guesses.shift();
+    if (text && result === 'missed') chat.say(text);
   }
 
   #refuse(reason: WordRefusal) {
@@ -91,6 +102,7 @@ class Games {
     this.shown = false;
     this.played = [];
     this.refused = '';
+    this.#guesses = [];
     drawing.reset();
   }
 }

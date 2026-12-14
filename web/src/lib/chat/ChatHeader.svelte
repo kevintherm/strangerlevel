@@ -6,6 +6,7 @@
   import Glass from './Glass.svelte';
   import LevelRow from './LevelRow.svelte';
   import SaveButton from '$lib/contacts/SaveButton.svelte';
+  import CallButton from '$lib/call/CallButton.svelte';
 
   let {
     onclose,
@@ -39,6 +40,7 @@
       <p class="status"><span class="dot" class:live={status.live}></span>{status.text}</p>
     </div>
     <SaveButton {onsave} />
+    <CallButton />
     {#if chat.ended !== 'reported'}
       <button class="round" type="button" onclick={onmore} aria-label={i18n.t('moreLabel')}>
         <Icon name="more" />
@@ -59,7 +61,7 @@
   .who {
     display: flex;
     align-items: center;
-    gap: var(--spacing-s);
+    gap: var(--spacing-xs);
   }
 
   .round {
@@ -78,6 +80,9 @@
   }
 
   .name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
   }

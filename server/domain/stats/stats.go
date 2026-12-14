@@ -22,6 +22,8 @@ const (
 	RoomsRestored = "rooms_restored" // picked up by the new copy
 	ContactsSaved = "contacts_saved"
 	ContactNotes  = "contact_messages" // messages and voice notes between contacts
+	Calls         = "calls"            // Lv 4 video calls picked up
+	CallSeconds   = "call_seconds"     // summed over ended calls, for the average
 )
 
 // Game is the counter for Lv 3 games of kind k started.

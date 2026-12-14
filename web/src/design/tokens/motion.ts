@@ -13,6 +13,7 @@ export const duration = {
   micWait: 1200, // the browser hasn't answered the mic prompt yet: say where it is
   gain: 1600, // the "+1" and the bar's flash when a turn counts
   inkBatch: 50, // a drawing goes out in pieces this often
+  ringing: 1400, // the pulse around an incoming video call
   beat: 1000, // the count-in and the next letter pulse once a second
 } as const;
 

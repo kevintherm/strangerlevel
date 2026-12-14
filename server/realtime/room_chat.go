@@ -9,7 +9,7 @@ import (
 	"app/domain/stats"
 )
 
-// handle runs a phone's say, voice, key, resume, leave, block or report in the room's goroutine.
+// handle runs a phone's room message (chat, games, call) in the room's goroutine.
 func (r *room) handle(c *conn, m Message) {
 	r.do(func() {
 		s, i := r.seatOf(c.device)
@@ -30,6 +30,10 @@ func (r *room) handle(c *conn, m Message) {
 			r.gameFrom(i, m, time.Now())
 		case TypeInk:
 			r.inkFrom(i, m.Ink, time.Now())
+		case TypeCall:
+			r.callFrom(i, m, time.Now())
+		case TypeSignal:
+			r.signalFrom(i, m)
 		case TypeKey:
 			r.shareKey(i, m.Key)
 		case TypeResume:
@@ -164,4 +168,5 @@ func (r *room) sendState(i chat.Seat) {
 	}
 	r.send(i, m)
 	r.sendGame(i, time.Now(), true)
+	r.sendCall(i, time.Now(), true)
 }

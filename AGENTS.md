@@ -48,7 +48,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Country | Each user's country flag is shown, from Cloudflare's `CF-IPCountry` | DECIDED |
 | Flags | Image assets for all countries (not hand-drawn shapes), from `flag-icons` (MIT), one file per country, loaded only when shown | DECIDED |
 | Stranger reveal | **Unblur by level.** What unblurs: owner's leaning is a photo, asked for only once saving as contacts is unlocked and the person has logged in | DECIDED (what: owner's tentative idea, confirm before building) |
-| Video calls | Yes, but **after the baseline works** (text, levels, voice notes). Mockup "Lv 4 video call" on the canvas (2026-12-14): a camera button in the header from Lv 4, the other is asked first, your own camera shows while it rings, their video starts blurred until you tap, the chat goes on over the call, and the call stays in the chat as a card. Waiting for the owner's OK; no code until then | DECIDED (mockup: PROPOSED) |
+| Video calls | From Lv 4 in the stranger chat. Mockup "Lv 4 video call" approved by the owner 2026-12-14 ("build it") and built the same day; see "Lv 4 video call" below | DECIDED |
 | Moderation and age | The "Safety and law" plan below, agreed by the owner, except PSE registration | DECIDED |
 | Monetization | None for now | DECIDED |
 | Analytics | Measure **all** of: time in chat, level reached, rejoin use (plus skips) | DECIDED (how: PROPOSED below) |
@@ -62,7 +62,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | 1 | Orang asing | Strangers | Text chat, **reactions** (stickers parked, see below) |
 | 2 | Kenalan | Acquaintances | Voice notes (+ save as contacts: PROPOSED) |
 | 3 | Teman | Friends | Games together (Doodle Duel, Word Chain, Ngobrol cards) |
-| 4 | Dekat | Close | Video call (after the baseline ships) |
+| 4 | Dekat | Close | Video call |
 
 The code's copy of this table is `server/domain/level/level.go`; change both together.
 
@@ -83,7 +83,8 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 - Encrypted on the phone with the room key, like messages past `chat.Plain`. The bundle holds the audio type, the waveform (28 bars) and the audio, so the server sees only the size and the length.
 - The server keeps voice notes **in memory only**, for resending after a reconnect, and drops them when the chat ends (a deploy, which ends chats today, drops them too). Past `chat.VoiceBudget` (4 MB per room) the oldest lose their audio and show "can't be played anymore".
 - A voice note counts as one turn for XP, like a message.
-- A browser that blocks the mic gets a sheet saying how to allow it. A mic that's busy (another app, a call) or missing gets its own sheet.
+- A browser that blocks the mic gets a sheet with three steps to allow it. A mic that's busy (another app, a call) or missing gets its own sheet.
+  - The steps depend on who said no (`web/src/lib/components/allow.ts`): the browser, for this site (the icon left of the address, then allow), or the phone, for the whole browser (phone Settings, Apps, the browser, Permissions). The browser saying it would still ask, yet refusing, means the phone blocked it. The camera sheet of the video call does the same. Added 2026-12-14 after a tester got the sheet with no prompt ever shown.
 - If the browser hasn't answered its mic prompt after `duration.micWait` (1.2 s), a tip says to allow it, and another tap on the mic asks again (some browsers fold the prompt away).
 - Known risk: the phone records what its browser can (WebM/Opus on Chrome and Firefox, MP4 on older Safari). A phone that can't play the other's format can't play that voice note. Not tested on real iPhones yet.
 
@@ -123,6 +124,7 @@ There is no reliable public data on how long stranger chats last (one vendor cla
   - Signing out leaves the contacts in the account; the browser starts over with none.
 - Mockup "Lv 2 save as contacts" on the canvas, approved by the owner 2026-12-14 ("yes build all three") and built the same day:
   - From Lv 2 a person icon in the stranger chat's header asks; a sheet first says what saving means. The other gets a card with Simpan / Nggak dulu.
+  - While it waits for an answer (yours or theirs), the card floats over the composer, so it can't scroll out of reach (owner, 2026-12-14: in the chat it scrolled away and people thought it was broken). Once saved it stays in the chat where it was asked, and the person icon scrolls back to it.
   - One ask per chat. A no, or taking the ask back, closes it for that chat and tells nobody.
   - Once saved, each can name the other privately ("Kenalan dari Jepang" until then).
   - A "Kontak" button on home (with the number of new messages) opens the list: name, last message, time, unread count, and the sign-in card under it.
@@ -175,6 +177,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - **Adu**: real-time 1v1 games, full screen.
   - **Doodle Duel**: 4 rounds of 60 s, taking turns to draw (the one who asked first). The drawer sees the word; the guesser sees "_" per letter, and the first letter at half time.
     - A guess in Indonesian, English or another name of the word counts. A right guess gets 20 points plus a point per second left; the drawer gets half. A guess one or two letters off shows "hampir".
+    - **Every message the guesser types is a guess** (owner, 2026-12-14: guessers took the field for the chat and couldn't talk). A right one stays hidden; one that misses also goes in the chat as a normal message (encrypted like any other), so the guesser can talk. The server answers each guess `right` or `missed` (`game{reason}`), and the guesser's phone posts the missed one.
     - Four inks, undo and clear. Between rounds the word shows for 4 s.
   - **Word Chain**: Indonesian sambung kata. The next word starts with the last letter of the one before; 3 letters at least, no repeats, and it must be in the app's word list.
     - A refused word says why and the turn goes on. Running out of time loses a life and passes the turn.
@@ -188,13 +191,31 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
   - One game at a time: while a Ngobrol game is on, the game sheet says to finish it first.
   - Not kept over a deploy, like a game in progress.
 - The other is asked first (a card in the chat: Main / Nggak dulu; the asker can take it back). Then a versus screen with the score, 3-2-1, the game.
-- The chat goes on during it: their messages pop over the game, and the drawer and whoever's waiting for their turn type chat messages in the game's field. The top arrow goes back to the chat; a card there goes back to the game or stops it. Stopping counts as a loss. Not in the mockup; added so a 4-minute game can end.
+- The chat goes on during it: their messages pop over the game, and the drawer and whoever's waiting for their turn type chat messages in the game's field. On the result screen they pop above the buttons. The top arrow goes back to the chat; a card there goes back to the game or stops it. Stopping counts as a loss. Not in the mockup; added so a 4-minute game can end.
 - After: the winner, the points, the score with "+1" and a winning streak. Rematch needs both; the result stays in the chat as a card with its own rematch button.
 - The score lasts the chat and survives a deploy; a game in progress doesn't (it's dropped at a deploy). Not carried over to contacts yet.
 - No coins, no shop, no public rooms. Game moves don't count as turns for XP. Moves and drawings are readable by the server so it can judge.
 - Word lists: written for the app, not taken from a dictionary. About 150 things to draw (`server/domain/game/words.go`) and about 1,500 common Indonesian root words for Word Chain (`kata.txt`). A word with an affix ("makanan") isn't in it, so the refusal says to try a root word. A bigger open-licence dictionary needs the owner's OK first.
 - Counted daily: games started, per game (`games_doodle`, `games_chain`, `games_same`, `games_thisor`, `games_truths`).
 - Open: live voice during games; games in contact chats.
+
+### Lv 4 video call (DECIDED: mockup approved 2026-12-14, built the same day)
+
+- A camera button in the stranger chat's header. Below Lv 4 it's locked; a tap says "Video call kebuka di Lv 4" over the composer. At Lv 4 the header shows "Level tertinggi" in place of the count.
+- The button opens a sheet first (you check your camera first; their video starts blurred; nothing is recorded), then "Ajak video call".
+  - The sheet's third line in the mockup said the video doesn't go through our server. That's not true when the relay is used, so it says "Videonya nggak direkam di mana pun" instead.
+- The other gets a card in the chat (Angkat / Nggak dulu) and a short buzz on Android. A no, or 30 s without an answer (`call.RingFor`), ends it quietly.
+- While it rings the asker sees their own camera full screen, mirrored ("Ini yang nanti dia liat."), with mic, camera, flip and cancel.
+- In the call: their video full screen, **blurred until you tap "Liat videonya"**, each side for itself; they never know. Your own camera small in the corner.
+  - Controls: mic, camera, flip, write a message, hang up. Their messages pop over the video ("Pesan dari dia").
+  - The down arrow goes back to the chat; an aqua bar "Lagi video call" with the time and "Balik" stays under the header.
+  - ⋯ puts the call away and opens the chat's report and block sheet.
+- A finished call stays in the chat as a card: its length, and "Telepon lagi" on the last one.
+- A browser that blocks the camera gets a sheet with three steps, and "Masuk tanpa kamera" (mic only, or just watching).
+- The call belongs to the stranger chat: ending the chat ends it. A dropped or reloaded phone comes back into the call during the 5-minute hold. A deploy keeps it (the video goes phone to phone, so it doesn't even blink).
+- Nothing is recorded. Reports can't include video. A call isn't a turn. Counted daily: `calls` and `call_seconds`.
+- Not built: dropping to voice only on a bad connection (the mockup's idea); a failed connection just reconnects. Calls with saved contacts, and a time limit per call: open.
+- Known risks: not tested on a real iPhone or between two mobile networks yet. The relay shows the VPS's real IP to phones that use it (Cloudflare doesn't carry UDP), and it has no TCP or TLS fallback, so a network that blocks UDP can't connect through it.
 
 ### Parked ideas (do NOT build unless the owner revives them)
 
@@ -267,7 +288,7 @@ Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short an
 | In front | **Cloudflare** free plan: TLS, DDoS protection, hides the VPS IP, `CF-IPCountry`, Turnstile | DECIDED |
 | Deploys | **No downtime**: two copies only during a deploy, switched by **Caddy as a separate service** (never embedded: it must outlive app restarts) | DECIDED |
 | Backups | **None for now.** Losing the VPS disk loses bans and reports; accepted | DECIDED |
-| Video relay | **`pion/turn` embedded** in the same binary (needs a UDP port range), only when phones can't connect directly | DECIDED (built after the baseline) |
+| Video relay | **`pion/turn` embedded** in the same binary (`server/relay`), only when phones can't connect directly. Built 2026-12-14 | DECIDED |
 | End-to-end encryption | Web Crypto: ECDH P-256 key exchange on room entry, HKDF-SHA-256 key derived with the room ID, AES-256-GCM per message after the first `chat.Plain` (6) plaintext messages (built 2026-12-13). Voice notes are encrypted the same way, as one bundle, and so are reactions, from the first message (built 2026-12-13); game moves and level events stay readable by the server | DECIDED |
 | Analytics | Server-side counters in SQLite (§2), built. Cloudflare Web Analytics for page views: PROPOSED, turn it on with the domain | DECIDED |
 
@@ -330,6 +351,14 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
   - A contact's voice note goes up as `audio` (the packed bundle, base64) and comes down by HTTP: `GET /voice/{seq}`, only for its two owners.
   - Google sign-in: `/auth/google/redirect` and `/auth/google/callback` (`handlers/account`, Laravel Go `auth/social`, provider in `bootstrap/google.go`). `hello{signed}` says whether the device is signed in; `/online` says whether sign-in is set up; `signout` signs out.
   - Phone side: `web/src/lib/contacts/` (list, offer cards, sheets, the contact chat's `talk`) and `screens/Contacts.svelte`, `ContactChat.svelte`. Messages, the composer, reactions and replies work on `talking.now` (`web/src/lib/chat/talk.svelte.ts`), so both chats share them.
+- Video calls (`server/realtime/room_call.go`; rules `server/domain/call`; relay `server/relay`):
+  - `call{act}` from a phone: `ask` (from Lv 4, `level.Video`), `yes`, `no`, `cancel`, `end`, and `restart` with `gen`. Each phone gets `call{call}`: `state` (`ringing`, `live` or empty), `by` (who asked: that phone makes the WebRTC offer), `ms` live, `gen`, `past` (finished calls: `after`, `ms`) and `ice` (where to reach the relay, with a login for 6 hours).
+  - `signal{gen, signal}` carries the offer, the answer and network candidates, passed to the other phone unread: only for the live call's current `gen`, at most 16 KB each and 400 per `gen`.
+  - `gen` counts connections. A reloaded phone, or the asker when the connection fails, sends `restart`; both phones build a new one.
+  - A deploy carries the call over (`SavedRoom.Call`).
+  - Relay: off unless `TURN_PUBLIC_IP` is set (`server/.env.example`). Logins are short-lived and signed with a key made from `APP_KEY`; it relays only to public addresses, never into the server's own network. Each deploy copy runs its own on UDP `1<port>` (18001, 18002, set in `deploy/strangerlevel@.service`), and `TURN_RELAY_PORTS` (49160–49400) carries the video. Open those in the firewall, and point `TURN_HOST` (if a name) at the VPS without Cloudflare's proxy.
+  - Without the relay (as on a laptop), phones only connect directly, which works on one network.
+  - Phone side: `web/src/lib/call/` (`call.svelte.ts` state, `peer.ts` WebRTC, `media.svelte.ts` camera and mic, the screen, cards and sheets).
 - `SERVER_MAX_CONNECTIONS` must stay well above the online count (default 8192 is too low); `LimitNOFILE` is raised in the systemd unit.
 
 ### Deploys without downtime (`deploy/`)
@@ -378,15 +407,17 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   domain/mood/              moods and who meets whom
   domain/contact/           saving each other: the offer, contact names
   domain/game/              Lv 3 games: Doodle Duel, Word Chain, the Ngobrol cards, their word lists, the score
+  domain/call/              the Lv 4 video call: asking, ringing, live, reconnecting, past calls
   models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts), contacts*.go and logins.go (contacts, their chats, Google sign-ins)
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
+  relay/                    the TURN relay for video calls (pion/turn)
   handlers/                 device/, socket/, online/, spa/, account/ (Google sign-in), voice/ (a contact's voice notes)
   database/migrations/
   tests/feature/            HTTP tests; tests/spike/ runs the real binary (-tags spike)
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), games/ (game list, invite and result cards, the game screen), ngobrol/ (Same Question, This or That, Two Truths cards), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), games/ (game list, invite and result cards, the game screen), call/ (video call: WebRTC, camera, call screen, cards), ngobrol/ (Same Question, This or That, Two Truths cards), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
   emoji.plugin.ts           builds the emoji list for the "+" sheet at build time
@@ -440,7 +471,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 | `npm run dev:web` | Vite on :5173, proxying `/ws` and `/online` to the server. Tabs share one device cookie (cookies ignore ports), so test a chat with a second, scripted client |
 | `npm run build` | Build the web app into `server/public/`, then the Go binary |
 | `npm run check` | 200-line rule, Svelte type check, gofmt, domain import rule, vet, tests with `-race` |
-| `npm run e2e` | Build the app and run the Playwright browser E2E suite against a temporary SQLite DB (`npm run e2e:run` skips the rebuild) |
+| `npm run e2e` | Build the app and run the Playwright browser E2E suite against a temporary SQLite DB (`npm run e2e:run` skips the rebuild). `E2E_SLOW=1` adds the video call test, which climbs to Lv 4 (over 5 minutes) |
 | `npm run spike` | Run the real binary: device cookie, shutdown hand-off, a chat surviving a deploy |
 | `./app stats` | On the server: the daily counts (chats, average length, skips, rejoins, levels, voice notes) |
 | `DEPLOY_HOST=user@vps sh deploy/deploy.sh` | Zero-downtime deploy (not yet tried on the real VPS) |
@@ -449,5 +480,6 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 
 1. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Login is optional now (Google, 2026-12-14), so this needs deciding: once two people are contacts, or only once signed in? Open detail: what's shown blurred before that (nothing? a generated avatar?).
 2. **Games** (§2, "Lv 3 games"): live voice during games or not; games in contacts' chats or not; whether to bring in a bigger Indonesian dictionary for Word Chain.
-3. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
-4. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+3. **Video calls** (§2, "Lv 4 video call"): video calls with saved contacts or not; a time limit per call or not.
+4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
+5. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.

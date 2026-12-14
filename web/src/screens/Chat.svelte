@@ -1,10 +1,18 @@
 <script lang="ts">
+  import { tokens } from '$design';
+  import CallBar from '$lib/call/CallBar.svelte';
+  import CallScreen from '$lib/call/CallScreen.svelte';
+  import CallSheet from '$lib/call/CallSheet.svelte';
+  import CallSound from '$lib/call/CallSound.svelte';
+  import { call } from '$lib/call/call.svelte';
   import ChatHeader from '$lib/chat/ChatHeader.svelte';
   import Composer from '$lib/chat/Composer.svelte';
   import Glass from '$lib/chat/Glass.svelte';
   import LeaveSheet from '$lib/chat/LeaveSheet.svelte';
   import LockSheet from '$lib/chat/LockSheet.svelte';
+  import OfferCard from '$lib/contacts/OfferCard.svelte';
   import OfferSheet from '$lib/contacts/OfferSheet.svelte';
+  import { contacts } from '$lib/contacts/contacts.svelte';
   import MessageList from '$lib/chat/MessageList.svelte';
   import GameScreen from '$lib/games/GameScreen.svelte';
   import GameSheet from '$lib/games/GameSheet.svelte';
@@ -25,9 +33,17 @@
 
   let top = $state(0);
   let bottom = $state(0);
+  let bar = $state(0);
+  let offerHeight = $state(0);
   let sheet = $state<'' | 'leave' | 'more' | 'report' | 'lock' | 'offer' | 'games'>('');
 
   const ended = $derived(chat.phase === 'ended');
+  // The call goes on behind the chat: its bar sits under the header.
+  const behind = $derived(call.live && !call.shown && !ended);
+  const listTop = $derived(behind ? top + tokens.spacing.xs + bar : top);
+  // Saving each other, while it waits for an answer: floats over the composer.
+  const asking = $derived(!ended && (contacts.offer === 'asked' || contacts.offer === 'request'));
+  const listBottom = $derived(asking ? bottom + tokens.spacing.xs + offerHeight : bottom);
 
   // A chat that ends mid-recording throws the recording away.
   $effect(() => {
@@ -45,6 +61,12 @@
     chat.leave();
   }
 
+  // ⋯ in the call: put the call away, then the same sheet as the chat's.
+  function more() {
+    call.shown = false;
+    sheet = 'more';
+  }
+
   function block() {
     shut();
     chat.block();
@@ -56,12 +78,16 @@
   }
 </script>
 
-<div class="frame" style:--list-top="{top}px" style:--list-bottom="{bottom}px" in:dim {@attach fitVisible}>
+<div class="frame" style:--list-top="{listTop}px" style:--list-bottom="{listBottom}px" style:--composer="{bottom}px" in:dim {@attach fitVisible}>
   <MessageList onlock={() => (sheet = 'lock')} />
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
 
   <ChatHeader onclose={close} onmore={() => (sheet = 'more')} onsave={() => (sheet = 'offer')} bind:height={top} />
+  {#if behind}
+    <CallBar top={top + tokens.spacing.s + tokens.spacing.xs} bind:height={bar} />
+    <CallSound />
+  {/if}
 
   {#if ended}
     <Glass edge="sheet" bind:height={bottom} enter="up" exit>
@@ -71,8 +97,16 @@
     <Composer bind:height={bottom} ongame={() => (games.live ? (games.shown = true) : (sheet = 'games'))} />
   {/if}
 
+  {#if asking}
+    <Glass class="offer-float" bind:height={offerHeight} enter="up" exit><OfferCard floating /></Glass>
+  {/if}
+
   {#if recorder.problem}
     <MicSheet busy={recorder.problem === 'busy'} onclose={() => (recorder.problem = '')} />
+  {:else if call.sheet === 'camera'}
+    <CallSheet camera />
+  {:else if call.sheet === 'ask' && !ended}
+    <CallSheet />
   {:else if reactions.all}
     <EmojiSheet seq={reactions.all} />
   {:else if sheet === 'leave' && !ended}
@@ -93,6 +127,10 @@
 
   {#if games.shown && !ended}
     <GameScreen />
+  {/if}
+
+  {#if call.shown && (call.live || (call.ringing && call.view.by === 'me')) && !ended}
+    <CallScreen onmore={more} />
   {/if}
 </div>
 
@@ -130,6 +168,10 @@
     top: 0;
     height: calc(var(--list-top) + var(--spacing-l));
     background: linear-gradient(to bottom, var(--color-fade) 70%, var(--color-fade-clear));
+  }
+
+  .frame :global(.offer-float) {
+    bottom: calc(var(--spacing-s) + var(--composer) + var(--spacing-xs));
   }
 
   .fade.bottom {

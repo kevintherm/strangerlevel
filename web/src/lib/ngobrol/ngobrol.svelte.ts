@@ -1,3 +1,4 @@
+import { anchor } from '$lib/chat/anchor';
 import { chat } from '$lib/chat/chat.svelte';
 import { games } from '$lib/games/games.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
@@ -128,13 +129,6 @@ class Ngobrol {
 function same(a: TalkCard, b: TalkCard) {
   if (a.kind !== b.kind || (a.over && !b.over)) return false;
   return a.kind === 'thisor' ? b.talk.round >= a.talk.round : a.talk.round === b.talk.round;
-}
-
-/** The key of the last chat item at or before message seq, like the contacts card. */
-function anchor(seq: number) {
-  const items = chat.items;
-  const newer = items.findIndex((i) => i.kind !== 'level' && (i.seq === 0 || i.seq > seq));
-  return items[(newer === -1 ? items.length : newer) - 1]?.key ?? '';
 }
 
 /** Cuts text to at most max UTF-8 bytes, the limit the server checks. */

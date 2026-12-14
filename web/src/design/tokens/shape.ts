@@ -12,6 +12,8 @@ export const radius = {
   inSheet: 26, // a row inside a sheet: sheet minus layout.glassPad (10)
   bubble: 20, // chat bubbles; the corner by the sender is xs
   quote: 12, // a quoted message inside a bubble: bubble minus its 8 inset
+  controls: 38, // the call's controls: a 56px button plus the 10px inset
+  pip: 20, // your own video in a call
   pill: 999,
 } as const;
 
@@ -46,4 +48,9 @@ export const size = {
   ring: 4, // the turn timer's stroke
   underline: 3, // the last letter of a Word Chain word
   swatch: 3, // the ring around the picked ink
+  // Lv 4 video call.
+  callButton: 56,
+  pipWidth: 104,
+  pipHeight: 148,
+  pipTop: 92, // under the call's top bar
 } as const;

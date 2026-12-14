@@ -59,7 +59,16 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 			r.startGame(p.match.Kind, p.match.First().Other(), now)
 		}
 	case "guess":
-		ok = busy && p.match.Guess(from, m.Text, now) != game.GuessInvalid
+		// Everything the guesser types is a guess. Their phone posts one
+		// that missed as a chat message, so the guesser can talk too.
+		res := game.GuessInvalid
+		if busy {
+			res = p.match.Guess(from, m.Text, now)
+		}
+		r.send(from, Message{Type: TypeGame, Reason: guessReason(res), Play: r.gameView(from, now)})
+		if res == game.GuessInvalid {
+			return
+		}
 	case "word":
 		if !busy {
 			ok = false
@@ -164,4 +173,12 @@ func (r *room) sendGame(to chat.Seat, now time.Time, again bool) {
 	if again && len(p.ink.strokes) > 0 {
 		r.send(to, Message{Type: TypeInk, Inks: p.ink.strokes})
 	}
+}
+
+func guessReason(res game.GuessResult) string {
+	if res == game.GuessRight {
+		return GuessHit
+	}
+
+	return GuessMissed
 }

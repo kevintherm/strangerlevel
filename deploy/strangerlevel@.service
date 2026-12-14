@@ -9,6 +9,9 @@ User=strangerlevel
 WorkingDirectory=/srv/strangerlevel/%i
 EnvironmentFile=/srv/strangerlevel/shared/.env
 Environment=SERVER_PORT=%i
+# Each copy runs its own video call relay, so both can run during a deploy:
+# UDP 18001 or 18002 (open both, and TURN_RELAY_PORTS, in the firewall).
+Environment=TURN_PORT=1%i
 ExecStart=/srv/strangerlevel/%i/app
 Restart=on-failure
 KillSignal=SIGTERM

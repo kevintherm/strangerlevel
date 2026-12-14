@@ -30,8 +30,10 @@ export type ServerMessage =
   | { t: 'history'; contact: number; before?: number; more?: boolean; msgs?: ContactMsg[] }
   | { t: 'forgot'; contact: number }
   | { t: 'signout' }
-  | { t: 'game'; play: GameView; reason?: WordRefusal }
-  | { t: 'ink'; ink?: Ink; inks?: Ink[] };
+  | { t: 'game'; play: GameView; reason?: WordRefusal | GuessResult }
+  | { t: 'ink'; ink?: Ink; inks?: Ink[] }
+  | { t: 'call'; call: CallView }
+  | { t: 'signal'; gen: number; signal: string };
 
 type ContactMsg = Extract<ServerMessage, { t: 'msg' }>;
 
@@ -84,11 +86,26 @@ export type ClientMessage =
   | { t: 'game'; act: 'choose' | 'lie'; opt: number }
   | { t: 'game'; act: 'answer'; cipher: string; iv: string }
   | { t: 'game'; act: 'write'; cipher: string; iv: string; opt: number }
-  | { t: 'ink'; ink: Ink };
+  | { t: 'ink'; ink: Ink }
+  | { t: 'call'; act: 'ask' | 'yes' | 'no' | 'cancel' | 'end' }
+  | { t: 'call'; act: 'restart'; gen: number }
+  | { t: 'signal'; gen: number; signal: string };
+
+/** The Lv 4 video call (server/realtime/room_call.go). by: who asked; that phone makes the offer. */
+export type CallView = {
+  state: '' | 'ringing' | 'live';
+  by?: 'me' | 'them';
+  ms?: number;
+  gen?: number;
+  past?: { after: number; ms: number }[];
+  ice?: RTCIceServer[];
+};
 
 /** Lv 3 games (server/realtime/game_view.go). */
 export type GameKind = 'doodle' | 'chain' | 'same' | 'thisor' | 'truths';
 export type GamePhase = 'none' | 'asked' | 'versus' | 'play' | 'pause' | 'over' | 'talk';
+/** What a Doodle Duel guess did, sent to the guesser. */
+export type GuessResult = 'right' | 'missed';
 export type WordRefusal = 'invalid' | 'letter' | 'short' | 'used' | 'unknown';
 export type Pair = { me: number; them: number };
 export type Named = { id: string; en: string };

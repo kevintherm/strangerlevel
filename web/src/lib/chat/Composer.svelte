@@ -4,6 +4,7 @@
   import { maxAnswer, maxLength } from '$lib/realtime/protocol';
   import { games } from '$lib/games/games.svelte';
   import AnswerBar from '$lib/ngobrol/AnswerBar.svelte';
+  import { call } from '$lib/call/call.svelte';
   import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
   import { tokens } from '$design';
   import { dim, rise } from '$lib/motion';
@@ -38,6 +39,7 @@
   const tipKeys = $derived(
     tip === 'mic' ? (['micLocked', 'micTipBody'] as const)
     : tip === 'game' ? (['gameLocked', 'gameLockedBody'] as const)
+    : call.lockTip && ongame ? (['callLocked', 'callLockedBody'] as const)
     : talking.now.score.solo ? (['soloTitle', 'soloBody'] as const)
     : recorder.waiting ? (['micAskTitle', 'micAskBody'] as const)
     : null,

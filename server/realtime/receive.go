@@ -38,7 +38,7 @@ func (h *Hub) receive(c *conn, m Message) {
 		h.people.SignOut(c.device)
 		c.send(Message{Type: TypeSignOut})
 
-	case TypeSay, TypeVoice, TypeReact, TypeKey, TypeResume, TypeLeave, TypeSave, TypeUnsave, TypeGame, TypeInk:
+	case TypeSay, TypeVoice, TypeReact, TypeKey, TypeResume, TypeLeave, TypeSave, TypeUnsave, TypeGame, TypeInk, TypeCall, TypeSignal:
 		rm := h.roomOf(c.device)
 		switch {
 		case rm != nil:

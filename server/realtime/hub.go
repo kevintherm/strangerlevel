@@ -29,6 +29,7 @@ type Hub struct {
 	saved   Saved
 	people  Contacts
 	count   Counter
+	relay   Relay      // the TURN relay for video calls; nil without one
 	restore sync.Mutex // one saved room is picked up at a time
 	match   *matchmaker
 	hold    time.Duration
@@ -53,6 +54,9 @@ func NewHub(safety Safety, saved Saved, count Counter, people Contacts) *Hub {
 
 	return h
 }
+
+// UseRelay gives video calls the built-in TURN relay.
+func (h *Hub) UseRelay(r Relay) { h.relay = r }
 
 // Online counts the devices connected right now.
 func (h *Hub) Online() int {

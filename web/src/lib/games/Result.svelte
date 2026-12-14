@@ -6,7 +6,10 @@
   import { gameNames, tally } from './names';
 
   // After the game: who won, the points, the score between you two, and a
-  // rematch in one tap.
+  // rematch in one tap. height: how much the buttons take from the bottom,
+  // so their chat messages pop above them, not over them.
+  let { height = $bindable(0) }: { height?: number } = $props();
+
   const v = $derived(games.view);
   const won = $derived(v.result === 'win');
   const title = $derived(v.result === 'win' ? 'gameWon' : v.result === 'lose' ? 'gameLost' : 'gameTie');
@@ -30,7 +33,7 @@
     {#if (v.streak ?? 0) > 1}<strong>{i18n.t('gameStreak', { n: v.streak ?? 0 })}</strong>{/if}
   </div>
 </div>
-<div class="actions">
+<div class="actions" bind:offsetHeight={height}>
   {#if v.rematch.them && !v.rematch.me}
     <p class="ask" role="status"><span class="dot"></span>{i18n.t('gameTheyRematch')}</p>
   {:else if v.rematch.me}

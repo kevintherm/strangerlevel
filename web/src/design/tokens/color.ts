@@ -33,4 +33,15 @@ export const color = {
   ink1: '#E5484D',
   ink2: '#2F80ED',
   ink3: '#F2A93B',
+  // The Lv 4 video call: always dark, since it shows video.
+  callBg: '#0B1011',
+  callText: '#F4FAFA',
+  callMuted: '#C2D3D3',
+  callGlass: 'rgba(20, 30, 31, 0.72)',
+  callFill: 'rgba(255, 255, 255, 0.14)',
+  callShade: 'rgba(5, 9, 10, 0.55)', // over the top and bottom of the video, so the bars read
+  callShadeClear: 'rgba(5, 9, 10, 0)',
+  callPip: 'rgba(255, 255, 255, 0.5)', // the edge of your own small video
+  hangUp: '#C93C34',
+  onHangUp: '#FFFFFF',
 } as const;

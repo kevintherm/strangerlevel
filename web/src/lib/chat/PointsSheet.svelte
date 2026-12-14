@@ -3,33 +3,42 @@
   import Sheet from './Sheet.svelte';
 
   // A sheet that explains something in a few points, then one main action.
-  // href makes the main action a link (signing in leaves for Google).
+  // href makes the main action a link (signing in leaves for Google). A
+  // point may have a second, quieter line.
   let {
     id,
     title,
+    body,
     points,
     main,
     onmain,
     href,
     cancel,
+    oncancel,
     onclose,
   }: {
     id: string;
     title: string;
-    points: [IconName, string][];
+    body?: string;
+    points: [IconName, string, string?][];
     main: string;
     onmain?: () => void;
     href?: string;
     cancel?: string;
+    oncancel?: () => void;
     onclose: () => void;
   } = $props();
 </script>
 
 <Sheet {id} {title} {onclose}>
   {#snippet text()}
+    {#if body}<p>{body}</p>{/if}
     <ul>
-      {#each points as [icon, line] (line)}
-        <li><Icon name={icon} />{line}</li>
+      {#each points as [icon, line, more] (line)}
+        <li>
+          <Icon name={icon} />
+          {#if more}<span class="two"><span>{line}</span><span class="more">{more}</span></span>{:else}{line}{/if}
+        </li>
       {/each}
     </ul>
   {/snippet}
@@ -38,7 +47,7 @@
   {:else}
     <button class="primary" type="button" onclick={onmain ?? onclose}>{main}</button>
   {/if}
-  {#if cancel}<button class="plain" type="button" onclick={onclose}>{cancel}</button>{/if}
+  {#if cancel}<button class="plain" type="button" onclick={oncancel ?? onclose}>{cancel}</button>{/if}
 </Sheet>
 
 <style>
@@ -60,6 +69,20 @@
   li :global(svg) {
     flex-shrink: 0;
     color: var(--color-accent-text);
+  }
+
+  .two {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .two > span:first-child {
+    font-weight: var(--weight-bold);
+  }
+
+  .more {
+    color: var(--color-muted);
+    font-size: var(--text-s);
   }
 
   a.primary {

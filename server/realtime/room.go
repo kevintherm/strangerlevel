@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"time"
 
+	"app/domain/call"
 	"app/domain/chat"
 	"app/domain/contact"
 	"app/domain/stats"
@@ -26,6 +27,8 @@ type room struct {
 	offer   contact.Offer // saving each other as contacts
 	contact int           // once they did
 	play    play          // Lv 3 games
+	call    call.Call     // the Lv 4 video call
+	ring    *time.Timer   // while a call rings: when it's missed
 }
 
 type seat struct {
@@ -62,17 +65,21 @@ func newRoomID() string {
 
 func (r *room) loop() {
 	r.schedule()
+	r.scheduleRing(time.Now())
 	for i := range r.seats {
 		r.sendState(chat.Seat(i))
 	}
 
 	for !r.over {
-		var expired, ticked <-chan time.Time
+		var expired, ticked, rang <-chan time.Time
 		if r.timer != nil {
 			expired = r.timer.C
 		}
 		if r.play.timer != nil {
 			ticked = r.play.timer.C
+		}
+		if r.ring != nil {
+			rang = r.ring.C
 		}
 
 		select {
@@ -84,9 +91,12 @@ func (r *room) loop() {
 		case <-ticked:
 			r.play.timer = nil
 			r.tickGame(time.Now())
+		case <-rang:
+			r.ring = nil
+			r.ringOut(time.Now())
 		}
 	}
-	for _, t := range []*time.Timer{r.timer, r.play.timer} {
+	for _, t := range []*time.Timer{r.timer, r.play.timer, r.ring} {
 		if t != nil {
 			t.Stop()
 		}
@@ -175,6 +185,9 @@ func (r *room) schedule() {
 // it, so a "find" sent right after "ended" is never refused.
 func (r *room) end(to chat.Seat, reason string) {
 	r.over = true
+	if r.hangUp(time.Now()) {
+		r.callChanged(time.Now()) // the call's card stays in the ended chat
+	}
 	r.hub.endRoom(r)
 	for name, n := range stats.Ended(int(r.turns.Level()), time.Since(r.began), reason == EndedLeft) {
 		r.hub.count.Add(name, n)

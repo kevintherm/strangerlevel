@@ -52,6 +52,11 @@ type Message struct {
 	Play *GameView `json:"play,omitempty"` // game: where the game stands, as you see it
 	Ink  *Ink      `json:"ink,omitempty"`  // ink: a piece of the Doodle Duel drawing
 	Inks []Ink     `json:"inks,omitempty"` // ink: the round's drawing so far, after a reconnect
+
+	// Lv 4 video call (room_call.go).
+	Call   *CallView `json:"call,omitempty"`   // call: where the call stands, as you see it
+	Signal string    `json:"signal,omitempty"` // signal: what one phone says to connect, passed on unread
+	Gen    int       `json:"gen,omitempty"`    // call restart, signal: which connection of the call
 }
 
 // React is one person's encrypted reaction, inside a msg.
@@ -92,6 +97,12 @@ const (
 	// when your word was refused (game.WordResult).
 	TypeGame = "game"
 	TypeInk  = "ink" // the drawer's strokes, passed to the guesser
+
+	// Lv 4 video call, both ways. To the server, call carries act: ask, yes,
+	// no, cancel, end, or restart (with gen); from it, call. A signal goes
+	// to the other phone as it is.
+	TypeCall   = "call"
+	TypeSignal = "signal"
 )
 
 // Server to phone.
@@ -119,6 +130,10 @@ const (
 	EndedLeft = "left" // the partner ended it
 	EndedGone = "gone" // the partner didn't come back in time
 	EndedSelf = "self" // you ended it
+
+	// What a Doodle Duel guess did, to the guesser: a missed one goes in the chat.
+	GuessHit    = "right"
+	GuessMissed = "missed"
 
 	// You blocked or reported them. Their partner only ever hears "left".
 	EndedBlocked  = "blocked"

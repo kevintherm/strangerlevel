@@ -3,7 +3,7 @@
   import { score } from '$lib/chat/score.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
-  import { pop } from '$lib/motion';
+  import { pop, still } from '$lib/motion';
   import { contacts } from './contacts.svelte';
 
   // In the stranger chat's header from Lv 2: ask to save each other. Once
@@ -18,6 +18,12 @@
         ? { icon: 'personWait' as const, label: i18n.t('waitingLabel') }
         : { icon: 'personAdd' as const, label: i18n.t('saveLabel') },
   );
+
+  // Saved: back to the card, wherever the chat has scrolled since.
+  function tap() {
+    if (contacts.offer === 'saved') document.getElementById('offer-card')?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' });
+    else if (!contacts.offer && live) onsave();
+  }
 </script>
 
 {#if live || contacts.offer === 'saved'}
@@ -26,8 +32,8 @@
     class:saved={contacts.offer === 'saved'}
     type="button"
     aria-label={state.label}
-    aria-disabled={!!contacts.offer || !live}
-    onclick={() => !contacts.offer && live && onsave()}
+    aria-disabled={(!!contacts.offer && contacts.offer !== 'saved') || !live}
+    onclick={tap}
     in:pop={'center'}
   >
     <Icon name={state.icon} />

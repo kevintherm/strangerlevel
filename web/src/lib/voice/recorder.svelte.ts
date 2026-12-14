@@ -1,3 +1,4 @@
+import { blockedBy, type Blocked } from '$lib/components/allow';
 import { tokens } from '$design';
 import { maxVoiceMs, minVoiceMs } from '$lib/realtime/protocol';
 import { toPeaks, type VoiceNote } from './pack';
@@ -17,6 +18,8 @@ class Recorder {
   live = $state<number[]>(Array(liveBars).fill(0));
   /** Why the mic can't record: the browser refused it, or it's busy or missing. The chat explains. */
   problem = $state<'' | 'denied' | 'busy'>('');
+  /** Refused: by the browser for this site, or by the phone for the whole browser. */
+  blocked = $state<Blocked>('site');
   /** The browser is slow to answer its mic prompt: the chat says where to look. */
   waiting = $state(false);
 
@@ -44,6 +47,7 @@ class Recorder {
       if (ask !== this.#asks || this.state !== 'starting') return;
       this.#clear();
       const refused = !(e instanceof DOMException) || e.name === 'NotAllowedError' || e.name === 'SecurityError';
+      if (refused) this.blocked = await blockedBy('microphone');
       this.problem = refused ? 'denied' : 'busy';
       return;
     }
