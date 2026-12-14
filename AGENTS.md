@@ -482,4 +482,5 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 2. **Games** (§2, "Lv 3 games"): live voice during games or not; games in contacts' chats or not; whether to bring in a bigger Indonesian dictionary for Word Chain.
 3. **Video calls** (§2, "Lv 4 video call"): video calls with saved contacts or not; a time limit per call or not.
 4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
-5. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+5. **Past Lv 4, reacting in games, new games** (owner asked 2026-12-14; mockup "Past Lv 4, reacting in games, new games" on the canvas, waiting for the owner's OK). PROPOSED: past Lv 4 the count keeps going with a hint every 50 turns, no new levels; their answers in Ngobrol cards take reactions and replies like messages, and their Word Chain words take reactions; three new games: Quiz Duel and Four in a Row (Adu), Rate It (Ngobrol).
+6. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
