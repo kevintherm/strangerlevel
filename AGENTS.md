@@ -167,17 +167,17 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - Read them on the server with `./app stats` (`--days 30` for more).
 - Per-device counts aren't kept. Bans have their own table.
 
-### Lv 3 games (IN MOCKUP, waiting for the owner's OK: "Lv 3 games" on the canvas, 2026-12-14)
+### Lv 3 games (IN MOCKUP, waiting for the owner's OK: "Lv 3 game mode" on the canvas, 2026-12-14)
 
-- Owner, 2026-12-14: game names stay **English**; **no truth or dare** (in a stranger chat, dares push toward sharing photos or socials). DECIDED.
-- Four games (PROPOSED): **Same Question** (both answer the app's question, hidden until both are in, 5 rounds getting deeper), **This or That** (5 quick picks from the app's list, then how many matched), **Two Truths and a Lie** (one writes 3 lines and marks the lie, the other taps one, then swap), **Tic-Tac-Toe** (a break; maybe).
-- PROPOSED in the mockup:
-  - From Lv 3 a game button sits left of the mic and opens the list. Picking one sends an invite card; the other taps Main or Nggak dulu. One invite and one game at a time; a no closes quietly.
-  - Each game is one card in the chat that updates in place; chatting goes on around it. Either can stop with Udahan.
-  - Same Question is answered from the message bar, which shows "Jawab Same Question" like a reply.
-  - Game moves don't count as turns for XP.
-  - Typed answers (Same Question, the 3 lines) are end-to-end encrypted; the server holds each sealed answer until both are in. Picks, moves and which line is the lie stay readable so the server can judge.
-  - Open: games in saved contacts' chats too (agent's pick: yes, from Lv 3).
+- Owner, 2026-12-14: game names stay **English**; **no truth or dare** (in a stranger chat, dares push toward sharing photos or socials). Games must feel like a real product, like Hago, not a chat feature. DECIDED.
+- First mockup ("Lv 3 games": game cards in the chat) was too light; the second ("Lv 3 game mode") replaces its list. PROPOSED in it:
+  - The game button lists two kinds. **Adu**: real-time 1v1 games, full screen, about 2 minutes. First **Doodle Duel** (one draws a word from the app's list, the other guesses; 4 rounds, taking turns) and **Word Chain** (Indonesian sambung kata: last letter starts the next word, 10 s a turn, 3 lives, no repeats). Later: a quick quiz, four in a row. **Ngobrol**: the in-chat cards Same Question, This or That, Two Truths and a Lie.
+  - The other is asked first. Then a versus screen, 3-2-1, the game. The chat goes on during it (their messages pop over the game); the top arrow goes back to the chat.
+  - After: rematch in one tap, or back to the chat, where the result stays as a card.
+  - "Skor kalian": wins between the two, kept for the chat, carried over to contacts, plus a win streak.
+  - No coins, no shop, no public rooms. Game moves don't count as turns for XP. Moves and drawings are readable by the server so it can judge; typed Ngobrol answers stay end-to-end encrypted.
+  - Needs an Indonesian word list we may use, and a drawing word list.
+  - Open: live voice during games; games in contact chats.
 
 ### Parked ideas (do NOT build unless the owner revives them)
 
@@ -423,6 +423,6 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 ## 7. Open decisions (owner must decide)
 
 1. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Login is optional now (Google, 2026-12-14), so this needs deciding: once two people are contacts, or only once signed in? Open detail: what's shown blurred before that (nothing? a generated avatar?).
-2. **Games**: approve the "Lv 3 games" mockup on the canvas (§2, "Lv 3 games"), including Tic-Tac-Toe or not, and games in contacts' chats or not.
+2. **Games**: approve the "Lv 3 game mode" mockup on the canvas (§2, "Lv 3 games"): the first two games, live voice during games or not, and games in contacts' chats or not.
 3. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
 4. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
