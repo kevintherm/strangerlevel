@@ -3,6 +3,7 @@
   import Composer from '$lib/chat/Composer.svelte';
   import Glass from '$lib/chat/Glass.svelte';
   import LeaveSheet from '$lib/chat/LeaveSheet.svelte';
+  import LockSheet from '$lib/chat/LockSheet.svelte';
   import MessageList from '$lib/chat/MessageList.svelte';
   import { chat } from '$lib/chat/chat.svelte';
   import { fitVisible } from '$lib/chat/visible';
@@ -18,7 +19,7 @@
 
   let top = $state(0);
   let bottom = $state(0);
-  let sheet = $state<'' | 'leave' | 'more' | 'report'>('');
+  let sheet = $state<'' | 'leave' | 'more' | 'report' | 'lock'>('');
 
   const ended = $derived(chat.phase === 'ended');
 
@@ -50,7 +51,7 @@
 </script>
 
 <div class="frame" style:--list-top="{top}px" style:--list-bottom="{bottom}px" in:dim {@attach fitVisible}>
-  <MessageList />
+  <MessageList onlock={() => (sheet = 'lock')} />
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
 
@@ -74,6 +75,8 @@
     <MoreSheet onclose={shut} onblock={block} onreport={() => (sheet = 'report')} canBlock={chat.ended !== 'blocked'} />
   {:else if sheet === 'report'}
     <ReportSheet onclose={shut} onreport={report} />
+  {:else if sheet === 'lock'}
+    <LockSheet onclose={shut} />
   {/if}
 </div>
 

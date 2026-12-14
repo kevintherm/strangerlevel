@@ -6,15 +6,19 @@
   import { score } from './score.svelte';
   import { levelName, unlockAt } from './levels';
 
-  // The level name is always here. The bar shows only for a few seconds
-  // after a milestone: halfway to the next level, or a level up.
+  // The level and its bar stay the whole chat. Every counted turn pops a "+1"
+  // and flashes the bar. The hint shows after a milestone, and close to a level.
   const next = $derived(unlockAt(score.level + 1));
   const span = $derived(Math.max(1, score.next - score.start));
   const pct = $derived(score.next ? Math.min(100, ((score.turns - score.start) / span) * 100) : 100);
+  const left = $derived(score.next - score.turns);
   const hint = $derived.by(() => {
-    if (!next) return i18n.t('topLevel');
+    if (score.milestone && !next) return i18n.t('topLevel');
+    if (!next) return '';
     const unlock = i18n.t(next.text);
-    return i18n.t(score.milestone === 'half' ? 'halfway' : 'nextUp', { unlock });
+    if (score.milestone) return i18n.t(score.milestone === 'half' ? 'halfway' : 'nextUp', { unlock });
+    if (score.next && left > 0 && left <= 2) return i18n.t('soonUp', { n: left, unlock });
+    return '';
   });
 </script>
 
@@ -22,22 +26,31 @@
   <div class="line">
     <span class="badge">Lv {score.level}</span>
     <span class="name">{i18n.t(levelName(score.level))}</span>
-    {#if score.milestone && score.next}
-      <span class="count">{score.turns} / {score.next}</span>
+    {#if score.next}
+      <span class="counter">
+        {#key score.gain}
+          {#if score.gain}<span class="plus" aria-hidden="true">+1</span>{/if}
+        {/key}
+        <span class="count">{score.turns} / {score.next}</span>
+      </span>
     {/if}
   </div>
-  {#if score.milestone}
+  <div
+    class="track"
+    role="progressbar"
+    aria-label={i18n.t('progressLabel')}
+    aria-valuemin={score.start}
+    aria-valuemax={score.next || score.turns}
+    aria-valuenow={score.turns}
+  >
+    <div class="fill" style:width="{pct}%">
+      {#key score.gain}
+        {#if score.gain}<span class="flash"></span>{/if}
+      {/key}
+    </div>
+  </div>
+  {#if hint}
     <div class="more" transition:unfold>
-      <div
-        class="track"
-        role="progressbar"
-        aria-label={i18n.t('progressLabel')}
-        aria-valuemin={score.start}
-        aria-valuemax={score.next || score.turns}
-        aria-valuenow={score.turns}
-      >
-        <div class="fill" style:width="{pct}%"></div>
-      </div>
       <p class="hint" role="status">
         {#if next}<Icon name={next.icon} size={tokens.size.iconS} />{/if}
         {hint}
@@ -50,15 +63,8 @@
   .row {
     display: flex;
     flex-direction: column;
-    padding: 0 var(--spacing-2xs) var(--spacing-2xs);
-  }
-
-  /* The bar and its hint. The gap is padding so it opens with them. */
-  .more {
-    display: flex;
-    flex-direction: column;
     gap: var(--spacing-xs);
-    padding-top: var(--spacing-xs);
+    padding: 0 var(--spacing-2xs) var(--spacing-2xs);
   }
 
   .line {
@@ -81,9 +87,36 @@
     flex: 1;
   }
 
+  .counter {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
   .count {
     color: var(--color-muted);
     font: var(--weight-bold) var(--text-s) / var(--leading-none) var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pops in with a little overshoot, stays a moment, then floats away. */
+  .plus {
+    position: absolute;
+    right: calc(100% + var(--spacing-2xs));
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font: var(--weight-bold) var(--text-xs) / var(--leading-none) var(--font-display);
+    opacity: 0;
+    animation: pop var(--duration-gain) var(--easing-standard) forwards;
+  }
+
+  @keyframes pop {
+    0% { opacity: 0; transform: translateY(40%) scale(0.6); }
+    15% { opacity: 1; transform: none; }
+    70% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-40%); }
   }
 
   .track {
@@ -94,10 +127,30 @@
   }
 
   .fill {
+    position: relative;
     height: 100%;
     border-radius: var(--radius-pill);
     background: var(--color-accent);
     transition: width var(--duration-slow) var(--easing-emphasized);
+  }
+
+  /* A bright sweep along the bar as it grows. */
+  .flash {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--color-flash);
+    opacity: 0;
+    animation: flash var(--duration-gain) var(--easing-standard);
+  }
+
+  @keyframes flash {
+    0%, 100% { opacity: 0; }
+    20% { opacity: 1; }
+  }
+
+  .more {
+    display: flex;
   }
 
   .hint {
@@ -106,5 +159,10 @@
     gap: var(--spacing-2xs);
     color: var(--color-muted);
     font-size: var(--text-xs);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plus { animation: none; opacity: 0; }
+    .flash { animation: none; }
   }
 </style>

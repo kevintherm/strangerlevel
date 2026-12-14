@@ -8,6 +8,11 @@
   import Message from './Message.svelte';
   import { mood, moodNames } from '$lib/mood/mood.svelte';
   import { levelName, unlockAt } from './levels';
+  import LockNote from './LockNote.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import { plainMessages } from '$lib/realtime/protocol';
+
+  let { onlock }: { onlock: () => void } = $props();
 
   let list: HTMLElement;
   let atEnd = true;
@@ -46,12 +51,14 @@
 
 <div class="list" bind:this={list} role="log" aria-live="polite" onscroll={track}>
   <p class="system">{startedAt}</p>
+  <p class="system under"><Icon name="unlock" size={tokens.size.iconS} />{i18n.t('plainNote', { n: plainMessages })}</p>
   {#if chat.wide}
     <p class="system wide">{i18n.t('metWide', { mood: i18n.t(moodNames[mood.current]) })}</p>
   {/if}
   {#each chat.items as item (item.key)}
     {#if item.kind !== 'level'}
       <Message {item} />
+      {#if item.seq === plainMessages}<LockNote onopen={onlock} />{/if}
     {:else}
       {@const unlock = unlockAt(item.level)}
       <Card
@@ -105,7 +112,14 @@
   }
 
   /* Right under the time the chat started. */
-  .system.wide {
+  .system.under {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-2xs);
+  }
+
+  .system:is(.wide, .under) {
     margin-top: calc(-1 * var(--spacing-xs));
   }
 

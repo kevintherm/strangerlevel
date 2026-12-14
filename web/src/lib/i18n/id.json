@@ -138,5 +138,16 @@
   "replyCancel": "Batal bales",
   "wideTitle": "Yang mood {mood} lagi sepi",
   "wideBody": "Sekarang dicariin siapa aja, biar cepet ketemu.",
-  "metWide": "Ketemu di luar mood {mood}"
+  "metWide": "Ketemu di luar mood {mood}",
+  "soonUp": "{n} lagi, {unlock} kebuka",
+  "soloTitle": "XP naik lagi pas dia bales",
+  "soloBody": "Pesan beruntun dari satu orang dihitung sekali.",
+  "plainNote": "{n} pesan pertama belum terenkripsi",
+  "lockTitle": "Mulai dari sini, terenkripsi end-to-end",
+  "lockBody": "Cuma kalian berdua yang bisa baca.",
+  "lockSheetTitle": "Terenkripsi end-to-end",
+  "lockWhy1": "{n} pesan pertama belum terenkripsi, biar bisa kami cek kalau ada yang dilaporin.",
+  "lockWhy2": "Setelah itu, pesan dan voice note dikunci di HP kalian. Server cuma nerusin, nggak bisa baca.",
+  "lockWhy3": "Kalau kalian saling simpan kontak, chat setelahnya disimpan di server dan nggak terenkripsi lagi.",
+  "lockOk": "Oke"
 }

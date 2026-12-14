@@ -120,7 +120,7 @@ class Chat {
         this.#wire.enqueue((gen) => {
           if (gen !== this.#wire.gen) return;
           if (m.milestone === 'level') this.#insert({ kind: 'level', key: `level-${m.level}`, level: m.level });
-          score.set(m.level, m.turns, m.start, m.next);
+          score.earn(m.level, m.turns, m.start, m.next);
           if (m.milestone) score.celebrate(m.milestone);
         });
         break;
@@ -155,7 +155,7 @@ class Chat {
       mine.seq = m.seq;
       mine.state = 'sent';
       if (mine.kind === 'voice') mine.note = undefined;
-      return;
+      return score.said();
     }
     if (m.ms) return this.#voice(m, gen);
     const text = await this.#wire.readText(m, gen);
@@ -173,6 +173,7 @@ class Chat {
   }
 
   #insert(item: Item) {
+    if (item.kind !== 'level' && item.from === 'them') score.heard();
     const unsent = this.items.findIndex((i) => i.kind !== 'level' && i.state === 'sending');
     this.items.splice(unsent === -1 ? this.items.length : unsent, 0, item);
   }

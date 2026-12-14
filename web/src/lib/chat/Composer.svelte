@@ -49,6 +49,11 @@
     <p class="tip-title">{i18n.t('micLocked')}</p>
     <p>{i18n.t('micTipBody')}</p>
   </div>
+{:else if score.solo}
+  <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
+    <p class="tip-title">{i18n.t('soloTitle')}</p>
+    <p>{i18n.t('soloBody')}</p>
+  </div>
 {:else if recorder.waiting}
   <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
     <p class="tip-title">{i18n.t('micAskTitle')}</p>

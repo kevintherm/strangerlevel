@@ -138,5 +138,16 @@
   "replyCancel": "Cancel reply",
   "wideTitle": "No one's in the {mood} mood right now",
   "wideBody": "Looking for anyone now, so you meet someone sooner.",
-  "metWide": "Met outside the {mood} mood"
+  "metWide": "Met outside the {mood} mood",
+  "soonUp": "{n} more for {unlock}",
+  "soloTitle": "XP grows again when they reply",
+  "soloBody": "Messages in a row from one person count once.",
+  "plainNote": "The first {n} messages aren't encrypted",
+  "lockTitle": "End-to-end encrypted from here",
+  "lockBody": "Only the two of you can read it.",
+  "lockSheetTitle": "End-to-end encrypted",
+  "lockWhy1": "The first {n} messages aren't encrypted, so we can check them if someone reports the chat.",
+  "lockWhy2": "After that, messages and voice notes are locked on your phones. The server only passes them on and can't read them.",
+  "lockWhy3": "If you save each other as contacts, the chat after that is kept on the server and isn't encrypted anymore.",
+  "lockOk": "Got it"
 }
