@@ -35,7 +35,12 @@
   const offer = $derived(
     chat.phase === 'ended' ? contacts.offer === 'saved' : ['asked', 'request', 'saved'].includes(contacts.offer),
   );
-  const anchored = $derived(contacts.anchor === '-' || chat.items.some((i) => i.key === contacts.anchor));
+  // The card follows the last item from before the ask, so messages sent
+  // after it (or still sending) go under it, and it never has to move.
+  const before = $derived.by(() => {
+    const newer = chat.items.findIndex((i) => i.kind !== 'level' && (i.seq === 0 || i.seq > contacts.after));
+    return chat.items[(newer === -1 ? chat.items.length : newer) - 1]?.key ?? '';
+  });
   const [awayBefore, awayAfter] = $derived(i18n.t('awayBody').split('{time}'));
 
   // Follow new messages, unless the person scrolled up to read.
@@ -63,7 +68,7 @@
   {#if chat.wide}
     <p class="system wide">{i18n.t('metWide', { mood: i18n.t(moodNames[mood.current]) })}</p>
   {/if}
-  {#if offer && contacts.anchor === '-'}<OfferCard />{/if}
+  {#if offer && !before}<OfferCard />{/if}
   {#each chat.items as item (item.key)}
     {#if item.kind !== 'level'}
       <Message {item} />
@@ -80,9 +85,9 @@
         {/snippet}
       </Card>
     {/if}
-    {#if offer && item.key === contacts.anchor}<OfferCard />{/if}
+    {#if offer && item.key === before}<OfferCard />{/if}
   {/each}
-  {#if offer && !anchored}<OfferCard />{/if}
+
 
   {#if chat.phase === 'chat' && chat.awayUntil}
     <Card title={i18n.t('awayTitle')}>

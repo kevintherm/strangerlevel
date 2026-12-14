@@ -19,7 +19,7 @@ type Message struct {
 	Len       int     `json:"len,omitempty"`       // trimmed rune length of an encrypted message
 	Ms        int     `json:"ms,omitempty"`        // a voice note's length; cipher is its audio
 	Seq       int     `json:"seq,omitempty"`       // a message's number in its room
-	After     int     `json:"after,omitempty"`     // resume: the last seq the phone has
+	After     int     `json:"after,omitempty"`     // resume: the last seq the phone has; room, offer: the message the ask came after
 	From      string  `json:"from,omitempty"`      // "me" or "them"
 	At        int64   `json:"at,omitempty"`        // Unix milliseconds
 	Level     int     `json:"level,omitempty"`     // the room's level

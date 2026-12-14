@@ -9,13 +9,13 @@ import (
 
 func TestBothMustAgree(t *testing.T) {
 	var o Offer
-	if !o.Ask(0) || o.For(0) != Asked || o.For(1) != Request {
+	if !o.Ask(0, 7) || o.For(0) != Asked || o.For(1) != Request {
 		t.Fatalf("after one ask: %q, %q", o.For(0), o.For(1))
 	}
-	if o.Ask(0) {
+	if o.Ask(0, 7) {
 		t.Fatal("asking twice changed something")
 	}
-	if !o.Ask(1) || o.For(0) != Saved || o.For(1) != Saved {
+	if !o.Ask(1, 7) || o.For(0) != Saved || o.For(1) != Saved {
 		t.Fatalf("after both agreed: %q, %q", o.For(0), o.For(1))
 	}
 }
@@ -23,11 +23,11 @@ func TestBothMustAgree(t *testing.T) {
 func TestOneAskPerChat(t *testing.T) {
 	for _, who := range []chat.Seat{0, 1} {
 		var o Offer
-		o.Ask(0)
+		o.Ask(0, 7)
 		if !o.Drop(who) || o.For(0) != Closed || o.For(1) != Closed {
 			t.Fatalf("drop by %d: %q, %q", who, o.For(0), o.For(1))
 		}
-		if o.Ask(0) || o.Ask(1) {
+		if o.Ask(0, 7) || o.Ask(1, 7) {
 			t.Fatal("asked again after a no")
 		}
 	}

@@ -30,16 +30,18 @@ type Offer struct {
 	asked  bool
 	closed bool
 	saved  bool
+	after  int
 }
 
-// Ask is a "save" from seat s: an ask, or a yes to the other's ask. It
-// reports whether anything changed.
-func (o *Offer) Ask(s chat.Seat) bool {
+// Ask is a "save" from seat s: an ask, or a yes to the other's ask. after
+// is the chat's last message, kept from the first ask. It reports whether
+// anything changed.
+func (o *Offer) Ask(s chat.Seat, after int) bool {
 	switch {
 	case o.closed || o.saved:
 		return false
 	case !o.asked:
-		o.asker, o.asked = s, true
+		o.asker, o.asked, o.after = s, true, after
 	case o.asker != s:
 		o.saved = true
 	default:
@@ -58,6 +60,27 @@ func (o *Offer) Drop(chat.Seat) bool {
 	o.closed = true
 
 	return true
+}
+
+// After is the message the first ask came after: both phones show the
+// offer there, so later messages go under it.
+func (o *Offer) After() int { return o.after }
+
+// SavedOffer is an Offer written down while the server restarts.
+type SavedOffer struct {
+	Asker                chat.Seat
+	Asked, Closed, Saved bool
+	After                int
+}
+
+// Save writes o down.
+func (o *Offer) Save() SavedOffer {
+	return SavedOffer{Asker: o.asker, Asked: o.asked, Closed: o.closed, Saved: o.saved, After: o.after}
+}
+
+// RestoreOffer picks up where Save left off.
+func RestoreOffer(s SavedOffer) Offer {
+	return Offer{asker: s.Asker, asked: s.Asked, closed: s.Closed, saved: s.Saved, after: s.After}
 }
 
 // For is the offer as seat s sees it.

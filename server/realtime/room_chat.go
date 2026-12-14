@@ -154,7 +154,7 @@ func (r *room) sendState(i chat.Seat) {
 	m := r.xp()
 	m.Type, m.Room, m.Country, m.Key, m.Seq = TypeRoom, r.id, partner.country, partner.key, r.log.Last()
 	m.Wide = r.seats[i].wide
-	m.Offer, m.Contact = string(r.offer.For(i)), r.contact
+	m.Offer, m.Contact, m.After = string(r.offer.For(i)), r.contact, r.offer.After()
 	if partner.conn == nil && partner.quiet.IsZero() {
 		m.Until = partner.until.UnixMilli()
 	}

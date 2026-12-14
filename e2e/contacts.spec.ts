@@ -7,6 +7,14 @@ async function leave(page: Page) {
   await page.getByRole('button', { name: 'Back to start' }).click();
 }
 
+async function expectUnderCard(page: Page, text: string) {
+  const card = page.getByRole('heading', { name: "You're contacts now" });
+  await expect(card).toBeVisible();
+  await expect(page.getByText(text, { exact: true })).toBeVisible();
+  const [above, under] = [await card.boundingBox(), await page.getByText(text, { exact: true }).boundingBox()];
+  expect(under!.y).toBeGreaterThan(above!.y);
+}
+
 const openContacts = (page: Page) => page.getByRole('button', { name: /^Contacts/ }).click();
 
 test('two strangers save each other at Lv 2, then talk again from Contacts', async ({ browser }) => {
@@ -34,6 +42,12 @@ test('two strangers save each other at Lv 2, then talk again from Contacts', asy
     await alice.page.getByLabel('Give them a name').fill('Coffee friend');
     await alice.page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(alice.page.getByText('Name saved.')).toBeVisible();
+
+    // The card stays where it was asked: later messages go under it, also after a reload.
+    await sendMessage(bob.page, 'said after saving');
+    for (const phone of [alice, bob]) await expectUnderCard(phone.page, 'said after saving');
+    await bob.page.reload();
+    await expectUnderCard(bob.page, 'said after saving');
 
     // The stranger chat ends as usual; Contacts shows up on home.
     await leave(alice.page);

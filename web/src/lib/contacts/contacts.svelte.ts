@@ -1,5 +1,4 @@
 import type { ContactInfo, OfferState, ReportReason, ServerMessage } from '$lib/realtime/protocol';
-import { chat } from '$lib/chat/chat.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
 
 /**
@@ -16,8 +15,8 @@ class Contacts {
   /** Saving the current stranger as a contact. */
   offer = $state<OfferState>('');
   saved = $state(0);
-  /** The stranger chat's message the offer card follows: '-' before all, '' at the end. */
-  anchor = $state('');
+  /** The stranger chat's message the ask came after: its card shows there. */
+  after = $state(0);
   /** The contact whose chat is open: its messages are read as they come. */
   open = $state(0);
 
@@ -57,12 +56,10 @@ class Contacts {
       case 'hello': this.signed = !!m.signed; break;
       case 'contacts': this.list = m.contacts ?? []; break;
       case 'room':
-        [this.offer, this.saved] = [m.offer ?? '', m.contact ?? 0];
-        if (!this.offer) this.anchor = '';
+        [this.offer, this.saved, this.after] = [m.offer ?? '', m.contact ?? 0, m.after ?? 0];
         break;
       case 'offer':
-        if (!this.anchor && !this.offer) this.anchor = chat.items.at(-1)?.key ?? '-';
-        [this.offer, this.saved] = [m.offer, m.contact ?? 0];
+        [this.offer, this.saved, this.after] = [m.offer, m.contact ?? 0, m.after ?? 0];
         if (m.offer === 'saved') socket.send({ t: 'contacts' });
         break;
       case 'msg': {

@@ -16,7 +16,7 @@ func (r *room) offerFrom(from chat.Seat, save bool) {
 	}
 	var changed bool
 	if save {
-		changed = r.offer.Ask(from)
+		changed = r.offer.Ask(from, r.log.Last())
 	} else {
 		changed = r.offer.Drop(from)
 	}
@@ -36,5 +36,5 @@ func (r *room) offerFrom(from chat.Seat, save bool) {
 }
 
 func (r *room) offerMessage(to chat.Seat) Message {
-	return Message{Type: TypeOffer, Offer: string(r.offer.For(to)), Contact: r.contact}
+	return Message{Type: TypeOffer, Offer: string(r.offer.For(to)), Contact: r.contact, After: r.offer.After()}
 }

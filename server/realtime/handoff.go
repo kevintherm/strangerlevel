@@ -7,6 +7,7 @@ import (
 	"github.com/coder/websocket"
 
 	"app/domain/chat"
+	"app/domain/contact"
 	"app/domain/stats"
 )
 
@@ -30,6 +31,9 @@ type SavedRoom struct {
 	Seats [2]SavedSeat
 	Turns chat.SavedTurns
 	Log   chat.SavedLog
+	// Saving each other as contacts, and the contact once they did.
+	Offer   contact.SavedOffer
+	Contact int
 }
 
 type SavedSeat struct {
@@ -88,7 +92,7 @@ func (h *Hub) Handoff(ctx context.Context) error {
 func (r *room) stop(until time.Time) (SavedRoom, bool) {
 	out := make(chan SavedRoom, 1)
 	r.do(func() {
-		s := SavedRoom{ID: r.id, Began: r.began, Turns: r.turns.Save(), Log: r.log.Save()}
+		s := SavedRoom{ID: r.id, Began: r.began, Turns: r.turns.Save(), Log: r.log.Save(), Offer: r.offer.Save(), Contact: r.contact}
 		for i, seat := range r.seats {
 			s.Seats[i] = SavedSeat{Device: seat.device, Country: seat.country, Key: seat.key, Until: seat.until, Wide: seat.wide}
 			if seat.conn != nil {
@@ -143,13 +147,15 @@ func (h *Hub) pickUp(device string) {
 
 func restoredRoom(h *Hub, s SavedRoom, quiet time.Time) *room {
 	rm := &room{
-		id:    s.ID,
-		began: s.Began,
-		hub:   h,
-		turns: chat.RestoreTurns(s.Turns),
-		log:   chat.RestoreLog(s.Log),
-		ops:   make(chan func(), 64),
-		done:  make(chan struct{}),
+		id:      s.ID,
+		began:   s.Began,
+		hub:     h,
+		turns:   chat.RestoreTurns(s.Turns),
+		log:     chat.RestoreLog(s.Log),
+		offer:   contact.RestoreOffer(s.Offer),
+		contact: s.Contact,
+		ops:     make(chan func(), 64),
+		done:    make(chan struct{}),
 	}
 	for i, saved := range s.Seats {
 		rm.seats[i] = &seat{device: saved.Device, country: saved.Country, key: saved.Key, until: saved.Until, quiet: quiet, wide: saved.Wide}

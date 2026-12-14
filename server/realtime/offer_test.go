@@ -1,6 +1,7 @@
 package realtime
 
 import (
+	"context"
 	"sync"
 	"testing"
 
@@ -85,5 +86,34 @@ func TestANoEndsAskingForTheChat(t *testing.T) {
 	a.send(Message{Type: TypeSave})
 	if m := a.expect(TypeOffer); m.Offer != "closed" {
 		t.Fatalf("asking again got %+v", m)
+	}
+}
+
+func TestAnOfferStaysWhereItWasAskedAcrossARestart(t *testing.T) {
+	saved := newMemorySaved()
+	old := NewHub(newMemorySafety(), saved, newMemoryCounter(), noContacts{})
+	a, b := pair(t, serve(t, old))
+	levelUp(t, old, "device-a", "device-b")
+	a.send(Message{Type: TypeSay, ID: "a1", Text: "simpan aku ya"})
+	for _, p := range []*phone{a, b} {
+		p.expect(TypeMsg)
+		p.expect(TypeXP)
+	}
+	a.send(Message{Type: TypeSave})
+	if m := a.expect(TypeOffer); m.After != 1 {
+		t.Fatalf("the ask after message 1 got %+v", m)
+	}
+	b.expect(TypeOffer)
+
+	fresh := NewHub(newMemorySafety(), saved, newMemoryCounter(), noContacts{})
+	base := serve(t, fresh)
+	go func() { _ = old.Handoff(context.Background()) }()
+	for _, p := range []*phone{a, b} {
+		p.expect(TypeReconnect)
+	}
+	for device, want := range map[string]string{"device-a": "asked", "device-b": "request"} {
+		if m := dial(t, base, device, "ID").expect(TypeRoom); m.Offer != want || m.After != 1 {
+			t.Errorf("%s came back to %+v", device, m)
+		}
 	}
 }
