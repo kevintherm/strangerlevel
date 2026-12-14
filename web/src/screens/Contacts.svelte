@@ -32,7 +32,7 @@
     <AccountCard onsignin={() => (signing = true)} />
   </div>
   <div class="fade" aria-hidden="true"></div>
-  <Glass class="bar" bind:height={top} enter="down">
+  <Glass class="contacts-bar" bind:height={top} enter="down">
     <button class="round" type="button" onclick={() => nav.back()} aria-label={i18n.t('backHome')}>
       <Icon name="back" />
     </button>
@@ -93,7 +93,7 @@
     z-index: var(--layer-raised);
   }
 
-  :global(.bar) {
+  .frame :global(.contacts-bar) {
     top: var(--spacing-s);
     display: flex;
     align-items: center;

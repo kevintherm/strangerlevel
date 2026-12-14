@@ -17,7 +17,7 @@
   const name = $derived(contact ? contactName(contact) : '');
 </script>
 
-<Glass class="top" bind:height enter="down">
+<Glass class="contact-top" bind:height enter="down">
   <div class="who">
     <button class="round" type="button" onclick={onback} aria-label={i18n.t('backContacts')}>
       <Icon name="back" />
@@ -34,7 +34,7 @@
 </Glass>
 
 <style>
-  :global(.top) {
+  :global(.glass.contact-top) {
     top: var(--spacing-s);
     display: flex;
     flex-direction: column;
