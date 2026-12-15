@@ -181,7 +181,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - **Cloudflare Web Analytics and Google Analytics 4** (owner, 2026-12-15: "track semua yang bisa di track"). Not built: both need the domain, and GA needs a measurement ID from a Google account the owner controls.
   - GA gets what it collects by itself (country, device, browser, referrer, time on page) plus app events: screens, mood picked, age gate, searching and how long, matched, chat ended (length, level, who left), quick skip, level up, voice notes, reactions, replies, games (asked, played, finished), video calls (asked, picked up, length), contacts saved, sign-in, rejoin, report and block (reason only), language, theme. PROPOSED.
   - Never sent to GA: message text, emoji, contact names, drawings, game answers, device IDs, the Google account, anything from a contact's chat. Stranger chats are end-to-end encrypted, and this keeps the promise that chats are anonymous. PROPOSED.
-  - GA sets cookies and sends data to Google, so UU PDP likely wants a consent banner first: OPEN (§7).
+  - **Asked first** (owner, 2026-12-15): GA runs only after a yes on a small banner on home; a no keeps it off. Cloudflare and the server's own counts set no cookie and run either way. Mockup "Izin analytics" on the canvas, waiting for the owner's OK.
 
 ### Lv 3 games (DECIDED: "Lv 3 game mode" and "Past Lv 4, reacting in games, new games" mockups approved and built 2026-12-14)
 
@@ -504,7 +504,6 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 3. **Video calls** (§2, "Lv 4 video call"): video calls with saved contacts or not; a time limit per call or not.
 4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
 5. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
-6. **Analytics consent**: Google Analytics sets cookies. Ask before it runs (a consent banner, so a mockup first), or run it for everyone? Under UU PDP asking is the safer side; the app is also used from other countries.
 
 ## 8. Next up (the plan, written 2026-12-14)
 
@@ -517,7 +516,7 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, W
 3. **Bot check** (decided, §2 item 9, not built): Cloudflare Turnstile, invisible, once a day for a new device, before matching. Needs the domain for its keys.
 4. **Privacy policy** (decided, §2 item 4, not built): a new page, so mockup first. Says what's kept: anonymous device ID, reports for 30 days, saved contacts' chats readable on the server, and that Google Analytics and Cloudflare count visits.
 5. **Real-phone pass**: iPhone Safari (voice note format, swipe-to-reply against the back gesture), and a video call between two mobile networks through the relay.
-6. **Analytics** (decided 2026-12-15, not built): turn on Cloudflare Web Analytics with the domain; add Google Analytics once the owner has a measurement ID and §7 item 6 (consent) is answered.
+6. **Analytics** (decided 2026-12-15, not built): turn on Cloudflare Web Analytics with the domain; add Google Analytics, behind the consent banner, once the owner has a measurement ID.
 
 ### B. Offered, not decided
 
