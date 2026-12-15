@@ -5,13 +5,22 @@
   import { chat } from './chat.svelte';
   import Glass from './Glass.svelte';
   import LevelRow from './LevelRow.svelte';
+  import { score } from './score.svelte';
+  import { tip } from './tip.svelte';
   import { partnerName } from '$lib/contacts/partner.svelte';
+  import { photo } from '$lib/photo/photo.svelte';
 
   let {
     onclose,
     onmore,
+    onphoto,
     height = $bindable(0),
-  }: { onclose: () => void; onmore: () => void; height?: number } = $props();
+  }: { onclose: () => void; onmore: () => void; onphoto: () => void; height?: number } = $props();
+
+  function tapAvatar() {
+    if (score.level < 2 && !photo.has) tip.show('photo');
+    else onphoto();
+  }
 
   const status = $derived(
     chat.phase === 'ended'
@@ -32,7 +41,9 @@
     >
       <Icon name="close" />
     </button>
-    <Avatar country={chat.country} dim={!status.live} />
+    <button class="pic" type="button" onclick={tapAvatar} aria-label={i18n.t('photoTitle')}>
+      <Avatar country={chat.country} dim={!status.live} src={photo.peerUrl(score.level)} />
+    </button>
     <div class="text">
       <p class="name">{partnerName()}</p>
       <p class="status"><span class="dot" class:live={status.live}></span>{status.text}</p>
@@ -68,6 +79,12 @@
     height: var(--size-touch);
     border-radius: var(--radius-pill);
     background: var(--color-fill);
+  }
+
+  .pic {
+    display: flex;
+    flex-shrink: 0;
+    border-radius: var(--radius-pill);
   }
 
   .text {

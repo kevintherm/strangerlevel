@@ -18,13 +18,14 @@
     : tip.now === 'save' ? (['saveLocked', 'saveLockedBody'] as const)
     : tip.now === 'hold' ? (['holdTitle', 'holdBody'] as const)
     : tip.now === 'offline' ? (['contactOfflineTitle', 'contactOfflineBody'] as const)
+    : tip.now === 'photo' ? (['photoLocked', 'photoLockedBody'] as const)
     : call.lockTip ? (['callLocked', 'callLockedBody'] as const)
     : talking.now.score.solo ? (['soloTitle', 'soloBody'] as const)
     : null,
   );
 
   $effect(() => {
-    if ((tip.now === 'mic' && level >= 2) || (tip.now === 'game' && level >= 3) || (tip.now === 'save' && level >= 2)) tip.clear();
+    if ((tip.now === 'mic' && level >= 2) || (tip.now === 'game' && level >= 3) || ((tip.now === 'save' || tip.now === 'photo') && level >= 2)) tip.clear();
   });
 </script>
 

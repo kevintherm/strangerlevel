@@ -1,6 +1,6 @@
 import { tokens } from '$design';
 
-export type TipName = '' | 'mic' | 'game' | 'save' | 'hold' | 'offline';
+export type TipName = '' | 'mic' | 'game' | 'save' | 'hold' | 'offline' | 'photo';
 
 /** A short hint over the composer: a locked choice says when it opens. */
 class Tip {

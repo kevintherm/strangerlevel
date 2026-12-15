@@ -1,6 +1,7 @@
 <script lang="ts">
   import Avatar from '$lib/components/Avatar.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
+  import { photo } from '$lib/photo/photo.svelte';
   import type { ContactInfo } from '$lib/realtime/protocol';
   import { contactName, listTime } from './names';
 
@@ -17,7 +18,7 @@
 </script>
 
 <button class="row" class:new={contact.unread > 0} type="button" onclick={onopen}>
-  <Avatar country={contact.country} initial={name[0]?.toUpperCase()} large />
+  <Avatar country={contact.country} initial={name[0]?.toUpperCase()} src={photo.contactUrl(contact.id, contact.level, !!contact.photo)} large />
   <span class="text">
     <span class="name">{#if contact.online}<span class="dot" aria-label={i18n.t('contactOnline')}></span>{/if}{name}</span>
     {#if preview}<span class="preview">{preview}</span>{/if}

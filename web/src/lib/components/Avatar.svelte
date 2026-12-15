@@ -1,18 +1,31 @@
 <script lang="ts">
   import Flag from './Flag.svelte';
 
-  // The stranger: a "?" circle with their country flag as a badge. A contact
-  // shows the first letter of the name they were given instead.
+  // The stranger: a "?" circle (or symmetrically unblurring photo) with their
+  // country flag as a badge. A contact shows their initial until photos unlock.
   let {
     country = '',
     dim = false,
     initial = '',
     large = false,
-  }: { country?: string; dim?: boolean; initial?: string; large?: boolean } = $props();
+    src = '',
+  }: { country?: string; dim?: boolean; initial?: string; large?: boolean; src?: string } = $props();
+
+  let failed = $state(false);
+  $effect(() => {
+    void src;
+    failed = false;
+  });
 </script>
 
 <span class="avatar" class:dim class:large>
-  <span class="face" class:known={!!initial} aria-hidden="true">{initial || '?'}</span>
+  <span class="face" class:known={!!initial && !(src && !failed)} aria-hidden="true">
+    {#if src && !failed}
+      <img {src} alt="" onerror={() => (failed = true)} />
+    {:else}
+      {initial || '?'}
+    {/if}
+  </span>
   {#if country}
     <span class="badge"><Flag {country} /></span>
   {/if}
@@ -42,10 +55,17 @@
     width: 100%;
     height: 100%;
     border-radius: var(--radius-pill);
+    overflow: hidden;
     background: var(--color-surface2);
     border: 1.5px solid var(--color-border);
     color: var(--color-muted);
     font: var(--weight-bold) var(--text-l) / var(--leading-none) var(--font-display);
+  }
+
+  .face img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .face.known {

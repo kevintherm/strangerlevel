@@ -46,7 +46,11 @@ func SignIn(ctx context.Context, device, sub string) error {
 			return err
 		}
 		// An admin who signs in stays one, on any phone.
-		_, err = db.Exec(ctx, "update or ignore admins set who = ? where who = ?", account, own)
+		if _, err := db.Exec(ctx, "update or ignore admins set who = ? where who = ?", account, own); err != nil {
+			return err
+		}
+		// Move any device-linked photo into the Google account.
+		_, err = db.Exec(ctx, "update or ignore photos set who = ? where who = ?", account, own)
 
 		return err
 	})

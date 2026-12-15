@@ -4,6 +4,7 @@
   import Avatar from '$lib/components/Avatar.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
+  import { photo } from '$lib/photo/photo.svelte';
   import type { ContactInfo } from '$lib/realtime/protocol';
   import { contactName } from './names';
 
@@ -11,10 +12,12 @@
     contact,
     onback,
     onmore,
+    onphoto,
     height = $bindable(0),
-  }: { contact?: ContactInfo; onback: () => void; onmore: () => void; height?: number } = $props();
+  }: { contact?: ContactInfo; onback: () => void; onmore: () => void; onphoto: () => void; height?: number } = $props();
 
   const name = $derived(contact ? contactName(contact) : '');
+  const src = $derived(contact ? photo.contactUrl(contact.id, contact.level, !!contact.photo) : '');
 </script>
 
 <Glass class="contact-top" bind:height enter="down">
@@ -22,7 +25,9 @@
     <button class="round" type="button" onclick={onback} aria-label={i18n.t('backContacts')}>
       <Icon name="back" />
     </button>
-    <Avatar country={contact?.country} initial={name[0]?.toUpperCase()} />
+    <button class="pic" type="button" onclick={onphoto} aria-label={i18n.t('photoTitle')}>
+      <Avatar country={contact?.country} initial={name[0]?.toUpperCase()} {src} />
+    </button>
     <div class="title">
       <p class="name">{name}</p>
       {#if contact}
@@ -63,6 +68,12 @@
     height: var(--size-touch);
     border-radius: var(--radius-pill);
     background: var(--color-fill);
+  }
+
+  .pic {
+    display: flex;
+    flex-shrink: 0;
+    border-radius: var(--radius-pill);
   }
 
   .title {

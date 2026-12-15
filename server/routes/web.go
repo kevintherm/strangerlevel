@@ -7,6 +7,7 @@ import (
 	"app/handlers/account"
 	"app/handlers/admin"
 	"app/handlers/online"
+	"app/handlers/photo"
 	"app/handlers/socket"
 	"app/handlers/spa"
 	"app/handlers/voice"
@@ -17,6 +18,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/auth/google/redirect", account.Redirect)
 	route.Get("/auth/google/callback", account.Callback)
 	route.Get("/voice/{seq}", voice.Show)
+	route.Post("/photo", photo.Upload)
+	route.Delete("/photo", photo.Remove)
+	route.Get("/photo/me", photo.Me)
+	route.Get("/photo/peer", photo.Peer)
+	route.Get("/photo/contact/{id}", photo.Contact)
 
 	route.Get("/admin/claim/{code}", admin.Claim)
 	api := route.Prefix("/admin/api").Middleware(admin.Only{})

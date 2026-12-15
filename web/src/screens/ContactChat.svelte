@@ -25,6 +25,7 @@
   import { dim } from '$lib/motion';
   import TruthsSheet from '$lib/ngobrol/TruthsSheet.svelte';
   import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
+  import PhotoSheet from '$lib/photo/PhotoSheet.svelte';
   import type { ReportReason } from '$lib/realtime/protocol';
   import EmojiSheet from '$lib/reactions/EmojiSheet.svelte';
   import { reactions } from '$lib/reactions/reactions.svelte';
@@ -35,7 +36,7 @@
   let top = $state(0);
   let bar = $state(0);
   let bottom = $state(0);
-  let sheet = $state<'' | 'more' | 'rename' | 'report' | 'game'>('');
+  let sheet = $state<'' | 'more' | 'rename' | 'report' | 'game' | 'photo'>('');
 
   const contact = $derived(contacts.find(nav.contact));
   const calling = $derived(call.live && !call.shown && !call.audioOnly);
@@ -87,7 +88,7 @@
   <ContactMessages />
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
-  <ContactHeader {contact} onback={() => nav.back()} onmore={() => (sheet = 'more')} bind:height={top} />
+  <ContactHeader {contact} onback={() => nav.back()} onmore={() => (sheet = 'more')} onphoto={() => (sheet = 'photo')} bind:height={top} />
   {#if calling}<CallBar top={top + tokens.spacing.s + tokens.spacing.xs} bind:height={bar} />{/if}
   {#if talk.gone}
     <div class="gone"><Card title={i18n.t('contactGone')} body={i18n.t('contactGoneBody')} /></div>
@@ -105,6 +106,8 @@
     <EmojiSheet seq={reactions.all} />
   {:else if sheet === 'game'}
     <GameSheet onclose={shut} />
+  {:else if sheet === 'photo'}
+    <PhotoSheet onclose={shut} />
   {:else if ngobrol.writing}
     <TruthsSheet onclose={() => (ngobrol.writing = false)} />
   {:else if call.sheet}

@@ -64,6 +64,12 @@ class Contacts {
         if (k) k.online = m.online;
         break;
       }
+      case 'photo': {
+        if (!m.contact) break;
+        const k = this.find(m.contact);
+        if (k) k.photo = !!m.photo;
+        break;
+      }
       case 'room':
         [this.offer, this.saved, this.after] = [m.offer ?? '', m.contact ?? 0, m.after ?? 0];
         break;

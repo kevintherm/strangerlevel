@@ -28,14 +28,20 @@ func (h *Hub) isOnline(who string) bool {
 	return len(h.owners[who]) > 0
 }
 
-// listContacts fills in each contact's live online status.
+// listContacts fills in each contact's live online and symmetric photo status.
 func (h *Hub) listContacts(who string) []ContactInfo {
 	list := h.people.List(who)
+	myPhoto := h.hasPhoto(who)
 	h.mu.Lock()
 	for i := range list {
 		list[i].Online = len(h.owners[list[i].Other]) > 0
 	}
 	h.mu.Unlock()
+	if myPhoto {
+		for i := range list {
+			list[i].Photo = h.hasPhoto(list[i].Other)
+		}
+	}
 
 	return list
 }

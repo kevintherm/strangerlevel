@@ -8,9 +8,11 @@
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { dim, rise } from '$lib/motion';
+  import PhotoSheet from '$lib/photo/PhotoSheet.svelte';
 
   let top = $state(0);
   let signing = $state(false);
+  let editingPhoto = $state(false);
 
   $effect(() => {
     contacts.checkGoogle();
@@ -37,9 +39,14 @@
       <Icon name="back" />
     </button>
     <h1>{i18n.t('contacts')}</h1>
+    <button class="round" type="button" onclick={() => (editingPhoto = true)} aria-label={i18n.t('photoTitle')}>
+      <Icon name="camera" />
+    </button>
   </Glass>
   {#if signing}
     <SignInSheet onclose={() => (signing = false)} />
+  {:else if editingPhoto}
+    <PhotoSheet onclose={() => (editingPhoto = false)} />
   {/if}
 </div>
 
@@ -111,6 +118,7 @@
   }
 
   h1 {
+    flex: 1;
     font: var(--weight-bold) var(--text-xl) / var(--leading-none) var(--font-display);
   }
 </style>

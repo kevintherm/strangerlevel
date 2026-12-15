@@ -35,16 +35,18 @@ type Message struct {
 	Re        int     `json:"re,omitempty"`        // say, voice, msg: the seq of the message it replies to
 	Wide      bool    `json:"wide,omitempty"`      // waiting, room: no one in your mood, so anyone
 
-	Offer    string        `json:"offer,omitempty"`    // room, offer: saving each other (contact.State)
-	Contact  int           `json:"contact,omitempty"`  // the contact a message is about
-	Contacts []ContactInfo `json:"contacts,omitempty"` // contacts: the whole list
-	Msgs     []Message     `json:"msgs,omitempty"`     // history: oldest first
-	Before   int           `json:"before,omitempty"`   // history: older than this seq; 0 for the newest
-	More     bool          `json:"more,omitempty"`     // history: there are older ones
-	Name     string        `json:"name,omitempty"`     // rename: the private name
-	Audio    string        `json:"audio,omitempty"`    // voice to a contact: the base64 bundle, not encrypted
-	Signed   bool          `json:"signed,omitempty"`   // hello: signed in with Google
-	Online   bool          `json:"online,omitempty"`   // presence: whether a contact is online right now
+	Offer     string        `json:"offer,omitempty"`     // room, offer: saving each other (contact.State)
+	Contact   int           `json:"contact,omitempty"`   // the contact a message is about
+	Contacts  []ContactInfo `json:"contacts,omitempty"`  // contacts: the whole list
+	Msgs      []Message     `json:"msgs,omitempty"`      // history: oldest first
+	Before    int           `json:"before,omitempty"`    // history: older than this seq; 0 for the newest
+	More      bool          `json:"more,omitempty"`      // history: there are older ones
+	Name      string        `json:"name,omitempty"`      // rename: the private name
+	Audio     string        `json:"audio,omitempty"`     // voice to a contact: the base64 bundle, not encrypted
+	Signed    bool          `json:"signed,omitempty"`    // hello: signed in with Google
+	Online    bool          `json:"online,omitempty"`    // presence: whether a contact is online right now
+	Photo     bool          `json:"photo,omitempty"`     // hello/photo: own photo (or contact symmetric photo)
+	PeerPhoto bool          `json:"peerPhoto,omitempty"` // room/photo: both stranger chat seats have photos
 
 	// Lv 3 games (game_view.go).
 	Act  string    `json:"act,omitempty"`  // game: invite, yes, no, cancel, quit, guess, word, rematch; Ngobrol: answer, next, choose, write, lie, swap, stop
@@ -125,6 +127,7 @@ const (
 	TypeOffer     = "offer"     // offer, contact: where saving each other stands
 	TypeForgot    = "forgot"    // contact: deleted, by either of the two
 	TypePresence  = "presence"  // contact, online: a saved contact came online or went offline
+	TypePhoto     = "photo"     // photo, peerPhoto, contact: photo reveal status changed
 	TypeError     = "error"     // reason: invalid, slow-down or no-room; id
 )
 

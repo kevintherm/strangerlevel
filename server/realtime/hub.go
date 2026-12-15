@@ -29,6 +29,7 @@ type Hub struct {
 	safety  Safety
 	saved   Saved
 	people  Contacts
+	photos  Photos // optional photo store for symmetric Lv 1–4 unblur
 	count   Counter
 	relay   Relay      // the TURN relay for video calls; nil without one
 	restore sync.Mutex // one saved room is picked up at a time
@@ -83,7 +84,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, device, country stri
 	c := newConn(ws, device, country)
 	who, signed := h.people.Who(device)
 	c.who = who
-	c.send(Message{Type: TypeHello, Device: fingerprint(device), Signed: signed})
+	c.send(Message{Type: TypeHello, Device: fingerprint(device), Signed: signed, Photo: h.hasPhoto(who)})
 	h.pickUp(device)
 	if rm := h.add(c); rm != nil {
 		rm.attach(c)

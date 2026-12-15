@@ -29,6 +29,7 @@ func New(env *config.Env, app *laravel.App) Services {
 
 	counts := models.NewStats(ctx)
 	hub := realtime.NewHub(models.NewSafety(ctx), models.NewRooms(ctx), counts, models.NewContacts(ctx))
+	hub.UsePhotos(models.NewPhotos(ctx))
 	if r := startRelay(env); r != nil {
 		hub.UseRelay(r)
 	}

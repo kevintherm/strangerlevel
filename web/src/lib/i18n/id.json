@@ -610,5 +610,21 @@
   "contactOnline": "Online",
   "contactOffline": "Lagi offline",
   "contactOfflineTitle": "Lagi nggak online sekarang",
-  "contactOfflineBody": "Tunggu dia online dulu buat main bareng atau video call."
+  "contactOfflineBody": "Tunggu dia online dulu buat main bareng atau video call.",
+  "photoTitle": "Foto profil",
+  "photoSub": "Foto makin jelas seiring naik level — cuma kelihatan kalau dua-duanya pasang foto.",
+  "photoStages": "Tahap foto terbuka dari Lv 1 ke Lv 4",
+  "photoRule1": "Harus dua-duanya pasang",
+  "photoRule1Body": "Kalau salah satu belum pasang foto, dua-duanya tetap tanda tanya.",
+  "photoRule2": "Makin jelas per level",
+  "photoRule2Body": "Blur diproses di server untuk Lv 1–3, baru jelas penuh di Lv 4.",
+  "photoRule3": "Aman dan bisa dihapus kapan aja",
+  "photoRule3Body": "Metadata foto (EXIF) otomatis dibuang saat diunggah.",
+  "photoPick": "Pilih foto",
+  "photoChange": "Ganti foto",
+  "photoRemove": "Hapus foto",
+  "photoErrLarge": "Ukuran foto maksimal 2 MB.",
+  "photoErrInvalid": "Pilih file JPG atau PNG yang valid.",
+  "photoLocked": "Foto profil kebuka di Lv 2",
+  "photoLockedBody": "Terus ngobrol dulu, nanti kamu bisa pasang foto buat saling buka."
 }

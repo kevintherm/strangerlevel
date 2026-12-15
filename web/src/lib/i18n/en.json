@@ -610,5 +610,21 @@
   "contactOnline": "Online",
   "contactOffline": "Offline",
   "contactOfflineTitle": "Not online right now",
-  "contactOfflineBody": "Wait until they're online to play a game or start a video call."
+  "contactOfflineBody": "Wait until they're online to play a game or start a video call.",
+  "photoTitle": "Profile photo",
+  "photoSub": "Your photo unblurs as you level up — only visible if both of you set one.",
+  "photoStages": "Photo unblur stages from Lv 1 to Lv 4",
+  "photoRule1": "Both sides must share",
+  "photoRule1Body": "If either person hasn't uploaded a photo, both stay a question mark.",
+  "photoRule2": "Unblurs by level",
+  "photoRule2Body": "Blurred on the server at Lv 1–3, sharp only at Lv 4.",
+  "photoRule3": "Safe and removable anytime",
+  "photoRule3Body": "Photo metadata (EXIF) is stripped automatically on upload.",
+  "photoPick": "Choose photo",
+  "photoChange": "Change photo",
+  "photoRemove": "Remove photo",
+  "photoErrLarge": "Photo must be 2 MB or smaller.",
+  "photoErrInvalid": "Please pick a valid JPG or PNG image.",
+  "photoLocked": "Profile photo opens at Lv 2",
+  "photoLockedBody": "Keep talking and you can add a photo to unblur together."
 }

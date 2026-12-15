@@ -13,12 +13,12 @@ export type ReportReason = 'spam' | 'abuse' | 'sexual' | 'minor' | 'other';
 export type OfferState = '' | 'asked' | 'request' | 'closed' | 'saved';
 
 export type ServerMessage =
-  | { t: 'hello'; device: string; signed?: boolean }
+  | { t: 'hello'; device: string; signed?: boolean; photo?: boolean }
   | { t: 'pong' }
   | { t: 'reconnect' }
   | { t: 'replaced' }
   | { t: 'waiting'; wide?: boolean }
-  | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number; wide?: boolean; offer?: OfferState; contact?: number; after?: number }
+  | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number; wide?: boolean; offer?: OfferState; contact?: number; after?: number; peerPhoto?: boolean }
   | { t: 'key'; key: string }
   | { t: 'msg'; contact?: number; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; ms?: number; at: number; reacts?: Reacted[]; re?: number }
   | { t: 'react'; contact?: number; seq: number; from: 'me' | 'them'; cipher?: string; iv?: string; text?: string }
@@ -31,6 +31,7 @@ export type ServerMessage =
   | { t: 'offer'; offer: OfferState; contact?: number; after?: number }
   | { t: 'contacts'; contacts?: ContactInfo[] }
   | { t: 'presence'; contact: number; online: boolean }
+  | { t: 'photo'; contact?: number; photo?: boolean; peerPhoto?: boolean }
   | { t: 'history'; contact: number; before?: number; more?: boolean; msgs?: ContactMsg[] }
   | { t: 'forgot'; contact: number }
   | { t: 'signout' }
@@ -53,6 +54,7 @@ export type ContactInfo = {
   unread: number;
   at: number;
   online?: boolean;
+  photo?: boolean;
   last?: ContactMsg;
 };
 

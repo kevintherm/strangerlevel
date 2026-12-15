@@ -23,6 +23,7 @@
   import { fitVisible } from '$lib/chat/visible';
   import { dim } from '$lib/motion';
   import { i18n } from '$lib/i18n/i18n.svelte';
+  import PhotoSheet from '$lib/photo/PhotoSheet.svelte';
   import type { ReportReason } from '$lib/realtime/protocol';
   import EmojiSheet from '$lib/reactions/EmojiSheet.svelte';
   import { reactions } from '$lib/reactions/reactions.svelte';
@@ -35,7 +36,7 @@
   let bottom = $state(0);
   let bar = $state(0);
   let offerHeight = $state(0);
-  let sheet = $state<'' | 'leave' | 'more' | 'report' | 'lock' | 'offer' | 'games'>('');
+  let sheet = $state<'' | 'leave' | 'more' | 'report' | 'lock' | 'offer' | 'games' | 'photo'>('');
 
   const ended = $derived(chat.phase === 'ended');
   // The call goes on behind the chat: its bar sits under the header.
@@ -84,7 +85,7 @@
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
 
-  <ChatHeader onclose={close} onmore={() => (sheet = 'more')} bind:height={top} />
+  <ChatHeader onclose={close} onmore={() => (sheet = 'more')} onphoto={() => (sheet = 'photo')} bind:height={top} />
   {#if behind}
     <CallBar top={top + tokens.spacing.s + tokens.spacing.xs} bind:height={bar} />
   {/if}
@@ -122,6 +123,8 @@
     <OfferSheet onclose={shut} />
   {:else if sheet === 'games' && !ended}
     <GameSheet onclose={shut} />
+  {:else if sheet === 'photo'}
+    <PhotoSheet onclose={shut} />
   {:else if ngobrol.writing && !ended}
     <TruthsSheet onclose={() => (ngobrol.writing = false)} />
   {/if}
