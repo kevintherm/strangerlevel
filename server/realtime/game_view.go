@@ -31,9 +31,10 @@ type GameView struct {
 	Letter  string          `json:"letter,omitempty"` // the next word starts with it
 	Turn    bool            `json:"turn,omitempty"`   // Word Chain: yours
 	Lives   Pair            `json:"lives"`
-	Quiz    *QuizView       `json:"quiz,omitempty"` // Quiz Duel
-	Four    *FourView       `json:"four,omitempty"` // Four in a Row
-	Talk    *TalkView       `json:"talk,omitempty"` // a Ngobrol game (talk_view.go)
+	Quiz    *QuizView       `json:"quiz,omitempty"`   // Quiz Duel
+	Four    *FourView       `json:"four,omitempty"`   // Four in a Row
+	Wordle  *WordleView     `json:"wordle,omitempty"` // Wordle Duel
+	Talk    *TalkView       `json:"talk,omitempty"`   // a Ngobrol game (talk_view.go)
 }
 
 // FourView is the 7×6 Four in a Row board as a seat sees it.
@@ -42,6 +43,18 @@ type FourView struct {
 	Moves int    `json:"moves"`
 	Last  int    `json:"last"`          // last column dropped, or -1
 	Win   []int  `json:"win,omitempty"` // winning 4-in-a-row cell indices during pause
+}
+
+// WordleView is Wordle Duel as a seat sees it: own words+marks, opponent marks only.
+type WordleView struct {
+	Mine   []WordleRow `json:"mine,omitempty"`
+	Theirs []string    `json:"theirs,omitempty"`
+	Answer string      `json:"answer,omitempty"` // revealed during pause/over
+}
+
+type WordleRow struct {
+	Word  string `json:"w"`
+	Marks string `json:"m"`
 }
 
 // QuizView is one Quiz Duel question as a seat sees it.
@@ -167,8 +180,17 @@ func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
 	case m.Kind == game.Four && m.Phase != game.Versus:
 		v.Turn = m.FourTurn() == to && m.Phase == game.Playing
 		v.Four = &FourView{Board: m.FourBoard(to), Moves: m.FourMoves(), Last: m.FourLast(), Win: m.FourWin()}
+	case m.Kind == game.Wordle && m.Phase != game.Versus:
+		wv := &WordleView{Theirs: m.WordleTheirMarks(to)}
+		for _, g := range m.WordleMine(to) {
+			wv.Mine = append(wv.Mine, WordleRow{Word: g.Word, Marks: g.Marks})
+		}
+		if m.Phase == game.Pause || m.Phase == game.Over {
+			wv.Answer = m.WordleSecret()
+		}
+		v.Wordle = wv
 	}
-	if m.Phase == game.Over || (m.Kind == game.Four && m.Phase == game.Pause) {
+	if m.Phase == game.Over || ((m.Kind == game.Four || m.Kind == game.Wordle) && m.Phase == game.Pause) {
 		v.Result = map[int]string{int(to): "win", int(to.Other()): "lose", game.Tie: "tie"}[m.Winner]
 	}
 

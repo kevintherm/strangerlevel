@@ -17,6 +17,7 @@ const (
 	Chain  Kind = "chain"  // Indonesian word chain
 	Quiz   Kind = "quiz"   // 7 general-knowledge questions, faster scores more
 	Four   Kind = "four"   // 7×6 connect four
+	Wordle Kind = "wordle" // 5-letter Indonesian word race, 6 guesses
 	Same   Kind = "same"   // Ngobrol: one question, both answer
 	ThisOr Kind = "thisor" // Ngobrol: quick picks between two things
 	Truths Kind = "truths" // Ngobrol: two truths and a lie
@@ -24,7 +25,9 @@ const (
 )
 
 // Valid reports whether k is a game the app has.
-func (k Kind) Valid() bool { return k == Doodle || k == Chain || k == Quiz || k == Four || k.Talk() }
+func (k Kind) Valid() bool {
+	return k == Doodle || k == Chain || k == Quiz || k == Four || k == Wordle || k.Talk()
+}
 
 // Talk reports whether k is a Ngobrol game: played on a card in the chat,
 // with no clock and no winner.
@@ -64,6 +67,7 @@ type Match struct {
 	chain  chainState
 	quiz   quizState
 	four   fourState
+	wordle wordleState
 }
 
 // Start begins a match of kind k, asked for by first. pick returns a random
@@ -85,6 +89,8 @@ func (m *Match) Tick(now time.Time) bool {
 		m.startQuiz(now)
 	case m.Phase == Versus && m.Kind == Four:
 		m.startFour(now)
+	case m.Phase == Versus && m.Kind == Wordle:
+		m.startWordle(now)
 	case m.Phase == Versus:
 		m.startChain(now)
 	case m.Phase == Playing && m.Kind == Doodle:
@@ -93,11 +99,13 @@ func (m *Match) Tick(now time.Time) bool {
 		m.Phase, m.Until = Pause, now.Add(QuizBetween)
 	case m.Phase == Playing && m.Kind == Four:
 		m.fourTimeout()
+	case m.Phase == Playing && m.Kind == Wordle:
+		m.endWordle(now)
 	case m.Phase == Playing:
 		m.chainTimeout(now)
 	case m.Phase == Pause && m.Kind == Quiz:
 		m.nextQuizRound(now)
-	case m.Phase == Pause && m.Kind == Four:
+	case m.Phase == Pause && (m.Kind == Four || m.Kind == Wordle):
 		m.finish()
 	case m.Phase == Pause:
 		m.nextRound(now)

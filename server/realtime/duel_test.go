@@ -128,3 +128,64 @@ func TestFourInARowDropAndWin(t *testing.T) {
 		}
 	}
 }
+
+func TestWordleDuelHidesOpponentLettersAndEndsOnFirstSolve(t *testing.T) {
+	h, base := testHub(t)
+	a, b := pair(t, base)
+	reach(t, h, "device-a", level.Friends)
+
+	a.send(Message{Type: TypeGame, Act: "invite", Game: string(game.Wordle)})
+	a.expect(TypeGame)
+	b.expect(TypeGame)
+	b.send(Message{Type: TypeGame, Act: "yes"})
+	a.expect(TypeGame)
+	b.expect(TypeGame)
+
+	advanceMatch(t, h, "device-a")
+	startA := a.expect(TypeGame).Play
+	b.expect(TypeGame)
+	if startA.Phase != "play" || startA.Wordle == nil || startA.Wordle.Answer != "" {
+		t.Fatalf("start a=%+v", startA)
+	}
+
+	var secret string
+	rm := h.roomOf("device-a")
+	done := make(chan struct{})
+	rm.do(func() {
+		secret = rm.play.match.WordleSecret()
+		close(done)
+	})
+	<-done
+
+	// Wrong guess: opponent sees marks only, never the guessed word.
+	wrong := "kamar"
+	if wrong == secret {
+		wrong = "bukan"
+	}
+	a.send(Message{Type: TypeGame, Act: "word", Text: wrong})
+	va := a.expect(TypeGame).Play
+	vb := b.expect(TypeGame).Play
+	if len(va.Wordle.Mine) != 1 || va.Wordle.Mine[0].Word != wrong || len(vb.Wordle.Theirs) != 1 || len(vb.Wordle.Theirs[0]) != 5 || len(vb.Wordle.Mine) != 0 {
+		t.Fatalf("after guess a=%+v b=%+v", va.Wordle, vb.Wordle)
+	}
+
+	// Unknown word is refused to sender only.
+	b.send(Message{Type: TypeGame, Act: "word", Text: "zzzzz"})
+	if refused := b.expect(TypeGame); refused.Reason != string(game.WordUnknown) {
+		t.Fatalf("refused = %+v", refused)
+	}
+
+	// Seat 1 solves first -> pause reveals answer -> tick finishes match.
+	b.send(Message{Type: TypeGame, Act: "word", Text: secret})
+	pa := a.expect(TypeGame).Play
+	pb := b.expect(TypeGame).Play
+	if pb.Phase != "pause" || pb.Result != "win" || pa.Result != "lose" || pb.Wordle.Answer != secret {
+		t.Fatalf("pause a=%+v b=%+v", pa, pb)
+	}
+	advanceMatch(t, h, "device-a")
+	overA := a.expect(TypeGame).Play
+	overB := b.expect(TypeGame).Play
+	if overB.Phase != "over" || overB.Result != "win" || overA.Result != "lose" || overB.Wins.Me != 1 || overB.Each[string(game.Wordle)].Me != 1 {
+		t.Fatalf("over a=%+v b=%+v", overA, overB)
+	}
+}

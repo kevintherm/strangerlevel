@@ -104,7 +104,7 @@ export type CallView = {
 };
 
 /** Lv 3 games (server/realtime/game_view.go). */
-export type GameKind = 'doodle' | 'chain' | 'quiz' | 'four' | 'same' | 'thisor' | 'truths' | 'rate';
+export type GameKind = 'doodle' | 'chain' | 'quiz' | 'four' | 'wordle' | 'same' | 'thisor' | 'truths' | 'rate';
 export type GamePhase = 'none' | 'asked' | 'versus' | 'play' | 'pause' | 'over' | 'talk';
 /** What a Doodle Duel guess did, sent to the guesser. */
 export type GuessResult = 'right' | 'missed';
@@ -137,6 +137,7 @@ export type GameView = {
   lives: Pair;
   quiz?: QuizView;
   four?: { board: string; moves: number; last: number; win?: number[] };
+  wordle?: { mine?: { w: string; m: string }[]; theirs?: string[]; answer?: string };
   talk?: TalkView;
 };
 

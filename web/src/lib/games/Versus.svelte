@@ -18,7 +18,7 @@
 <div class="versus">
   <div class="head">
     <h1>{gameNames[v.kind ?? 'doodle']}</h1>
-    <p>{i18n.t(v.kind === 'chain' ? 'gameChainHow' : v.kind === 'quiz' ? 'gameQuizHow' : v.kind === 'four' ? 'gameFourHow' : 'gameDoodleHow')}</p>
+    <p>{i18n.t(v.kind === 'chain' ? 'gameChainHow' : v.kind === 'quiz' ? 'gameQuizHow' : v.kind === 'four' ? 'gameFourHow' : v.kind === 'wordle' ? 'gameWordleHow' : 'gameDoodleHow')}</p>
   </div>
   <div class="faces">
     <div class="side">

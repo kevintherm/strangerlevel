@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { tokens } from '$design';
+  import { talking } from '$lib/chat/talk.svelte';
   import { dim } from '$lib/motion';
   import Bubble from './Bubble.svelte';
   import Chain from './Chain.svelte';
@@ -9,20 +11,37 @@
   import GameBar from './GameBar.svelte';
   import GameDock from './GameDock.svelte';
   import { games } from './games.svelte';
+  import MiniChat from './MiniChat.svelte';
   import { gameNames } from './names';
   import Players from './Players.svelte';
   import Quiz from './Quiz.svelte';
   import Result from './Result.svelte';
   import Versus from './Versus.svelte';
+  import Wordle from './Wordle.svelte';
 
   // A game, full screen over the chat: versus, the game, the result.
   let ink = $state(0);
   let bottom = $state(0);
   let actions = $state(0);
   let chainHelp = $state(false);
+  let chatOpen = $state(false);
+  let unread = $state(0);
+  let preview = $state('');
+  let seenKey = untrack(() => talking.now.items.at(-1)?.key ?? '');
 
   const phase = $derived(games.view.phase);
+  const wordle = $derived(games.view.kind === 'wordle');
   const introKey = 'sl.chain.intro';
+
+  $effect(() => {
+    const last = talking.now.items.at(-1);
+    if (!last || last.kind !== 'msg' || last.key === seenKey) return;
+    seenKey = last.key;
+    if (last.from === 'them' && wordle && !chatOpen) {
+      unread++;
+      preview = last.text;
+    }
+  });
 
   $effect(() => {
     if (games.view.kind === 'chain' && (phase === 'versus' || phase === 'play')) {
@@ -66,15 +85,35 @@
   {:else if phase === 'over'}
     <Result bind:height={actions} />
   {:else if board}
-    <GameBar onhelp={() => (chainHelp = true)} />
-    <div class="board">
-      <Players />
-      {#if games.view.kind === 'chain'}<Chain />{:else if games.view.kind === 'quiz'}<Quiz />{:else if games.view.kind === 'four'}<Four />{:else}<Doodle {ink} />{/if}
+    <GameBar
+      onhelp={() => (chainHelp = true)}
+      onchat={() => {
+        chatOpen = !chatOpen;
+        if (chatOpen) unread = 0;
+      }}
+      {chatOpen}
+      {unread}
+    />
+    <div class="board" class:wordle>
+      {#if !wordle}<Players />{/if}
+      {#if games.view.kind === 'chain'}<Chain />{:else if games.view.kind === 'quiz'}<Quiz />{:else if games.view.kind === 'four'}<Four />{:else if wordle}<Wordle muted={chatOpen} />{:else}<Doodle {ink} />{/if}
     </div>
-    <GameDock bind:ink bind:height={bottom} />
+    {#if !wordle}<GameDock bind:ink bind:height={bottom} />{/if}
+    {#if wordle}
+      <MiniChat
+        open={chatOpen}
+        {unread}
+        {preview}
+        onopen={() => {
+          chatOpen = true;
+          unread = 0;
+        }}
+        onmin={() => (chatOpen = false)}
+      />
+    {/if}
   {/if}
   {#if chainHelp}<ChainIntro onclose={closeHelp} />{/if}
-  <Bubble />
+  {#if !wordle}<Bubble />{/if}
 </div>
 
 <style>
@@ -102,5 +141,9 @@
 
   .board > :global(*) {
     flex-shrink: 0;
+  }
+
+  .board.wordle {
+    bottom: var(--spacing-s);
   }
 </style>

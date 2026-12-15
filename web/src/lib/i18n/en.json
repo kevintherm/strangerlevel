@@ -584,5 +584,21 @@
   "chainIntroRule2Body": "40,000+ Indonesian words accepted.",
   "chainIntroRule3": "3 lives, clock speeds up",
   "chainIntroRule3Body": "Starts at 10 s down to 5 s. Time out costs a life.",
-  "chainIntroGo": "Got it, let's play"
+  "chainIntroGo": "Got it, let's play",
+  "gameWordleAbout": "Race to guess the 5-letter word.",
+  "gameWordleSub": "5-letter Indonesian word",
+  "gameWordleHow": "First to guess the 5-letter Indonesian word wins. 6 tries, 90 seconds.",
+  "gameWordleTry": "Guess {n} / 6",
+  "gameWordleSolved": "Solved in {n}/6",
+  "gameWordleTheirs": "Their board",
+  "gameWordleAnswer": "The word: {word}",
+  "gameWordleNeedFive": "Needs 5 letters.",
+  "gameWordleClear": "Clear",
+  "gameWordleEnter": "Enter",
+  "gameWordleDelete": "Delete letter",
+  "gameChatOpen": "Open chat",
+  "gameChatTitle": "In-game chat",
+  "gameChatSub": "Game keeps running behind",
+  "gameChatMin": "Minimize chat",
+  "gameChatEmpty": "No messages yet."
 }

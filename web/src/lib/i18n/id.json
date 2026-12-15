@@ -584,5 +584,21 @@
   "chainIntroRule2Body": "40.000+ kata bahasa Indonesia langsung diterima.",
   "chainIntroRule3": "3 nyawa, waktu makin cepat",
   "chainIntroRule3Body": "Mulai 10 detik lalu turun ke 5 detik. Habis waktu = -1 nyawa.",
-  "chainIntroGo": "Ngerti, ayo main"
+  "chainIntroGo": "Ngerti, ayo main",
+  "gameWordleAbout": "Adu cepat tebak kata 5 huruf.",
+  "gameWordleSub": "Kata 5 huruf Indonesia",
+  "gameWordleHow": "Tebak kata 5 huruf duluan. 6 tebakan, 90 detik.",
+  "gameWordleTry": "Tebakan {n} / 6",
+  "gameWordleSolved": "Ketebak di {n}/6",
+  "gameWordleTheirs": "Progres dia",
+  "gameWordleAnswer": "Katanya: {word}",
+  "gameWordleNeedFive": "Harus 5 huruf.",
+  "gameWordleClear": "Bersihin",
+  "gameWordleEnter": "Enter",
+  "gameWordleDelete": "Hapus satu huruf",
+  "gameChatOpen": "Buka chat",
+  "gameChatTitle": "Chat sambil main",
+  "gameChatSub": "Game tetap jalan di belakang",
+  "gameChatMin": "Minimize chat",
+  "gameChatEmpty": "Belum ada pesan di sini."
 }

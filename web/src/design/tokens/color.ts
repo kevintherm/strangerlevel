@@ -38,6 +38,13 @@ export const color = {
   // Four in a Row: empty slot on the board.
   hole: '#0E1718',
   holeShade: 'rgba(0, 0, 0, 0.25)',
+  // Wordle Duel: exact, wrong spot, absent, and keyboard keys.
+  exact: '#3DBE8B',
+  onExact: '#07271A',
+  present: '#E8B84B',
+  onPresent: '#2B1F04',
+  absent: '#233334',
+  keyBg: '#243536',
   // The Lv 4 video call: always dark, since it shows video.
   callBg: '#0B1011',
   callText: '#F4FAFA',

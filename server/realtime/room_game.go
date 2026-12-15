@@ -76,7 +76,7 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 			ok = false
 			break
 		}
-		if res := p.match.Play(from, m.Text, now); res != game.WordOK {
+		if res := p.match.PlayWord(from, m.Text, now); res != game.WordOK {
 			r.send(from, Message{Type: TypeGame, Reason: string(res), Play: r.gameView(from, now)})
 			return
 		}

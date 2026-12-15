@@ -32,6 +32,12 @@ export const light: { color: Override<typeof color>; glass: Override<typeof glas
     paper: '#FFFFFF',
     hole: '#E3EDED',
     holeShade: 'rgba(14, 23, 24, 0.14)',
+    exact: '#1F9D6B',
+    onExact: '#FFFFFF',
+    present: '#D69E2E',
+    onPresent: '#FFFFFF',
+    absent: '#D2DFDF',
+    keyBg: '#DCE8E8',
   },
   glass: {
     fill: 'rgba(255, 255, 255, 0.78)',

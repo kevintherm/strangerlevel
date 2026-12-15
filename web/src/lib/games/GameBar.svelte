@@ -9,11 +9,16 @@
 
   // The game's floating top bar: back to the chat, the game, the round or
   // whose turn, and the time left (a pill for Doodle Duel, a ring for Word Chain).
-  let { onhelp }: { onhelp?: () => void } = $props();
+  let {
+    onhelp,
+    onchat,
+    chatOpen = false,
+    unread = 0,
+  }: { onhelp?: () => void; onchat?: () => void; chatOpen?: boolean; unread?: number } = $props();
 
   const time = secondsLeft();
   const v = $derived(games.view);
-  const ring = $derived(v.kind === 'chain' || v.kind === 'quiz' || v.kind === 'four');
+  const ring = $derived(v.kind === 'chain' || v.kind === 'quiz' || v.kind === 'four' || v.kind === 'wordle');
   const sub = $derived(
     v.kind === 'chain'
       ? i18n.t(v.turn ? 'gameYourTurn' : 'gameTheirTurn')
@@ -23,7 +28,9 @@
           ? v.four?.moves
             ? i18n.t('gameFourMove', { n: v.four.moves })
             : i18n.t(v.turn ? 'gameYourTurn' : 'gameTheirTurn')
-          : i18n.t('gameRound', { n: v.round ?? 1, of: v.rounds ?? 4 }),
+          : v.kind === 'wordle'
+            ? i18n.t('gameWordleSub')
+            : i18n.t('gameRound', { n: v.round ?? 1, of: v.rounds ?? 4 }),
   );
   // The ring empties over the turn: Word Chain turns last 5 to 10 seconds.
   let full = $state(1);
@@ -44,6 +51,12 @@
     </div>
     {#if v.kind === 'chain' && onhelp}
       <button class="round" type="button" onclick={onhelp} aria-label={i18n.t('gameHelp')}><Icon name="quiz" /></button>
+    {/if}
+    {#if v.kind === 'wordle' && onchat}
+      <button class="round chatbtn" class:on={chatOpen} type="button" onclick={onchat} aria-label={i18n.t('gameChatOpen')}>
+        <Icon name="chat" />
+        {#if unread > 0 && !chatOpen}<span class="dot">{unread}</span>{/if}
+      </button>
     {/if}
     {#if v.phase === 'play' && ring}
       <div class="ring" role="timer" aria-label={i18n.t('gameSecondsLeft', { n: time.left })}>
@@ -73,6 +86,7 @@
   }
 
   .round {
+    position: relative;
     display: grid;
     place-items: center;
     flex-shrink: 0;
@@ -80,6 +94,22 @@
     height: var(--size-touch);
     border-radius: var(--radius-pill);
     background: var(--color-fill);
+  }
+
+  .chatbtn.on { background: var(--color-accent); color: var(--color-on-accent); }
+  .dot {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: var(--spacing-m);
+    height: var(--spacing-m);
+    padding: 0 var(--spacing-2xs);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font: var(--weight-bold) var(--text-xs) / var(--leading-none) var(--font-display);
+    display: grid;
+    place-items: center;
   }
 
   .title {
