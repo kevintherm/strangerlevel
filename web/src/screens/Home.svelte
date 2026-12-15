@@ -12,6 +12,7 @@
   import ContactsButton from '$lib/contacts/ContactsButton.svelte';
   import { contacts } from '$lib/contacts/contacts.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import Logo from '$lib/components/Logo.svelte';
   import Journey from '$lib/home/Journey.svelte';
   import Staircase from '$lib/home/Staircase.svelte';
   import AnalyticsLayer from '$lib/analytics/AnalyticsLayer.svelte';
@@ -67,7 +68,10 @@
 </header>
 
 <main in:dim>
-  <h1>stranger<br />level</h1>
+  <div class="brand">
+    <Logo size={52} />
+    <h1>stranger<br />level</h1>
+  </div>
   <Staircase {country} />
   <p class="pitch">{i18n.t('pitch')}</p>
   <Button disabled={socket.status !== 'open'} onclick={start}>{i18n.t('cta')}<Icon name="forward" /></Button>
@@ -155,28 +159,11 @@
     flex-shrink: 0;
   }
 
-  h1 {
-    font-size: var(--text-wordmark);
-    font-weight: var(--weight-bold);
-    line-height: var(--leading-none);
-    letter-spacing: var(--tracking-wordmark);
-  }
-
-  .pitch {
-    font-size: var(--text-l);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-normal);
-  }
-
-  .fine {
-    color: var(--color-muted);
-    font-size: var(--text-s);
-    line-height: var(--leading-normal);
-  }
-
-  .status {
-    font-size: var(--text-s);
-  }
+  .brand { display: flex; align-items: center; gap: var(--spacing-m); }
+  h1 { font-size: var(--text-wordmark); font-weight: var(--weight-bold); line-height: var(--leading-none); letter-spacing: var(--tracking-wordmark); }
+  .pitch { font-size: var(--text-l); font-weight: var(--weight-medium); line-height: var(--leading-normal); }
+  .fine { color: var(--color-muted); font-size: var(--text-s); line-height: var(--leading-normal); }
+  .status { font-size: var(--text-s); }
 
   /* A 44px target that keeps the fine print's line height: the padding
      grows the target and the negative margin hands the space back. */

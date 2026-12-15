@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
+  import Logo from '$lib/components/Logo.svelte';
   import { i18n, type Key } from '$lib/i18n/i18n.svelte';
   import { admin } from './admin.svelte';
 
@@ -10,8 +11,11 @@
 
 <nav aria-label={i18n.t('adminTitle')}>
   <div class="brand">
-    <span class="word">strangerlevel</span>
-    <span class="role">{i18n.t('adminTitle')}</span>
+    <Logo size={32} />
+    <div class="brand-text">
+      <span class="word">strangerlevel</span>
+      <span class="role">{i18n.t('adminTitle')}</span>
+    </div>
   </div>
   <div class="links">
     {#each pages as p (p.id)}
@@ -41,9 +45,15 @@
 
   .brand {
     display: flex;
+    align-items: center;
+    gap: var(--spacing-s);
+    padding: 0 var(--spacing-s);
+  }
+
+  .brand-text {
+    display: flex;
     flex-direction: column;
     gap: var(--spacing-2xs);
-    padding: 0 var(--spacing-s);
   }
 
   .word {

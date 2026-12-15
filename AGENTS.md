@@ -281,7 +281,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 | Header | Online count chip on the **left**, language (and any other) buttons on the **right** | DECIDED |
 | Keyboard | When the keyboard opens, the chat fits the part of the screen still visible: the header stays and the list still scrolls to the top. Android resizes the page (`interactive-widget=resizes-content` in `index.html`); iOS Safari doesn't, so the chat follows `visualViewport` (`web/src/lib/chat/visible.ts`). The newest message stays in view | DECIDED |
 | Motion | Subtle, purposeful (marching dots, arrowhead nudge). Sheets, the composer and the chat's bottom bar slide up; the header slides down; screens fade in; messages and cards rise in from their tail corner; the reaction picker and badges pop with a slight overshoot (`easing.spring`); the level bar unfolds. The transitions live in `web/src/lib/motion.ts` and use the motion tokens. Always respect `prefers-reduced-motion` | DECIDED (owner asked for animations 2026-12-13) |
-| Wordmark | "stranger / level", lowercase, 2 lines | IN MOCKUP |
+| Wordmark & logo | "stranger / level" (2 lines) paired with the **Geometric SL Monogram** emblem (Option D, owner 2026-12-16): continuous S→L stroke + spark dot in `#0B3437` on Aqua Splash `#85CED1` (`Logo.svelte`, `favicon.svg`, `favicon.ico`, `icon-192/512.png`, `apple-touch-icon.png`, `og.png`, `manifest.webmanifest`) | DECIDED |
 | Home | As the "Main" mockup (owner, 2026-12-15: the app had drifted from it): the aqua glow in the corner, the scroll edge under the chips, wordmark, staircase, pitch, CTA with an arrow, moods, fine print, then the level journey card with the XP note. The mockup's FAQ and privacy links wait for those pages. Built 2026-12-15 (`web/src/lib/home/`) | DECIDED |
 | Desktop width | The app's column is up to 720 px (`layout.maxWidth`; it was 480), centered. Phones fill it as before (owner, 2026-12-15) | DECIDED |
 | Composer | Like WhatsApp (owner, 2026-12-15: "too cramped"): "+", the field, one button that sends or, held, records. The stranger chat's "+" opens a glass tray of three: Game (Lv 3), Kontak (Lv 2), Video call (Lv 4), each dimmed with the level it opens at until then. The header keeps the name, level and ⋯. Built 2026-12-15 (`web/src/lib/chat/Composer.svelte`, `Tray.svelte`) | DECIDED |
@@ -524,7 +524,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 ## 7. Open decisions (owner must decide)
 
 1. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
-2. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+2. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel") and domain (goes on a Cloudflare account the owner controls). Logo decided (Option D · Geometric SL Monogram, 2026-12-16).
 
 ## 8. Next up (updated 2026-12-15)
 
