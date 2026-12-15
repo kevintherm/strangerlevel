@@ -51,7 +51,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Video calls | From Lv 4 in the stranger chat. Mockup "Lv 4 video call" approved by the owner 2026-12-14 ("build it") and built the same day; see "Lv 4 video call" below | DECIDED |
 | Moderation and age | The "Safety and law" plan below, agreed by the owner, except PSE registration | DECIDED |
 | Monetization | None for now | DECIDED |
-| Analytics | Measure **all** of: time in chat, level reached, rejoin use (plus skips) | DECIDED (how: PROPOSED below) |
+| Analytics | Measure **all** of: time in chat, level reached, rejoin use (plus skips). Also **Cloudflare Web Analytics and Google Analytics**, tracking everything they can (owner, 2026-12-15); limits and the consent question below | DECIDED (how: PROPOSED below) |
 | Platform | Mobile-first **web** (not a Play Store app at launch) | DECIDED |
 | Language | Bilingual **Indonesian / English**. Starts in the phone's language (the first of the two in its preference list; English if neither). The language button in the top bar stays, and a pick there is remembered on the device | DECIDED |
 
@@ -178,6 +178,10 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - Names: `server/domain/stats`. The hub keeps counts in memory and writes them every minute and at shutdown (`models.Stats`).
 - Read them on the server with `./app stats` (`--days 30` for more).
 - Per-device counts aren't kept. Bans have their own table.
+- **Cloudflare Web Analytics and Google Analytics 4** (owner, 2026-12-15: "track semua yang bisa di track"). Not built: both need the domain, and GA needs a measurement ID from a Google account the owner controls.
+  - GA gets what it collects by itself (country, device, browser, referrer, time on page) plus app events: screens, mood picked, age gate, searching and how long, matched, chat ended (length, level, who left), quick skip, level up, voice notes, reactions, replies, games (asked, played, finished), video calls (asked, picked up, length), contacts saved, sign-in, rejoin, report and block (reason only), language, theme. PROPOSED.
+  - Never sent to GA: message text, emoji, contact names, drawings, game answers, device IDs, the Google account, anything from a contact's chat. Stranger chats are end-to-end encrypted, and this keeps the promise that chats are anonymous. PROPOSED.
+  - GA sets cookies and sends data to Google, so UU PDP likely wants a consent banner first: OPEN (§7).
 
 ### Lv 3 games (DECIDED: "Lv 3 game mode" and "Past Lv 4, reacting in games, new games" mockups approved and built 2026-12-14)
 
@@ -307,7 +311,7 @@ Copy rule: casual Jakarta Indonesian (gue/lu-adjacent but uses "kamu"), short an
 | Backups | **None for now.** Losing the VPS disk loses bans and reports; accepted | DECIDED |
 | Video relay | **`pion/turn` embedded** in the same binary (`server/relay`), only when phones can't connect directly. Built 2026-12-14 | DECIDED |
 | End-to-end encryption | Web Crypto: ECDH P-256 key exchange on room entry, HKDF-SHA-256 key derived with the room ID, AES-256-GCM per message after the first `chat.Plain` (6) plaintext messages (built 2026-12-13). Voice notes are encrypted the same way, as one bundle, and so are reactions, from the first message (built 2026-12-13); game moves and level events stay readable by the server | DECIDED |
-| Analytics | Server-side counters in SQLite (§2), built. Cloudflare Web Analytics for page views: PROPOSED, turn it on with the domain | DECIDED |
+| Analytics | Server-side counters in SQLite (§2), built. Cloudflare Web Analytics and Google Analytics 4 (owner, 2026-12-15), not built: they need the domain | DECIDED |
 
 ### Clean architecture, in Laravel Go's layout
 
@@ -500,6 +504,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 3. **Video calls** (§2, "Lv 4 video call"): video calls with saved contacts or not; a time limit per call or not.
 4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
 5. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+6. **Analytics consent**: Google Analytics sets cookies. Ask before it runs (a consent banner, so a mockup first), or run it for everyone? Under UU PDP asking is the safer side; the app is also used from other countries.
 
 ## 8. Next up (the plan, written 2026-12-14)
 
@@ -510,8 +515,9 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, W
 1. **Domain** (owner): buy it, put it on a Cloudflare account the owner controls (§7 item 5).
 2. **First VPS deploy**: SSH access to Sumopod, Caddy as its own service, `server/.env` (APP_KEY, APP_URL, Google OAuth if wanted), firewall open for 80/443, the relay's UDP 18001–18002 and 49160–49400, `TURN_PUBLIC_IP`/`TURN_HOST` set. Then `DEPLOY_HOST=user@vps sh deploy/deploy.sh` and check a deploy keeps a chat alive.
 3. **Bot check** (decided, §2 item 9, not built): Cloudflare Turnstile, invisible, once a day for a new device, before matching. Needs the domain for its keys.
-4. **Privacy policy** (decided, §2 item 4, not built): a new page, so mockup first. Says what's kept: anonymous device ID, reports for 30 days, saved contacts' chats readable on the server.
+4. **Privacy policy** (decided, §2 item 4, not built): a new page, so mockup first. Says what's kept: anonymous device ID, reports for 30 days, saved contacts' chats readable on the server, and that Google Analytics and Cloudflare count visits.
 5. **Real-phone pass**: iPhone Safari (voice note format, swipe-to-reply against the back gesture), and a video call between two mobile networks through the relay.
+6. **Analytics** (decided 2026-12-15, not built): turn on Cloudflare Web Analytics with the domain; add Google Analytics once the owner has a measurement ID and §7 item 6 (consent) is answered.
 
 ### B. Offered, not decided
 
