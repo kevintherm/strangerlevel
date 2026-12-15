@@ -574,5 +574,15 @@
   "adminLift": "Lepas ban",
   "adminBansNote": "Ban yang udah lewat kehapus tiap hari. Lepas ban nggak ngehapus blok: dua orang yang saling blok tetap nggak ketemu lagi.",
   "adminNoBans": "Lagi nggak ada yang di-ban.",
-  "adminReportersShort": "Pelapor"
+  "adminReportersShort": "Pelapor",
+  "gameHelp": "Cara main",
+  "chainIntroTitle": "Cara main Word Chain",
+  "chainIntroSub": "Sambung kata bahasa Indonesia bareng-bareng.",
+  "chainIntroRule1": "Mulai dari huruf terakhir",
+  "chainIntroRule1Body": "Minimal 3 huruf, nggak boleh ngulang kata yang sama.",
+  "chainIntroRule2": "Kamus Indonesia lengkap",
+  "chainIntroRule2Body": "40.000+ kata bahasa Indonesia langsung diterima.",
+  "chainIntroRule3": "3 nyawa, waktu makin cepat",
+  "chainIntroRule3Body": "Mulai 10 detik lalu turun ke 5 detik. Habis waktu = -1 nyawa.",
+  "chainIntroGo": "Ngerti, ayo main"
 }

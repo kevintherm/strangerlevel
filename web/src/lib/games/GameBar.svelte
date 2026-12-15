@@ -9,6 +9,8 @@
 
   // The game's floating top bar: back to the chat, the game, the round or
   // whose turn, and the time left (a pill for Doodle Duel, a ring for Word Chain).
+  let { onhelp }: { onhelp?: () => void } = $props();
+
   const time = secondsLeft();
   const v = $derived(games.view);
   const ring = $derived(v.kind === 'chain' || v.kind === 'quiz' || v.kind === 'four');
@@ -40,6 +42,9 @@
       <h1>{gameNames[v.kind ?? 'doodle']}</h1>
       <p>{sub}</p>
     </div>
+    {#if v.kind === 'chain' && onhelp}
+      <button class="round" type="button" onclick={onhelp} aria-label={i18n.t('gameHelp')}><Icon name="quiz" /></button>
+    {/if}
     {#if v.phase === 'play' && ring}
       <div class="ring" role="timer" aria-label={i18n.t('gameSecondsLeft', { n: time.left })}>
         <svg width={tokens.size.touch} height={tokens.size.touch} aria-hidden="true">

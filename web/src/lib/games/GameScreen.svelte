@@ -3,6 +3,7 @@
   import { dim } from '$lib/motion';
   import Bubble from './Bubble.svelte';
   import Chain from './Chain.svelte';
+  import ChainIntro from './ChainIntro.svelte';
   import Doodle from './Doodle.svelte';
   import Four from './Four.svelte';
   import GameBar from './GameBar.svelte';
@@ -18,8 +19,31 @@
   let ink = $state(0);
   let bottom = $state(0);
   let actions = $state(0);
+  let chainHelp = $state(false);
 
   const phase = $derived(games.view.phase);
+  const introKey = 'sl.chain.intro';
+
+  $effect(() => {
+    if (games.view.kind === 'chain' && (phase === 'versus' || phase === 'play')) {
+      try {
+        if (localStorage.getItem(introKey) !== '1') chainHelp = true;
+      } catch {
+        // storage disabled
+      }
+    } else if (games.view.kind !== 'chain') {
+      chainHelp = false;
+    }
+  });
+
+  function closeHelp() {
+    chainHelp = false;
+    try {
+      localStorage.setItem(introKey, '1');
+    } catch {
+      // storage disabled
+    }
+  }
 
   // The chat under the game can't be reached until the game is put away.
   function cover(node: HTMLElement) {
@@ -42,13 +66,14 @@
   {:else if phase === 'over'}
     <Result bind:height={actions} />
   {:else if board}
-    <GameBar />
+    <GameBar onhelp={() => (chainHelp = true)} />
     <div class="board">
       <Players />
       {#if games.view.kind === 'chain'}<Chain />{:else if games.view.kind === 'quiz'}<Quiz />{:else if games.view.kind === 'four'}<Four />{:else}<Doodle {ink} />{/if}
     </div>
     <GameDock bind:ink bind:height={bottom} />
   {/if}
+  {#if chainHelp}<ChainIntro onclose={closeHelp} />{/if}
   <Bubble />
 </div>
 

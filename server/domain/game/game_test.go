@@ -145,3 +145,14 @@ func TestTurnsGetShorter(t *testing.T) {
 		t.Fatal("turn times")
 	}
 }
+
+func TestExpandedDictionaryHasCommonIndonesianWords(t *testing.T) {
+	for _, w := range []string{"ada", "anda", "anggur", "alpukat", "apotek", "antre", "aneka", "dokter", "dompet", "kamar", "santai"} {
+		if !Known(w) {
+			t.Fatalf("expected %q to be in kata.txt", w)
+		}
+	}
+	if len(dict) < 30_000 {
+		t.Fatalf("dictionary has %d words, want >= 30000", len(dict))
+	}
+}

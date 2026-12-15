@@ -159,6 +159,15 @@ test('tapping partner word in Word Chain sends an encrypted quick reaction', asy
     send({ t: 'game', play: { ...basePlay, phase: 'versus' } });
     send({ t: 'game', play: basePlay });
 
+    // First-time Word Chain intro opens once, dismisses, and can be reopened via "?".
+    const intro = page.getByRole('dialog', { name: 'How to play Word Chain' });
+    await expect(intro).toBeVisible();
+    await intro.getByRole('button', { name: "Got it, let's play" }).click();
+    await expect(intro).toBeHidden();
+    await page.getByRole('button', { name: 'How to play' }).click();
+    await expect(intro).toBeVisible();
+    await intro.getByRole('button', { name: "Got it, let's play" }).click();
+
     const wordBtn = page.getByRole('button', { name: 'NANGKA' });
     await expect(wordBtn).toBeVisible();
     await wordBtn.click();

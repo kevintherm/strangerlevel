@@ -6,9 +6,9 @@ import (
 	"sync"
 )
 
-// kata.txt is the Word Chain word list: common Indonesian root words,
-// written for this app. Words with affixes aren't in it, so the game asks
-// for kata dasar.
+// kata.txt is the Word Chain / Wordle Duel Indonesian word list (~40,700
+// lemmas), combining the app's list with hunspell-id (LGPL-3.0, see
+// LICENSE-kata.txt).
 //
 //go:embed kata.txt
 var kata string
