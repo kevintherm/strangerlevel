@@ -14,7 +14,7 @@ import (
 type matchmaker struct {
 	ops      chan func()
 	queue    []waiting
-	start    func(a, b *conn, wide [2]bool) (okA, okB bool)
+	start    func(a, b *conn, moods [2]mood.Mood) (okA, okB bool)
 	blocked  func(a, b string) bool
 	patience time.Duration
 }
@@ -26,7 +26,7 @@ type waiting struct {
 	since time.Time
 }
 
-func newMatchmaker(start func(a, b *conn, wide [2]bool) (bool, bool), blocked func(a, b string) bool) *matchmaker {
+func newMatchmaker(start func(a, b *conn, moods [2]mood.Mood) (bool, bool), blocked func(a, b string) bool) *matchmaker {
 	m := &matchmaker{ops: make(chan func(), 256), start: start, blocked: blocked, patience: mood.Patience}
 	go func() {
 		for op := range m.ops {
@@ -82,8 +82,7 @@ func (m *matchmaker) seat(me waiting, now time.Time) bool {
 			if !fits || m.blocked(other.c.device, me.c.device) {
 				continue
 			}
-			wide := [2]bool{mood.Widened(other.mood, me.mood), mood.Widened(me.mood, other.mood)}
-			okOther, okMe := m.start(other.c, me.c, wide)
+			okOther, okMe := m.start(other.c, me.c, [2]mood.Mood{other.mood, me.mood})
 			if !okOther {
 				m.queue = slices.Delete(m.queue, i, i+1)
 				i--

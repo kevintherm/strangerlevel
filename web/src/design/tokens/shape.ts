@@ -15,6 +15,8 @@ export const radius = {
   controls: 38, // the call's controls: a 56px button plus the 10px inset
   pip: 20, // your own video in a call
   pill: 999,
+  card: 24, // the admin dashboard's cards
+  navItem: 14, // an admin menu item
 } as const;
 
 export const size = {
@@ -40,6 +42,7 @@ export const size = {
   replyIcon: 32, // the arrow that appears beside a message being swiped
   waveBar: 3,
   waveGap: 2,
+  barGap: 2, // between the admin chart's bars
   recDot: 10,
   hold: 64, // the voice note button grows under the finger while held
   slideCancel: 96, // how far left a held voice note slides to be thrown away

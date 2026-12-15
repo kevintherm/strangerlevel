@@ -1,0 +1,167 @@
+/* What every admin page shares: the page header, cards, tables, pill
+   groups and device codes. Scoped under .admin, so the app never gets it. */
+
+.admin .page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-l);
+  max-width: var(--layout-admin-wide);
+}
+
+.admin .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-m);
+}
+
+.admin .head > div:first-child {
+  flex: 1;
+  min-width: var(--layout-admin-tile);
+}
+
+.admin h1 {
+  margin: 0;
+  font: var(--weight-bold) var(--text-2xl) / var(--leading-tight) var(--font-display);
+}
+
+.admin .sub {
+  margin: var(--spacing-2xs) 0 0;
+  font-size: var(--text-s);
+  color: var(--color-muted);
+}
+
+.admin .card {
+  padding: var(--spacing-l);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  min-width: 0;
+}
+
+.admin .card h2 {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: var(--weight-bold);
+}
+
+.admin .split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-m);
+}
+
+/* Side by side, the list takes the extra room; stacked, each fills the row. */
+.admin .split > .list {
+  flex: 999 1 var(--layout-admin-list);
+  padding: var(--spacing-xs);
+  overflow-x: auto;
+}
+
+.admin .split > .side {
+  flex: 1 1 var(--layout-admin-side);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-l);
+}
+
+.admin .halves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-admin-half)), 1fr));
+  gap: var(--spacing-m);
+}
+
+.admin table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin th,
+.admin td {
+  padding: var(--spacing-s) var(--spacing-xs);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+.admin thead th {
+  padding-top: var(--spacing-xs);
+  font-size: var(--text-s);
+  color: var(--color-muted);
+}
+
+.admin tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+.admin td.num,
+.admin th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A row you can pick: the whole row takes the tap, through its first cell's button. */
+.admin tr.pick {
+  position: relative;
+  cursor: pointer;
+}
+
+.admin tr.pick:hover > *,
+.admin tr.pick[aria-selected='true'] > * {
+  background: var(--color-fill);
+}
+
+.admin tr.pick button.row {
+  font: inherit;
+  font-weight: var(--weight-bold);
+  color: inherit;
+  text-align: left;
+}
+
+.admin tr.pick button.row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.admin code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: var(--text-s);
+}
+
+.admin .pills {
+  display: inline-flex;
+  padding: var(--spacing-2xs);
+  gap: var(--spacing-2xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+}
+
+.admin .pills button {
+  min-height: var(--size-touch);
+  padding: 0 var(--spacing-m);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-s);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
+.admin .pills button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.admin .empty {
+  margin: 0;
+  padding: var(--spacing-l);
+  color: var(--color-muted);
+}
+
+.admin .note {
+  margin: 0;
+  font-size: var(--text-s);
+  line-height: var(--leading-normal);
+  color: var(--color-muted);
+}

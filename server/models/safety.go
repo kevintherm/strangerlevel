@@ -100,7 +100,7 @@ func banIfReported(ctx context.Context, device string, now time.Time) error {
 	if err != nil || banned > 0 {
 		return err
 	}
-	_, err = db.Exec(ctx, "insert into bans (device, until, created_at) values (?, ?, ?)", device, now.Add(safety.BanFor), now)
+	_, err = db.Exec(ctx, "insert into bans (device, until, created_at, source) values (?, ?, ?, 'auto')", device, now.Add(safety.BanFor), now)
 
 	return err
 }

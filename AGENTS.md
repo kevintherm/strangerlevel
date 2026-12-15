@@ -176,13 +176,31 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
   - blocks, reports and voice notes sent
   - rooms carried over a deploy, and rooms picked up again
 - Names: `server/domain/stats`. The hub keeps counts in memory and writes them every minute and at shutdown (`models.Stats`).
-- Read them on the server with `./app stats` (`--days 30` for more).
+- Read them on the admin dashboard (§2 "Admin dashboard"), or on the server with `./app stats` (`--days 30` for more).
 - Per-device counts aren't kept. Bans have their own table.
 - **Cloudflare Web Analytics and Google Analytics 4** (owner, 2026-12-15: "track semua yang bisa di track"). GA is built (2026-12-15) and stays off until `GA_MEASUREMENT_ID` is set in `server/.env` (a measurement ID from a Google account the owner controls; `/online` hands it to phones). Cloudflare Web Analytics needs no code: turn it on in Cloudflare once the domain is there.
   - Phone side: `web/src/lib/analytics/`. `events.ts` turns what goes over the socket into GA events, so every event lives in one file; `ga.ts` loads gtag only after a yes, with Google signals and ad features off.
   - GA gets what it collects by itself (country, device, browser, referrer, time on page) plus app events: each screen as a page view, search start (mood), widened, cancel and how long, match (wait), rejoin, partner away and back, messages and voice notes sent (stranger or contact, reply or not, voice length), reactions, level up, chat end (reason, level, length), leave, contacts asked, saved, renamed and deleted, games (invite, accept, start, over with the result, rematch, quit), video calls (ask, yes, no, live, end with length), report (reason) and block, banned. User properties: language, theme, signed in. Built 2026-12-15.
   - Never sent to GA: message text, emoji, contact names, drawings, game answers, device IDs, the Google account, anything from a contact's chat. Stranger chats are end-to-end encrypted, and this keeps the promise that chats are anonymous. PROPOSED.
   - **Asked first** (owner, 2026-12-15): GA runs only after a yes on a small banner on home ("Boleh kami hitung pemakaian?", Nggak / Boleh, same size); a no keeps it off, and nothing from Google loads before an answer. The answer stays on the phone (`localStorage`, `analytics`). "Privasi" in home's fine print opens a sheet with a switch; turning it off stops GA and deletes its cookies. Cloudflare and the server's own counts set no cookie and run either way. Mockup "Izin analytics" approved and built 2026-12-15. Tests: `e2e/analytics.spec.ts`.
+
+### Admin dashboard (DECIDED: mockups approved and built 2026-12-15)
+
+- The owner's dashboard at `/admin`, for a computer first and usable on a phone. Mockups "Admin" (Angka, Report, Ban, Masuk) and "AdminChats" on the canvas; the owner: "kasi admin power untuk upgrade level/exp", then "Ya, bikin".
+- **Getting in** differs from the mockup's "Masuk" (Google only), because Google sign-in isn't set up yet:
+  - `./app admin:link` prints a one-time link `<APP_URL>/admin/claim/<code>`. It works once, within 10 minutes (`models.LinkFor`).
+  - Opening it makes that browser's owner an admin: the Google account if signed in, otherwise the device. Signing in later moves it to the account.
+  - `./app admin:clear` removes every admin.
+  - Everyone else gets "not found" from `/admin/api/*`, and `/admin` sends them home, so the dashboard isn't advertised.
+- Pages (`#angka`, `#chat`, `#report`, `#ban`):
+  - **Angka**: the daily counts of the last 7, 30 or 90 days: online now, chats today and yesterday, average chat length, quick skips, chats per day, chat length, last level, games played, the rest. Refreshes every minute.
+  - **Chat**: chats running now, the admin's own first ("Kamu"): how long, level, turns, the two moods, the two devices as 8-character codes. Never what was said.
+    - The admin can move a chat to the start of any level, or add 1, 10 or 50 turns (`Hub.SetTurns`, at most `realtime.MaxAdminTurns`). Both phones see it like real turns (the `xp` message with its milestone).
+    - Going down closes what the lower level doesn't allow: a game in progress or asked, and a video call.
+  - **Report**: unchecked reports first (or all), with how many different people reported that device in 24 h, its earlier reports and the first 6 messages. "Ban 30 hari" bans the device (`source` admin) and closes its open reports; "Abaikan" closes one.
+  - **Ban**: bans still running, automatic or by the admin, with "Lepas ban". Lifting keeps blocks.
+- Devices show only as the first 8 characters of their hash. The admin never sees chat content past the reported first 6 messages, or who anyone is.
+- Server: `handlers/admin`, `realtime/admin.go`, `models/admins.go`, `admin_safety.go`, `admin_bans.go`; tables `admins`, `admin_links`; `reports.status` and `bans.source`, `bans.reason`. Rooms now keep each person's mood (also over a deploy) for the Chat page. Phone side: `web/src/lib/admin/`, `screens/Admin.svelte` (loaded only on `/admin`, with no socket). Tests: `tests/feature/admin_test.go`, `realtime/admin_test.go`, `e2e/admin.spec.ts`.
 
 ### Lv 3 games (DECIDED: "Lv 3 game mode" and "Past Lv 4, reacting in games, new games" mockups approved and built 2026-12-14)
 
@@ -430,16 +448,16 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   domain/contact/           saving each other: the offer, contact names
   domain/game/              Lv 3 games: Doodle Duel, Word Chain, the Ngobrol cards, their word lists, the score
   domain/call/              the Lv 4 video call: asking, ringing, live, reconnecting, past calls
-  models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts), contacts*.go and logins.go (contacts, their chats, Google sign-ins)
+  models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts), contacts*.go and logins.go (contacts, their chats, Google sign-ins), admin*.go (who is an admin, what the dashboard reads)
   realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
   relay/                    the TURN relay for video calls (pion/turn)
-  handlers/                 device/, socket/, online/, spa/, account/ (Google sign-in), voice/ (a contact's voice notes)
+  handlers/                 device/, socket/, online/, spa/, account/ (Google sign-in), voice/ (a contact's voice notes), admin/ (the dashboard's API)
   database/migrations/
   tests/feature/            HTTP tests; tests/spike/ runs the real binary (-tags spike)
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), games/ (game list, invite and result cards, the game screen), call/ (video call: WebRTC, camera, call screen, cards), ngobrol/ (Same Question, This or That, Two Truths cards), analytics/ (the consent banner, Google Analytics and its events), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), games/ (game list, invite and result cards, the game screen), call/ (video call: WebRTC, camera, call screen, cards), ngobrol/ (Same Question, This or That, Two Truths cards), analytics/ (the consent banner, Google Analytics and its events), admin/ (the owner's dashboard), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
   emoji.plugin.ts           builds the emoji list for the "+" sheet at build time
@@ -496,6 +514,7 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 | `npm run e2e` | Build the app and run the Playwright browser E2E suite against a temporary SQLite DB (`npm run e2e:run` skips the rebuild). `E2E_SLOW=1` adds the video call test, which climbs to Lv 4 (over 5 minutes) |
 | `npm run spike` | Run the real binary: device cookie, shutdown hand-off, a chat surviving a deploy |
 | `./app stats` | On the server: the daily counts (chats, average length, skips, rejoins, levels, voice notes) |
+| `./app admin:link` | A one-time link (10 minutes) that makes the browser opening it an admin of `/admin`; `./app admin:clear` removes every admin |
 | `DEPLOY_HOST=user@vps sh deploy/deploy.sh` | Zero-downtime deploy (not yet tried on the real VPS) |
 
 ## 7. Open decisions (owner must decide)
@@ -528,4 +547,4 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, W
 ### C. Local testing notes
 
 - The local app runs behind a Cloudflare quick tunnel; its link changes each time the tunnel starts. Restart the app with SIGTERM: rooms are saved and picked up again.
-- To raise a test room's level, the agent has used a throwaway `dev:turns` command (never committed): stop the app so it saves rooms, raise `Turns.Count` in `saved_rooms`, start the app. Thresholds: 12, 40, 100.
+- To raise a test room's level, use the admin dashboard's Chat page (`./app admin:link` first). Thresholds: 12, 40, 100.

@@ -31,4 +31,6 @@ export SERVER_MAX_CONNECTIONS=2000
 export SERVER_SHUTDOWN_TIMEOUT=5
 
 ./app migrate --force >/dev/null
+# How tests reach this throwaway database to run app commands (admin:link).
+printf 'APP_KEY=%s\nDATABASE_URL=%s\n' "$APP_KEY" "$DATABASE_URL" > "${TMPDIR:-/tmp}/strangerlevel-e2e-$port.env"
 exec ./app

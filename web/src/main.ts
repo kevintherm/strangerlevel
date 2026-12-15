@@ -9,13 +9,19 @@ import { consent } from './lib/analytics/consent.svelte';
 import { listen } from './lib/analytics/events';
 
 document.documentElement.lang = i18n.lang;
-// index.html is a static file, so the device cookie arrives with the first
-// /online response; the socket is refused without it.
-fetch('/online', { cache: 'no-store' })
-  .then((r) => r.json())
-  .then((body: { ga?: string }) => consent.setup(body.ga ?? ''))
-  .catch(() => {})
-  .finally(() => socket.connect());
-listen();
 
-export default mount(App, { target: document.getElementById('app')! });
+const target = document.getElementById('app')!;
+if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) {
+  // The owner's dashboard: its own code, loaded only here, and no socket.
+  void import('./screens/Admin.svelte').then(({ default: Admin }) => mount(Admin, { target }));
+} else {
+  // index.html is a static file, so the device cookie arrives with the first
+  // /online response; the socket is refused without it.
+  fetch('/online', { cache: 'no-store' })
+    .then((r) => r.json())
+    .then((body: { ga?: string }) => consent.setup(body.ga ?? ''))
+    .catch(() => {})
+    .finally(() => socket.connect());
+  listen();
+  mount(App, { target });
+}

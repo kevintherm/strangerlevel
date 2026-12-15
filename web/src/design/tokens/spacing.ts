@@ -23,4 +23,15 @@ export const layout = {
   glassPad: 10,
   // Inside a voice note: its radius (radius.xl, 28) minus the play button's (22).
   voiceInset: 6,
+  // The admin dashboard, on a computer first.
+  adminNav: 232, // the side menu
+  adminWide: 1040, // the page's content at most
+  adminList: 480, // a list next to its detail; below both, they stack
+  adminSide: 380, // the detail beside a list
+  adminTile: 200, // a number tile, at least
+  adminHalf: 340, // a half-width card, at least
+  adminNarrow: 760, // below this the side menu becomes a row on top
+  chart: 200, // the chats-per-day bars
+  chartAxis: 48, // room for the chart's numbers on the left, and for a percentage
+  adminLabel: 144, // a row's label beside its bar
 } as const;

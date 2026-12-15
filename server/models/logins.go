@@ -28,7 +28,8 @@ func (c *Contacts) SignOut(device string) {
 }
 
 // SignIn links device to the Google account with ID sub. Contacts the
-// device saved before signing in move into the account.
+// device saved before signing in move into the account, and so does being
+// an admin.
 func SignIn(ctx context.Context, device, sub string) error {
 	account, own := "g:"+Key(sub), "d:"+Key(device)
 
@@ -41,7 +42,11 @@ func SignIn(ctx context.Context, device, sub string) error {
 		if _, err := db.Exec(ctx, "update contacts set a = ? where a = ?", account, own); err != nil {
 			return err
 		}
-		_, err = db.Exec(ctx, "update contacts set b = ? where b = ?", account, own)
+		if _, err := db.Exec(ctx, "update contacts set b = ? where b = ?", account, own); err != nil {
+			return err
+		}
+		// An admin who signs in stays one, on any phone.
+		_, err = db.Exec(ctx, "update or ignore admins set who = ? where who = ?", account, own)
 
 		return err
 	})

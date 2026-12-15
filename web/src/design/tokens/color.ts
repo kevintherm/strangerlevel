@@ -13,6 +13,7 @@ export const color = {
   accentText: '#85CED1', // aqua as text, icons and outlines
   online: '#3DBE8B',
   danger: '#F2867E',
+  onDanger: '#3A0F0B', // text on a danger fill, like a count badge
   dangerSoft: 'rgba(242, 134, 126, 0.16)', // behind a danger icon
   // Translucent layers.
   fill: 'rgba(255, 255, 255, 0.08)', // controls sitting on glass

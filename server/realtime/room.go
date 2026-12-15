@@ -1,13 +1,12 @@
 package realtime
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"time"
 
 	"app/domain/call"
 	"app/domain/chat"
 	"app/domain/contact"
+	"app/domain/mood"
 	"app/domain/stats"
 )
 
@@ -41,27 +40,23 @@ type seat struct {
 	quiet   time.Time // after a restart: until then, the partner isn't told they're away
 	limit   chat.Limiter
 	wide    bool // no one in their mood came: they met anyone
+	mood    mood.Mood
 }
 
-func newRoom(h *Hub, a, b *conn, wide [2]bool) *room {
+func newRoom(h *Hub, a, b *conn, moods [2]mood.Mood) *room {
+	wide := [2]bool{mood.Widened(moods[0], moods[1]), mood.Widened(moods[1], moods[0])}
+
 	return &room{
 		id:  newRoomID(),
 		hub: h,
 		seats: [2]*seat{
-			{device: a.device, country: a.country, conn: a, wide: wide[0]},
-			{device: b.device, country: b.country, conn: b, wide: wide[1]},
+			{device: a.device, country: a.country, conn: a, wide: wide[0], mood: moods[0]},
+			{device: b.device, country: b.country, conn: b, wide: wide[1], mood: moods[1]},
 		},
 		ops:   make(chan func(), 64),
 		done:  make(chan struct{}),
 		began: time.Now(),
 	}
-}
-
-func newRoomID() string {
-	var b [16]byte
-	_, _ = rand.Read(b[:])
-
-	return hex.EncodeToString(b[:])
 }
 
 func (r *room) loop() {

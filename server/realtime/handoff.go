@@ -10,6 +10,7 @@ import (
 	"app/domain/chat"
 	"app/domain/contact"
 	"app/domain/game"
+	"app/domain/mood"
 	"app/domain/stats"
 )
 
@@ -48,6 +49,7 @@ type SavedSeat struct {
 	Key     string
 	Until   time.Time // when the seat is given up, if its person doesn't return
 	Wide    bool      // met outside their mood
+	Mood    mood.Mood
 }
 
 // Handoff runs while the process stops: it refuses new connections, saves
@@ -100,7 +102,7 @@ func (r *room) stop(until time.Time) (SavedRoom, bool) {
 	r.do(func() {
 		s := SavedRoom{ID: r.id, Began: r.began, Turns: r.turns.Save(), Log: r.log.Save(), Offer: r.offer.Save(), Contact: r.contact, Keep: r.keep, Games: r.play.record, Call: r.call}
 		for i, seat := range r.seats {
-			s.Seats[i] = SavedSeat{Device: seat.device, Country: seat.country, Key: seat.key, Until: seat.until, Wide: seat.wide}
+			s.Seats[i] = SavedSeat{Device: seat.device, Country: seat.country, Key: seat.key, Until: seat.until, Wide: seat.wide, Mood: seat.mood}
 			if seat.conn != nil {
 				s.Seats[i].Until = until
 			}
@@ -167,7 +169,7 @@ func restoredRoom(h *Hub, s SavedRoom, quiet time.Time) *room {
 		done:    make(chan struct{}),
 	}
 	for i, saved := range s.Seats {
-		rm.seats[i] = &seat{device: saved.Device, country: saved.Country, key: saved.Key, until: saved.Until, quiet: quiet, wide: saved.Wide}
+		rm.seats[i] = &seat{device: saved.Device, country: saved.Country, key: saved.Key, until: saved.Until, quiet: quiet, wide: saved.Wide, mood: saved.Mood}
 	}
 
 	return rm

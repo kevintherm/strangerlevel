@@ -45,3 +45,7 @@ func (l *Log) Save() SavedLog {
 func RestoreLog(s SavedLog) Log {
 	return Log{entries: s.Entries, first: s.First, last: s.Last}
 }
+
+// Set moves the count to n, for the admin dashboard. Who spoke last stays,
+// so the next turn still needs the other person.
+func (t *Turns) Set(n int) { t.count = max(0, n) }
