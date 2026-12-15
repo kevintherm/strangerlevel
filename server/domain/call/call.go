@@ -21,6 +21,9 @@ const (
 const (
 	// RingFor is how long a call rings before it counts as missed.
 	RingFor = 30 * time.Second
+	// MaxDuration is the silent safety cap for a live call, so forgotten or
+	// asleep calls never hold TURN relay bandwidth or ports indefinitely.
+	MaxDuration = 6 * time.Hour
 	// MaxSignal is the longest message, in bytes, one phone may pass to the
 	// other to connect: an offer, an answer or a network candidate.
 	MaxSignal = 16 << 10
@@ -106,6 +109,11 @@ func (c *Call) Missed(now time.Time) bool {
 	c.State = None
 
 	return true
+}
+
+// OverLimit reports whether a live call has reached MaxDuration.
+func (c *Call) OverLimit(now time.Time) bool {
+	return c.State == Live && !now.Before(c.At.Add(MaxDuration))
 }
 
 // End hangs up a live call, written down after message after, and returns

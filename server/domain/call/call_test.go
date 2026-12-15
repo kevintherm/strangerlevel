@@ -60,4 +60,10 @@ func TestSignalsNeedTheCurrentConnection(t *testing.T) {
 	if c.Restart(0) || !c.Restart(1) || c.Gen != 2 || !c.Signal(2, 10) {
 		t.Fatalf("restart: %+v", c)
 	}
+	if c.OverLimit(now.Add(call.MaxDuration - time.Second)) {
+		t.Fatal("over limit too early")
+	}
+	if !c.OverLimit(now.Add(call.MaxDuration)) {
+		t.Fatal("expected over limit at MaxDuration")
+	}
 }

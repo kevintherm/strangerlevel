@@ -254,7 +254,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - A browser that blocks the camera gets a sheet with three steps, and "Masuk tanpa kamera" (mic only, or just watching).
 - The call belongs to the stranger chat: ending the chat ends it. A dropped or reloaded phone comes back into the call during the 5-minute hold. A deploy keeps it (the video goes phone to phone, so it doesn't even blink).
 - Nothing is recorded. Reports can't include video. A call isn't a turn. Counted daily: `calls` and `call_seconds`.
-- Not built: dropping to voice only on a bad connection (the mockup's idea); a failed connection just reconnects. Video calls with saved contacts are built (2026-12-15, while both are online); a time limit per call remains open.
+- Not built: dropping to voice only on a bad connection (the mockup's idea); a failed connection just reconnects. Video calls with saved contacts are built (2026-12-15, while both are online). **Safety cap: 6 hours** (`call.MaxDuration`, owner 2026-12-16) — silent server hangup so forgotten/asleep calls don't hold TURN relay bandwidth indefinitely.
 - Known risks: not tested on a real iPhone or between two mobile networks yet. The relay shows the VPS's real IP to phones that use it (Cloudflare doesn't carry UDP), and it has no TCP or TLS fallback, so a network that blocks UDP can't connect through it.
 
 ### Parked ideas (do NOT build unless the owner revives them)
@@ -523,9 +523,8 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 
 ## 7. Open decisions (owner must decide)
 
-1. **Video call time limit**: whether to cap a video call's duration or leave it unlimited.
-2. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
-3. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+1. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
+2. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
 
 ## 8. Next up (updated 2026-12-15)
 

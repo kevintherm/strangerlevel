@@ -87,9 +87,9 @@ func (r *room) hangUp(now time.Time) bool {
 	return ok
 }
 
-// ringOut ends a call nobody picked up.
+// ringOut ends a call nobody picked up, or one that hit the 6-hour safety cap.
 func (r *room) ringOut(now time.Time) {
-	if r.call.Missed(now) {
+	if r.call.Missed(now) || (r.call.OverLimit(now) && r.hangUp(now)) {
 		r.callChanged(now)
 		return
 	}
@@ -108,8 +108,11 @@ func (r *room) scheduleRing(now time.Time) {
 		r.ring.Stop()
 		r.ring = nil
 	}
-	if r.call.State == call.Ringing {
+	switch r.call.State {
+	case call.Ringing:
 		r.ring = time.NewTimer(max(0, r.call.At.Add(call.RingFor).Sub(now)))
+	case call.Live:
+		r.ring = time.NewTimer(max(0, r.call.At.Add(call.MaxDuration).Sub(now)))
 	}
 }
 
