@@ -548,3 +548,10 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, W
 
 - The local app runs behind a Cloudflare quick tunnel; its link changes each time the tunnel starts. Restart the app with SIGTERM: rooms are saved and picked up again.
 - To raise a test room's level, use the admin dashboard's Chat page (`./app admin:link` first). Thresholds: 12, 40, 100.
+- `./app admin:link` prints a localhost link; over the tunnel, keep the `/admin/claim/<code>` part and swap the host for the tunnel's.
+- Starting quick tunnels often gets refused with status 429 for a while; ask again every few minutes. A new tunnel's name may not resolve on the laptop for a minute or two even when phones already reach it.
+
+### D. Bug reports to look into
+
+- **Messages stopped going through** (owner, 2026-12-15): in a chat the owner raised to 1264 turns from the admin dashboard, the two phones stopped sending and receiving. The server logged no error; the room was alive with both phones connected, and its count stopped at 1267 a minute after the raise. Not reproduced: two scripted Chromium phones through the tunnel sent and got every message, before and after raising the level the same way. Next time: which phone and browser, what a sent message shows (nothing, a spinner, "reconnecting"), and screenshots of both phones.
+- Bare `in:rise` and `in:pop` (no origin given) write `transform-origin: [object Object]`; Chrome warns "Invalid keyframe value" and falls back to the center (seen on the encryption notice). Small; `web/src/lib/motion.ts`.
