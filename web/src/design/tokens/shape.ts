@@ -26,6 +26,8 @@ export const size = {
   avatarM: 40,
   avatarL: 52, // a contact in the list
   badge: 22, // a count of new messages
+  step: 32, // a level's number in the home's level journey
+  glow: 280, // the aqua glow in the home's corner
   iconS: 16,
   iconM: 20,
   iconL: 24,

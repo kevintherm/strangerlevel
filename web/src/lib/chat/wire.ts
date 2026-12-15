@@ -46,6 +46,14 @@ export class ChatWire {
     return (await this.#e2e.whenReady()) ? this.#e2e.decrypt(cipher, iv) : null;
   }
 
+  /** Once both saved: hands the server the room key, so the chat goes into the contact's history. */
+  async keep() {
+    const gen = this.#gen;
+    if (!(await this.#e2e.whenReady()) || gen !== this.#gen) return;
+    const key = await this.#e2e.exportKey();
+    if (key && gen === this.#gen) socket.send({ t: 'keep', key });
+  }
+
   setPeer(key: string) {
     void this.#e2e.setPeer(key);
   }

@@ -30,6 +30,7 @@ func (n noContacts) Save(a, b Saving, _ chat.SavedTurns) int {
 func (noContacts) List(string) []ContactInfo                         { return nil }
 func (noContacts) History(string, int, int) ([]Note, bool, bool)     { return nil, false, false }
 func (noContacts) Post(string, int, Note) (Posted, bool)             { return Posted{}, false }
+func (noContacts) Carry(int, []Note, map[int]int)                    {}
 func (noContacts) React(string, int, int, string) (string, bool)     { return "", false }
 func (noContacts) Read(string, int, int)                             {}
 func (noContacts) Rename(string, int, string) bool                   { return false }

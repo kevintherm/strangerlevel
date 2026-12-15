@@ -93,7 +93,7 @@ class Chat {
   }
 
   #receive(m: ServerMessage) {
-    if ('contact' in m && m.contact && m.t !== 'room') return; // a contact's chat: contacts/talk.svelte.ts
+    if ('contact' in m && m.contact && m.t !== 'room' && m.t !== 'offer') return; // a contact's chat: contacts/talk.svelte.ts
     switch (m.t) {
       case 'waiting':
         if (this.phase === 'chat') break;
@@ -112,10 +112,11 @@ class Chat {
         this.country = m.country ?? '';
         this.awayUntil = m.until ?? 0;
         this.wide = !!m.wide;
-        void this.#wire.join(m.room, m.key, fresh);
+        void this.#wire.join(m.room, m.key, fresh).then(() => void (m.offer === 'saved' && this.#wire.keep()));
         break;
       }
       case 'key': this.#wire.setPeer(m.key); break;
+      case 'offer': if (m.offer === 'saved') void this.#wire.keep(); break;
       case 'msg': this.#wire.enqueue((gen) => this.#message(m, gen)); break;
       case 'react': this.#wire.enqueue((gen) => this.#wire.readReact(m.seq, m, gen)); break;
       case 'xp':

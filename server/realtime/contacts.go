@@ -24,6 +24,11 @@ type Contacts interface {
 	History(who string, id, before int) (notes []Note, more, ok bool)
 	// Post keeps a message, once per client ID, and counts its turn.
 	Post(who string, id int, n Note) (Posted, bool)
+	// Carry keeps notes from the stranger chat in contact id's chat, oldest
+	// first, without counting turns: they were counted there. A note's Seq
+	// and Re are the stranger chat's numbers; seqs maps them to the contact
+	// chat's, and Carry adds the new ones.
+	Carry(id int, notes []Note, seqs map[int]int)
 	React(who string, id, seq int, emoji string) (other string, ok bool)
 	Read(who string, id, seq int)
 	Rename(who string, id int, name string) bool

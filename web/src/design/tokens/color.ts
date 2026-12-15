@@ -19,6 +19,7 @@ export const color = {
   accentLine: 'rgba(133, 206, 209, 0.35)', // a card's edge when it celebrates
   accentSoft: 'rgba(133, 206, 209, 0.16)', // behind accent text, e.g. the level badge
   scrim: 'rgba(5, 10, 11, 0.6)', // behind a sheet
+  glow: 'rgba(133, 206, 209, 0.22)', // the blurred aqua light in the home's corner
   fade: 'rgba(14, 23, 24, 0.96)', // scroll edge behind floating bars
   fadeClear: 'rgba(14, 23, 24, 0)',
   // Voice notes: the part of a waveform not played yet.

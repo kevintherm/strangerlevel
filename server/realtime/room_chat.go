@@ -34,6 +34,8 @@ func (r *room) handle(c *conn, m Message) {
 			r.callFrom(i, m, time.Now())
 		case TypeSignal:
 			r.signalFrom(i, m)
+		case TypeKeep:
+			r.keepFrom(i, m.Key)
 		case TypeKey:
 			r.shareKey(i, m.Key)
 		case TypeResume:
@@ -132,6 +134,7 @@ func (r *room) deliver(e chat.Entry, counted bool, before int) {
 			r.send(to, xp)
 		}
 	}
+	r.carry()
 }
 
 // message is e as the person in seat to sees it.

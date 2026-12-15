@@ -5,7 +5,7 @@ The single source of truth for this project. Every agent (Claude, Codex, Cursor,
 - Repo: https://github.com/kevintherm/strangerlevel ("Level up with strangers.")
 - VPS: Sumopod. Domain: not chosen yet.
 - Design mockup (Claude canvas, private to the owner): https://claude.ai/artifact/KHHQP2UAaxCFNn6ZUAArdb
-- Last updated: 2026-12-14
+- Last updated: 2026-12-15
 
 How to read this file:
 
@@ -40,7 +40,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | XP source | Balanced back-and-forth: XP only grows when **both** people keep talking; one side spamming doesn't level up | DECIDED (formula PROPOSED below) |
 | Encryption | **End-to-end encrypted** after the first few messages, like twostrangers. The server only relays text it can't read. Saved contacts' chats are the exception (see "Contacts and history") | DECIDED |
 | Encryption notice | The chat says so (owner, 2026-12-14): under the start time, "6 pesan pertama belum terenkripsi"; right after the 6th message, a notice "Mulai dari sini, terenkripsi end-to-end" that opens a sheet on why (reports), what's locked, and that saving contacts ends it. Built 2026-12-14 | DECIDED |
-| Chat history on the server | None for strangers. Chats between two people who **saved each other as contacts** are kept on the server, **readable** (owner, 2026-12-14). Built 2026-12-14 | DECIDED |
+| Chat history on the server | None for strangers. Chats between two people who **saved each other as contacts** are kept on the server, **readable** (owner, 2026-12-14), and so is the stranger chat they saved each other in, from its first message (owner, 2026-12-15). Built 2026-12-14 and 2026-12-15 | DECIDED |
 | Save as contacts | Both people can save each other as contacts at **Lv 2**, only when **both agree** (owner, 2026-12-14); that unlocks a history of their chats. No login needed: without one, contacts are linked to the browser. Signing in with Google is optional and keeps them on any phone (owner, 2026-12-14). Mockup approved and built 2026-12-14 | DECIDED |
 | "Get closer" at Lv 4 | Replaced by saving contacts earlier | PROPOSED |
 | Accidental exit | Rejoin the same chat within **5 minutes**, at every level. What must never be lost is the **match itself**: during the window the partner is held, not sent back to matchmaking | DECIDED |
@@ -130,7 +130,9 @@ There is no reliable public data on how long stranger chats last (one vendor cla
   - From then on the other person goes by that name, never "Orang asing": in the stranger chat's header, the call and game screens, and the reply bar ("Bales {name}"), also in the contact's chat. A new name shows at once. Fixed 2026-12-15.
   - A "Kontak" button on home (with the number of new messages) opens the list: name, last message, time, unread count, and the sign-in card under it.
   - A contact's chat has text, voice notes, reactions and replies, and keeps leveling from where the stranger chat stopped. Its ⋯ menu: rename, delete (for both, history too), block, report.
-  - Contact chats skip end-to-end encryption. The stranger chat before saving isn't kept.
+  - Contact chats skip end-to-end encryption.
+  - **The stranger chat comes along** (owner, 2026-12-15; it used to start the history over). Once both saved, a phone hands the server the room key (`keep`), and the room opens and keeps what it still remembers, in order: text, voice notes whose audio it still has, replies and reactions. Every later message and reaction in that stranger chat goes in too. Kept messages count as read and don't count turns again. The save sheet, the request card and the encryption sheet say so. Built 2026-12-15.
+    - Limit: the room remembers its last 200 messages (`chat.keep`), and voice audio only within `chat.VoiceBudget`; older ones aren't kept.
 - History: **kept on the server, readable** (owner, 2026-12-14; chosen over stored encrypted). History works on any phone right away, with no key to carry over.
   - What it costs: the server can read every saved chat, so a leak or a legal request exposes them. Under UU PDP the app is responsible for protecting them, and the privacy policy must say so. The app can't call those chats end-to-end encrypted.
   - Stranger chats don't change: still end-to-end encrypted, still never saved.
@@ -144,7 +146,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 1. **18+ only.** That avoids building parental-consent flows.
 2. **Age gate, one tap:** before the first match, "Saya 18+ dan setuju aturan" / "I'm 18+ and agree to the rules". Asked on the first tap of "Mulai ngobrol", with four short rules, and remembered on the device (`localStorage`). If Komdigi later requires stronger checks, revisit. Built 2026-12-13.
 3. **PSE registration: not doing it for now** (owner's call). Known risk: under Permenkominfo 5/2020, Komdigi can block an unregistered service in Indonesia. Revisit if the app takes off or a notice arrives; registering then is possible.
-4. **Privacy policy** under UU PDP: anonymous device ID, no stranger chat content stored, saved contacts' chats stored readable on the server (once built), what reports keep and for how long.
+4. **Privacy policy** under UU PDP: anonymous device ID, no stranger chat content stored, saved contacts' chats stored readable on the server, including the stranger chat they saved each other in, what reports keep and for how long.
 5. **Before encryption starts** (first 6 messages, `chat.Plain`), the server holds back links, phone numbers, `@usernames` and "m or f" / ASL (`server/domain/safety/filter.go`, returns `error{reason: filtered}`). Built 2026-12-13.
 6. **Report:** from the chat's ⋯ menu, then one tap on a reason (spam, abuse, sexual, minor, other). A report also blocks. The server keeps the reporter and reported device, the reason, the chat's first 6 messages (`chat.Plain`, the ones before encryption) and the time, for 30 days. Encrypted messages can't be seen; that's the accepted trade-off. Built 2026-12-13.
 7. **Auto-ban:** 3 reports from different devices within 24 h bans the device for 30 days.
@@ -196,7 +198,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
   - One game at a time: while a Ngobrol game is on, the game sheet says to finish it first.
   - Not kept over a deploy, like a game in progress.
 - The other is asked first (a card in the chat: Main / Nggak dulu; the asker can take it back). Then a versus screen with the score, 3-2-1, the game.
-- The chat goes on during it: their messages pop over the game, and the drawer and whoever's waiting for their turn type chat messages in the game's field. On the result screen they pop above the buttons. The top arrow goes back to the chat; a card there goes back to the game or stops it. Stopping counts as a loss. Not in the mockup; added so a 4-minute game can end.
+- The chat goes on during it: messages pop over the game, theirs on the left and your own on the right (owner, 2026-12-15: they couldn't see their own), and the drawer and whoever's waiting for their turn type chat messages in the game's field. On the result screen they pop above the buttons. The top arrow goes back to the chat; a card there goes back to the game or stops it. Stopping counts as a loss. Not in the mockup; added so a 4-minute game can end.
 - After: the winner, the points, the score with "+1" and a winning streak. Rematch needs both; the result stays in the chat as a card with its own rematch button.
 - The score lasts the chat and survives a deploy; a game in progress doesn't (it's dropped at a deploy). Not carried over to contacts yet.
 - No coins, no shop, no public rooms. Game moves don't count as turns for XP. Moves and drawings are readable by the server so it can judge.
@@ -247,6 +249,8 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 | Keyboard | When the keyboard opens, the chat fits the part of the screen still visible: the header stays and the list still scrolls to the top. Android resizes the page (`interactive-widget=resizes-content` in `index.html`); iOS Safari doesn't, so the chat follows `visualViewport` (`web/src/lib/chat/visible.ts`). The newest message stays in view | DECIDED |
 | Motion | Subtle, purposeful (marching dots, arrowhead nudge). Sheets, the composer and the chat's bottom bar slide up; the header slides down; screens fade in; messages and cards rise in from their tail corner; the reaction picker and badges pop with a slight overshoot (`easing.spring`); the level bar unfolds. The transitions live in `web/src/lib/motion.ts` and use the motion tokens. Always respect `prefers-reduced-motion` | DECIDED (owner asked for animations 2026-12-13) |
 | Wordmark | "stranger / level", lowercase, 2 lines | IN MOCKUP |
+| Home | As the "Main" mockup (owner, 2026-12-15: the app had drifted from it): the aqua glow in the corner, the scroll edge under the chips, wordmark, staircase, pitch, CTA with an arrow, moods, fine print, then the level journey card with the XP note. The mockup's FAQ and privacy links wait for those pages. Built 2026-12-15 (`web/src/lib/home/`) | DECIDED |
+| Desktop width | The app's column is up to 720 px (`layout.maxWidth`; it was 480), centered. Phones fill it as before (owner, 2026-12-15) | DECIDED |
 | Voice note bubble | A pill (`radius.xl`, 28) with no tail corner, so the 44px play button sits concentric at `layout.voiceInset` (6). Play button, waveform, time. Mine: aqua with a dark button. Sending: a spinning ring on the button | DECIDED |
 | Chat opening line | The time the chat started ("21.42"). Older chats (only once history exists): the day ("Kemarin", "Senin"), then the date past a week | DECIDED (day and date: PROPOSED) |
 
@@ -350,7 +354,7 @@ phone ──WS /ws──▶ conn (one per phone: reader + writer goroutine)
   - Ngobrol (`room_talk.go`, `talk_view.go`; rules `server/domain/game/talk*.go`): the same `invite` with `game` `same`, `thisor` or `truths`, then no versus. Moves: `answer` and `write` (with `cipher`, `iv`; `write` has the lie in `opt`), `choose` and `lie` (with `opt`), `next`, `swap`, `stop`. The view's phase is `talk` (or `over`), with `talk`: the round, `after` (the card sits under that message), the sealed answers (theirs only once both answered), picks, past rounds, the lines and, once guessed or to the writer, the lie. Phone side: `web/src/lib/ngobrol/`.
 - Contacts (`server/realtime/contacts.go`, `contact_receive.go`, `room_offer.go`; storage `server/models/contacts*.go`; rules `server/domain/contact`):
   - Owner: each device has a "who", `d:` + its hashed ID, or `g:` + the hashed Google account once signed in (`logins` table). Contacts belong to the who, so signing in moves them into the account.
-  - Saving: `save` / `unsave` in a stranger room from Lv 2. Both get `offer{offer, contact, after}` (`asked`, `request`, `closed`, `saved`); `room` carries it on rejoin, and a deploy carries it over (`contact.SavedOffer`). `after` is the last message when it was first asked: the card stays there and later messages go under it. Saving carries the room's turns over.
+  - Saving: `save` / `unsave` in a stranger room from Lv 2. Once saved, each phone sends `keep{key}`, the room's AES key; the room checks it opens the chat, then carries the chat into `contact_messages` (`room_keep.go`, `Contacts.Carry`, `chat.Open`). The key and what was kept go over a deploy with the room. Both get `offer{offer, contact, after}` (`asked`, `request`, `closed`, `saved`); `room` carries it on rejoin, and a deploy carries it over (`contact.SavedOffer`). `after` is the last message when it was first asked: the card stays there and later messages go under it. Saving carries the room's turns over.
   - The list: `contacts` (sent on every socket open) answers `contacts{contacts}` with name, country, level, last message and unread count.
   - A contact's chat: `say`, `voice`, `react` with `contact` set, not encrypted. `history{contact, before}` pages back 50 at a time; `read{contact, seq}`, `rename{contact, name}`, `forget{contact}`, and `block` / `report` with `contact`. Both phones get `forgot` when it's deleted.
   - A contact's voice note goes up as `audio` (the packed bundle, base64) and comes down by HTTP: `GET /voice/{seq}`, only for its two owners.
@@ -392,7 +396,7 @@ Known detail: `index.html` is a static file, so it doesn't run the web middlewar
 - The server decides XP, level, unlocks and game results. A Lv 1 room rejects voice notes; a Lv 3 room accepts game moves. The client only displays.
 - Identity is a random device ID in an encrypted, HttpOnly cookie (`handlers/device`). No names, emails or phone numbers, ever: Google sign-in keeps only a hashed account ID.
 - Rate limits per device ID and per IP; the IP is used in memory only.
-- Stranger chat content never touches the disk, except the pre-encryption messages attached to a report, and a room saved for a few seconds during a deploy (encrypted with the app key, deleted when picked up or after the hold). Voice notes stay in memory. Contacts' chats are the exception: kept readable in `contact_messages`, voice notes included, until the contact is deleted.
+- Stranger chat content never touches the disk, except the pre-encryption messages attached to a report, a stranger chat whose two people saved each other (it goes into their history), and a room saved for a few seconds during a deploy (encrypted with the app key, deleted when picked up or after the hold). Voice notes stay in memory. Contacts' chats are the exception: kept readable in `contact_messages`, voice notes included, until the contact is deleted.
 
 ### Folder layout
 
@@ -502,6 +506,8 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, W
 5. **Real-phone pass**: iPhone Safari (voice note format, swipe-to-reply against the back gesture), and a video call between two mobile networks through the relay.
 
 ### B. Offered, not decided
+
+- **Composer like WhatsApp** (owner, 2026-12-15: "too cramped"): holding send records a voice note, a "+" expands the rest. Changes the decided tap-to-record, so mockup first, then the owner's OK.
 
 - A testing-only setting for Google's public STUN server, so calls connect across Wi-Fi networks before the VPS. Off by default: it shows each phone's IP to Google.
 - A short "how to play" for Word Chain before the first game (testers asked how it works). Needs a mockup.

@@ -90,6 +90,7 @@ const (
 	TypeRead     = "read"     // contact, seq: seen up to here
 	TypeRename   = "rename"   // contact, name
 	TypeForget   = "forget"   // contact: delete it for both
+	TypeKeep     = "keep"     // once saved, the room key (key): the chat goes into the contact's history
 	TypeSignOut  = "signout"  // unlink this device from its Google account
 
 	// Lv 3 games, both ways. To the server, game carries act (and game for

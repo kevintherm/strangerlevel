@@ -26,6 +26,7 @@ type room struct {
 	began   time.Time
 	offer   contact.Offer // saving each other as contacts
 	contact int           // once they did
+	keep    Keeping       // once they did: the chat going into the contact's history
 	play    play          // Lv 3 games
 	call    call.Call     // the Lv 4 video call
 	ring    *time.Timer   // while a call rings: when it's missed

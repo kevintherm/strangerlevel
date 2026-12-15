@@ -59,6 +59,8 @@ test('Four in a Row drops discs, switches turns, allows chatting, and finishes o
     await page.locator('#game-input').fill('watch column 4');
     await page.locator('#game-input').press('Enter');
     expect(sent.some((m) => m.t === 'say')).toBe(true);
+    // Your own message pops over the game too, not only theirs.
+    await expect(page.getByRole('status').filter({ hasText: 'You' }).getByText('watch column 4')).toBeVisible();
 
     // Winning ends the match and shows the result screen.
     send({

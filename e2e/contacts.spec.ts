@@ -64,6 +64,10 @@ test('two strangers save each other at Lv 2, then talk again from Contacts', asy
     // A contact's chat is kept on the server, not end-to-end encrypted.
     await alice.page.getByRole('button', { name: /Coffee friend/ }).click();
     await expect(alice.page.getByText('Contact chats are kept on the server')).toBeVisible();
+    // The stranger chat came along, from the first message, encrypted ones included.
+    for (const text of ['turn number 1', 'turn number 12', 'said after saving']) {
+      await expect(alice.page.locator('[data-seq]').getByText(text, { exact: true })).toHaveCount(1);
+    }
     await sendMessage(alice.page, 'hi again, it is me');
     await expect(alice.page.getByText('hi again, it is me')).toBeVisible();
     const sent = alice.frames.find((f) => f.dir === 'sent' && f.data.t === 'say' && f.data.contact);

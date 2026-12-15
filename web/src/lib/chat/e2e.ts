@@ -86,6 +86,11 @@ export class RoomCrypto {
     }
   }
 
+  /** The room key, base64, or null before it's derived. */
+  async exportKey(): Promise<string | null> {
+    return this.#aes && toBase64(new Uint8Array(await crypto.subtle.exportKey('raw', this.#aes)));
+  }
+
   clear() {
     this.#resetState();
     try {
@@ -125,7 +130,7 @@ export class RoomCrypto {
       { name: 'HKDF', hash: 'SHA-256', salt: encoder.encode(roomId), info: hkdfInfo },
       base,
       { name: 'AES-GCM', length: 256 },
-      false,
+      true, // exportable: once two save each other, the chat goes to the server (keep)
       ['encrypt', 'decrypt'],
     );
     if (this.#room !== roomId) return;

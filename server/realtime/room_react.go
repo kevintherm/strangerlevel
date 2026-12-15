@@ -29,6 +29,8 @@ func (r *room) react(from chat.Seat, m Message, now time.Time) {
 	} else if _, ok := r.log.React(m.Seq, from, chat.Reaction{Cipher: m.Cipher, IV: m.IV}); !ok {
 		refuse(ErrInvalid)
 		return
+	} else {
+		r.keepReact(from, m.Seq, chat.Reaction{Cipher: m.Cipher, IV: m.IV})
 	}
 
 	for _, to := range []chat.Seat{from, from.Other()} {

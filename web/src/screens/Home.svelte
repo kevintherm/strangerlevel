@@ -11,8 +11,12 @@
   import { dim, rise } from '$lib/motion';
   import ContactsButton from '$lib/contacts/ContactsButton.svelte';
   import { contacts } from '$lib/contacts/contacts.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import Journey from '$lib/home/Journey.svelte';
+  import Staircase from '$lib/home/Staircase.svelte';
 
   let online = $state(0);
+  let country = $state('');
   let asking = $state(false);
 
   // The first tap asks the 18+ check; after that, a tap starts looking.
@@ -30,8 +34,9 @@
   const load = () =>
     fetch('/online', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((body: { online: number; google?: boolean }) => {
+      .then((body: { online: number; country?: string; google?: boolean }) => {
         online = body.online;
+        country = body.country ?? '';
         contacts.google = !!body.google;
       })
       .catch(() => {});
@@ -46,6 +51,8 @@
   });
 </script>
 
+<div class="glow" aria-hidden="true"></div>
+<div class="edge" aria-hidden="true"></div>
 <header in:dim>
   <GlassChip>
     <span class="dot" aria-hidden="true"></span>
@@ -59,12 +66,15 @@
 
 <main in:dim>
   <h1>stranger<br />level</h1>
-  <p>{i18n.t('pitch')}</p>
-  <Button disabled={socket.status !== 'open'} onclick={start}>{i18n.t('cta')}</Button>
+  <Staircase {country} />
+  <p class="pitch">{i18n.t('pitch')}</p>
+  <Button disabled={socket.status !== 'open'} onclick={start}>{i18n.t('cta')}<Icon name="forward" /></Button>
   {#if socket.status === 'reconnecting'}
     <p class="status" role="status" transition:rise>{i18n.t('reconnecting')}</p>
   {/if}
   <MoodRow />
+  <p class="fine">{i18n.t('homeFine')}</p>
+  <Journey />
 </main>
 
 <!-- One branch per sheet: a sheet animates only when its own block opens or closes. -->
@@ -79,9 +89,34 @@
 {/if}
 
 <style>
+  /* The aqua light in the corner, and the scroll edge the header floats on. */
+  .glow {
+    position: fixed;
+    top: calc(var(--size-glow) / -3);
+    left: calc(var(--size-glow) / -3);
+    width: var(--size-glow);
+    height: var(--size-glow);
+    border-radius: var(--radius-pill);
+    background: var(--color-glow);
+    filter: blur(var(--glass-glow));
+    pointer-events: none;
+  }
+
+  .edge {
+    position: fixed;
+    inset: 0 0 auto;
+    height: calc(var(--size-chip) + var(--spacing-2xl));
+    background: linear-gradient(var(--color-fade) 55%, var(--color-fade-clear));
+    pointer-events: none;
+    z-index: var(--layer-sticky);
+  }
+
   header {
     position: fixed;
-    inset: var(--layout-gutter) var(--layout-gutter) auto;
+    inset: var(--layout-gutter) 0 auto;
+    max-width: var(--layout-max-width);
+    margin: 0 auto;
+    padding: 0 var(--layout-gutter);
     display: flex;
     justify-content: space-between;
     z-index: var(--layer-sticky);
@@ -120,9 +155,16 @@
     letter-spacing: var(--tracking-wordmark);
   }
 
-  p {
-    color: var(--color-muted);
+  .pitch {
     font-size: var(--text-l);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-normal);
+  }
+
+  .fine {
+    color: var(--color-muted);
+    font-size: var(--text-s);
+    line-height: var(--leading-normal);
   }
 
   .status {

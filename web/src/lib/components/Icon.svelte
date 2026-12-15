@@ -1,6 +1,6 @@
 <script lang="ts" module>
   // Inline stroke icons (AGENTS.md §4: no emoji). Paths use a 24-unit grid.
-  const paths = {
+  export const paths = {
     close: 'M6 6l12 12M18 6L6 18',
     person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
     send: 'M12 19V5M6 11l6-6 6 6',
@@ -51,6 +51,7 @@
     quiz: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7v.5M12 17h.01',
     four: 'M4 4h16v16H4zM8.5 8.5h.01M12 8.5h.01M15.5 8.5h.01M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01',
     arrowDown: 'M12 4v14M6 12l6 6 6-6',
+    forward: 'M5 12h14M13 6l6 6-6 6',
   } as const;
 
   export type IconName = keyof typeof paths | 'more' | 'play' | 'pause';

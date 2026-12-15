@@ -68,6 +68,7 @@ export type ClientMessage =
   | { t: 'block' }
   | { t: 'report'; reason: ReportReason; contact?: number }
   | { t: 'save' }
+  | { t: 'keep'; key: string }
   | { t: 'unsave' }
   | { t: 'contacts' }
   | { t: 'history'; contact: number; before?: number }
