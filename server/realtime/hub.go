@@ -12,6 +12,7 @@ import (
 	"github.com/coder/websocket"
 
 	"app/domain/chat"
+	"app/domain/game"
 	"app/domain/mood"
 	"app/domain/stats"
 )
@@ -150,7 +151,7 @@ func (h *Hub) roomOf(device string) *room {
 
 // startRoom seats a and b together, unless one of them is gone or already
 // in a room. It reports which of the two can still be matched.
-func (h *Hub) startRoom(a, b *conn, moods [2]mood.Mood) (okA, okB bool) {
+func (h *Hub) startRoom(a, b *conn, moods [2]mood.Mood, lang game.Lang) (okA, okB bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
@@ -160,7 +161,7 @@ func (h *Hub) startRoom(a, b *conn, moods [2]mood.Mood) (okA, okB bool) {
 		return okA, okB
 	}
 
-	rm := newRoom(h, a, b, moods)
+	rm := newRoom(h, a, b, moods, lang)
 	h.rooms[a.device], h.rooms[b.device] = rm, rm
 	go rm.loop()
 	h.count.Add(stats.ChatsStarted, 1)
@@ -183,12 +184,12 @@ func (h *Hub) endRoom(rm *room) {
 }
 
 // lookAgain sends c to the matchmaker, unless it is banned.
-func (h *Hub) lookAgain(c *conn, md mood.Mood) {
+func (h *Hub) lookAgain(c *conn, md mood.Mood, lang game.Lang) {
 	if h.roomOf(c.device) != nil || h.banned(c) {
 		return
 	}
 	h.mu.Lock()
 	delete(h.last, c.device)
 	h.mu.Unlock()
-	h.match.join(c, md)
+	h.match.join(c, md, lang)
 }

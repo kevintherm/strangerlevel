@@ -6,6 +6,7 @@ import (
 	"app/domain/call"
 	"app/domain/chat"
 	"app/domain/contact"
+	"app/domain/game"
 	"app/domain/mood"
 	"app/domain/stats"
 )
@@ -15,6 +16,7 @@ import (
 type room struct {
 	id          string
 	hub         *Hub
+	lang        game.Lang // pool language: Indonesian ("id") or Global English ("en")
 	seats       [2]*seat
 	turns       chat.Turns
 	log         chat.Log
@@ -45,12 +47,13 @@ type seat struct {
 	mood    mood.Mood
 }
 
-func newRoom(h *Hub, a, b *conn, moods [2]mood.Mood) *room {
+func newRoom(h *Hub, a, b *conn, moods [2]mood.Mood, lang game.Lang) *room {
 	wide := [2]bool{mood.Widened(moods[0], moods[1]), mood.Widened(moods[1], moods[0])}
 
 	return &room{
-		id:  newRoomID(),
-		hub: h,
+		id:   newRoomID(),
+		hub:  h,
+		lang: game.ParseLang(string(lang)),
 		seats: [2]*seat{
 			{device: a.device, country: a.country, conn: a, wide: wide[0], mood: moods[0]},
 			{device: b.device, country: b.country, conn: b, wide: wide[1], mood: moods[1]},

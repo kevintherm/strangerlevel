@@ -164,7 +164,7 @@ func (r *room) sendState(i chat.Seat) {
 	partner := r.seats[i.Other()]
 	m := r.xp()
 	m.Type, m.Room, m.Country, m.Key, m.Seq = TypeRoom, r.id, partner.country, partner.key, r.log.Last()
-	m.Wide = r.seats[i].wide
+	m.Wide, m.Lang = r.seats[i].wide, string(r.lang)
 	m.Offer, m.Contact, m.After = string(r.offer.For(i)), r.contact, r.offer.After()
 	m.PeerPhoto = r.bothPhotos()
 	if partner.conn == nil && partner.quiet.IsZero() {

@@ -18,7 +18,7 @@ export type ServerMessage =
   | { t: 'reconnect' }
   | { t: 'replaced' }
   | { t: 'waiting'; wide?: boolean }
-  | { t: 'room'; room: string; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number; wide?: boolean; offer?: OfferState; contact?: number; after?: number; peerPhoto?: boolean }
+  | { t: 'room'; room: string; lang?: 'id' | 'en'; level: number; turns?: number; start?: number; next?: number; country?: string; key?: string; seq?: number; until?: number; wide?: boolean; offer?: OfferState; contact?: number; after?: number; peerPhoto?: boolean }
   | { t: 'key'; key: string }
   | { t: 'msg'; contact?: number; seq: number; from: 'me' | 'them'; id?: string; text?: string; cipher?: string; iv?: string; ms?: number; at: number; reacts?: Reacted[]; re?: number }
   | { t: 'react'; contact?: number; seq: number; from: 'me' | 'them'; cipher?: string; iv?: string; text?: string }
@@ -60,7 +60,7 @@ export type ContactInfo = {
 
 export type ClientMessage =
   | { t: 'ping' }
-  | { t: 'find'; mood?: Mood }
+  | { t: 'find'; mood?: Mood; lang?: 'id' | 'en' }
   | { t: 'cancel' }
   | { t: 'key'; key: string }
   | { t: 'say'; id: string; text: string; re?: number }
@@ -84,7 +84,7 @@ export type ClientMessage =
   | { t: 'forget'; contact: number }
   | { t: 'block'; contact: number }
   | { t: 'signout' }
-  | { t: 'game'; contact?: number; act: 'invite'; game: GameKind }
+  | { t: 'game'; contact?: number; act: 'invite'; game: GameKind; lang?: 'id' | 'en' }
   | { t: 'game'; contact?: number; act: 'yes' | 'no' | 'cancel' | 'quit' | 'rematch' }
   | { t: 'game'; contact?: number; act: 'guess' | 'word'; text: string }
   | { t: 'game'; contact?: number; act: 'next' | 'swap' | 'stop' }

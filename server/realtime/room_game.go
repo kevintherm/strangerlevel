@@ -39,6 +39,9 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 		if ok = ok && kind.Valid() && !busy && !talking; !ok {
 			break
 		}
+		if r.contactOnly && m.Lang != "" {
+			r.lang = game.ParseLang(m.Lang)
+		}
 		if p.asked && p.from != from && p.kind == kind {
 			r.startGame(kind, p.from, now)
 			break
@@ -61,8 +64,6 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 			r.startGame(p.match.Kind, p.match.First().Other(), now)
 		}
 	case "guess":
-		// Everything the guesser types is a guess. Their phone posts one
-		// that missed as a chat message, so the guesser can talk too.
 		res := game.GuessInvalid
 		if busy {
 			res = p.match.Guess(from, m.Text, now)
@@ -74,9 +75,7 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 	case "word":
 		if !busy {
 			ok = false
-			break
-		}
-		if res := p.match.PlayWord(from, m.Text, now); res != game.WordOK {
+		} else if res := p.match.PlayWord(from, m.Text, now); res != game.WordOK {
 			r.send(from, Message{Type: TypeGame, Reason: string(res), Play: r.gameView(from, now)})
 			return
 		}
@@ -114,7 +113,7 @@ func (r *room) startGame(kind game.Kind, first chat.Seat, now time.Time) {
 		return
 	}
 	r.play.talk = nil
-	r.play.match = game.Start(kind, first, now, rand.IntN)
+	r.play.match = game.StartLang(kind, first, r.lang, now, rand.IntN)
 	r.play.ink, r.play.hinted, r.play.counted = inkLog{}, false, false
 }
 

@@ -1,4 +1,5 @@
 import type { EndReason, ReportReason, ServerMessage } from '$lib/realtime/protocol';
+import { i18n } from '$lib/i18n/i18n.svelte';
 import { mood } from '$lib/mood/mood.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
 import { reactions, type Emoji } from '$lib/reactions/reactions.svelte';
@@ -12,11 +13,7 @@ import { ChatWire } from './wire';
 export type Phase = 'idle' | 'searching' | 'chat' | 'ended';
 export type { Item };
 
-/**
- * The chat as this phone sees it. The server decides everything (matches,
- * turns, levels); this only mirrors it and keeps what the person typed
- * while offline, resending it when the socket is back.
- */
+/** Chat state mirrored from the server, with offline queue and resend. */
 class Chat {
   phase = $state<Phase>('idle');
   items = $state<Item[]>([]);
@@ -42,7 +39,7 @@ class Chat {
   find() {
     this.#reset();
     this.phase = 'searching';
-    socket.send({ t: 'find', mood: mood.current });
+    socket.send({ t: 'find', mood: mood.current, lang: i18n.lang });
   }
 
   cancel() { this.phase = 'idle'; socket.send({ t: 'cancel' }); }
@@ -86,7 +83,7 @@ class Chat {
   }
 
   #reopen() {
-    if (this.phase === 'searching') socket.send({ t: 'find', mood: mood.current });
+    if (this.phase === 'searching') socket.send({ t: 'find', mood: mood.current, lang: i18n.lang });
     if (this.phase !== 'chat') return;
     socket.send({ t: 'resume', after: this.#lastSeq });
     for (const item of this.items) if (item.kind !== 'level' && item.state === 'sending') this.#resend(item);

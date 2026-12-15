@@ -32,6 +32,7 @@ type Message struct {
 	Milestone string  `json:"milestone,omitempty"` // xp: "half", "level" or "mark"
 	Reacts    []React `json:"reacts,omitempty"`    // msg: the reactions it has so far
 	Mood      string  `json:"mood,omitempty"`      // find: what to talk about (mood.Mood); empty is any
+	Lang      string  `json:"lang,omitempty"`      // find/room/game: "id" (Indonesian) or "en" (Global)
 	Re        int     `json:"re,omitempty"`        // say, voice, msg: the seq of the message it replies to
 	Wide      bool    `json:"wide,omitempty"`      // waiting, room: no one in your mood, so anyone
 

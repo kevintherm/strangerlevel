@@ -146,13 +146,42 @@ func TestTurnsGetShorter(t *testing.T) {
 	}
 }
 
-func TestExpandedDictionaryHasCommonIndonesianWords(t *testing.T) {
+func TestExpandedDictionariesWorkPerLanguage(t *testing.T) {
 	for _, w := range []string{"ada", "anda", "anggur", "alpukat", "apotek", "antre", "aneka", "dokter", "dompet", "kamar", "santai"} {
-		if !Known(w) {
-			t.Fatalf("expected %q to be in kata.txt", w)
+		if !KnownIn(LangID, w) {
+			t.Fatalf("expected %q in Indonesian dictionary", w)
 		}
 	}
-	if len(dict) < 30_000 {
-		t.Fatalf("dictionary has %d words, want >= 30000", len(dict))
+	if len(dictID) < 30_000 {
+		t.Fatalf("ID dictionary has %d words, want >= 30000", len(dictID))
+	}
+	for _, w := range []string{"apple", "apples", "elephant", "colour", "color", "played", "playing", "music", "water", "friend"} {
+		if !KnownIn(LangEN, w) {
+			t.Fatalf("expected %q in English dictionary", w)
+		}
+	}
+	if len(dictEN) < 90_000 {
+		t.Fatalf("EN dictionary has %d words, want >= 90000", len(dictEN))
+	}
+	if KnownIn(LangEN, "makan") || KnownIn(LangID, "elephant") {
+		t.Fatalf("dictionaries should stay separated by language")
+	}
+	for _, w := range wordleAnswersEN {
+		if !KnownIn(LangEN, w) || len(w) != WordleLen {
+			t.Fatalf("invalid EN wordle answer %q", w)
+		}
+	}
+
+	now := time.Now()
+	m := StartLang(Wordle, 0, LangEN, now, func(int) int { return 0 })
+	m.Tick(now.Add(CountIn))
+	if m.WordleSecret() != wordleAnswersEN[0] {
+		t.Fatalf("got secret %q, want %q", m.WordleSecret(), wordleAnswersEN[0])
+	}
+	if res := m.WordleGuess(0, "makan", now.Add(4*time.Second)); res != WordUnknown {
+		t.Fatalf("Indonesian word in EN wordle got %q", res)
+	}
+	if res := m.WordleGuess(0, wordleAnswersEN[0], now.Add(5*time.Second)); res != WordOK || m.Winner != 0 {
+		t.Fatalf("solving EN wordle got res=%q winner=%d", res, m.Winner)
 	}
 }

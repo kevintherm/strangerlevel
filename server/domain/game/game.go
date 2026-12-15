@@ -55,6 +55,7 @@ const (
 // Match is one game. The room owns it, so it needs no locks.
 type Match struct {
 	Kind    Kind
+	Lang    Lang
 	Phase   Phase
 	Until   time.Time // when the phase ends; zero once it's over
 	Points  [2]int
@@ -70,10 +71,14 @@ type Match struct {
 	wordle wordleState
 }
 
-// Start begins a match of kind k, asked for by first. pick returns a random
-// number in [0, n); tests pass their own.
+// Start begins a match of kind k in Indonesian; StartLang picks the word language.
 func Start(k Kind, first chat.Seat, now time.Time, pick func(n int) int) *Match {
-	return &Match{Kind: k, Phase: Versus, Until: now.Add(CountIn), Winner: Undecided, first: first, pick: pick}
+	return StartLang(k, first, LangID, now, pick)
+}
+
+// StartLang begins a match of kind k using lang's word lists.
+func StartLang(k Kind, first chat.Seat, lang Lang, now time.Time, pick func(n int) int) *Match {
+	return &Match{Kind: k, Lang: ParseLang(string(lang)), Phase: Versus, Until: now.Add(CountIn), Winner: Undecided, first: first, pick: pick}
 }
 
 // Tick moves the match on once its phase has run out, and reports whether

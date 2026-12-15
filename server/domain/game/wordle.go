@@ -64,7 +64,7 @@ func (m *Match) WordleGuess(from chat.Seat, text string, now time.Time) WordResu
 	if len([]rune(w)) != WordleLen {
 		return WordShort
 	}
-	if !Known(w) {
+	if !KnownIn(m.Lang, w) {
 		return WordUnknown
 	}
 
@@ -87,7 +87,8 @@ func (m *Match) WordleGuess(from chat.Seat, text string, now time.Time) WordResu
 }
 
 func (m *Match) startWordle(now time.Time) {
-	m.wordle = wordleState{secret: wordleAnswers[m.pick(len(wordleAnswers))]}
+	answers := wordleAnswersFor(m.Lang)
+	m.wordle = wordleState{secret: answers[m.pick(len(answers))]}
 	m.Phase, m.Until = Playing, now.Add(WordleTime)
 }
 

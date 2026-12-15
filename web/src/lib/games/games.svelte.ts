@@ -2,6 +2,7 @@ import { tokens } from '$design';
 import { chat } from '$lib/chat/chat.svelte';
 import { talking } from '$lib/chat/talk.svelte';
 import { tip } from '$lib/chat/tip.svelte';
+import { i18n } from '$lib/i18n/i18n.svelte';
 import { isEmoji, type Emoji } from '$lib/reactions/reactions.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
 import type { GameKind, GameView, GuessResult, Ink, Pair, ServerMessage, WordRefusal } from '$lib/realtime/protocol';
@@ -52,7 +53,7 @@ class Games {
     return this.contact ? { contact: this.contact } : {};
   }
 
-  invite(kind: GameKind) { socket.send({ t: 'game', ...this.#scope, act: 'invite', game: kind }); }
+  invite(kind: GameKind) { socket.send({ t: 'game', ...this.#scope, act: 'invite', game: kind, lang: i18n.lang }); }
   yes() { socket.send({ t: 'game', ...this.#scope, act: 'yes' }); }
   no() { socket.send({ t: 'game', ...this.#scope, act: 'no' }); }
   cancel() { socket.send({ t: 'game', ...this.#scope, act: 'cancel' }); }

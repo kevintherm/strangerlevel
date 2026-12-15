@@ -4,17 +4,17 @@ import (
 	"slices"
 	"time"
 
+	"app/domain/game"
 	"app/domain/mood"
 )
 
-// matchmaker pairs people who want the same mood, in the order they arrived,
-// and anyone once someone has waited mood.Patience. It skips two devices
-// when one blocked the other. Its queue belongs to its own goroutine;
-// everyone else hands it work through ops.
+// matchmaker pairs people in the same language pool (Indonesian vs Global) who
+// want the same mood, in the order they arrived, and anyone in that pool once
+// someone has waited mood.Patience. Pools stay strictly separated.
 type matchmaker struct {
 	ops      chan func()
 	queue    []waiting
-	start    func(a, b *conn, moods [2]mood.Mood) (okA, okB bool)
+	start    func(a, b *conn, moods [2]mood.Mood, lang game.Lang) (okA, okB bool)
 	blocked  func(a, b string) bool
 	patience time.Duration
 }
@@ -23,10 +23,11 @@ type matchmaker struct {
 type waiting struct {
 	c     *conn
 	mood  mood.Mood
+	lang  game.Lang
 	since time.Time
 }
 
-func newMatchmaker(start func(a, b *conn, moods [2]mood.Mood) (bool, bool), blocked func(a, b string) bool) *matchmaker {
+func newMatchmaker(start func(a, b *conn, moods [2]mood.Mood, lang game.Lang) (bool, bool), blocked func(a, b string) bool) *matchmaker {
 	m := &matchmaker{ops: make(chan func(), 256), start: start, blocked: blocked, patience: mood.Patience}
 	go func() {
 		for op := range m.ops {
@@ -37,11 +38,11 @@ func newMatchmaker(start func(a, b *conn, moods [2]mood.Mood) (bool, bool), bloc
 	return m
 }
 
-// join queues c, or seats it with someone waiting.
-func (m *matchmaker) join(c *conn, md mood.Mood) {
+// join queues c in lang's pool, or seats it with someone waiting in the same pool.
+func (m *matchmaker) join(c *conn, md mood.Mood, lang game.Lang) {
 	m.ops <- func() {
 		m.drop(func(w waiting) bool { return w.c.device == c.device })
-		me := waiting{c: c, mood: md, since: time.Now()}
+		me := waiting{c: c, mood: md, lang: lang, since: time.Now()}
 		if m.seat(me, me.since) {
 			return
 		}
@@ -77,12 +78,15 @@ func (m *matchmaker) seat(me waiting, now time.Time) bool {
 	for _, sameOnly := range []bool{true, false} {
 		for i := 0; i < len(m.queue); i++ {
 			other := m.queue[i]
+			if other.lang != me.lang {
+				continue
+			}
 			waited := now.Sub(earlier(other.since, me.since))
 			fits := mood.Same(other.mood, me.mood) || !sameOnly && mood.Fits(other.mood, me.mood, waited, m.patience)
 			if !fits || m.blocked(other.c.device, me.c.device) {
 				continue
 			}
-			okOther, okMe := m.start(other.c, me.c, [2]mood.Mood{other.mood, me.mood})
+			okOther, okMe := m.start(other.c, me.c, [2]mood.Mood{other.mood, me.mood}, me.lang)
 			if !okOther {
 				m.queue = slices.Delete(m.queue, i, i+1)
 				i--

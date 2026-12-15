@@ -17,11 +17,19 @@
   {#snippet text()}
     <p>{i18n.t('chainIntroSub')}</p>
     <div class="demo" aria-hidden="true">
-      <span class="me">maka<u>n</u></span>
-      <span class="sep">→</span>
-      <span class="them"><em>n</em>as<u>i</u></span>
-      <span class="sep">→</span>
-      <span class="me"><u>i</u>kan</span>
+      {#if i18n.lang === 'en'}
+        <span class="me">appl<u>e</u></span>
+        <span class="sep">→</span>
+        <span class="them"><em>e</em>art<u>h</u></span>
+        <span class="sep">→</span>
+        <span class="me"><u>h</u>ouse</span>
+      {:else}
+        <span class="me">maka<u>n</u></span>
+        <span class="sep">→</span>
+        <span class="them"><em>n</em>as<u>i</u></span>
+        <span class="sep">→</span>
+        <span class="me"><u>i</u>kan</span>
+      {/if}
     </div>
     <ul>
       {#each rules as [icon, title, body] (title)}

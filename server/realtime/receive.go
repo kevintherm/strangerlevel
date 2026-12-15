@@ -1,6 +1,9 @@
 package realtime
 
-import "app/domain/mood"
+import (
+	"app/domain/game"
+	"app/domain/mood"
+)
 
 // receive handles one message from a phone. Rooms check everything about
 // a chat message themselves; here only the shape and the target are checked.
@@ -16,7 +19,7 @@ func (h *Hub) receive(c *conn, m Message) {
 
 	case TypeFind:
 		if md, ok := mood.Parse(m.Mood); ok {
-			h.lookAgain(c, md)
+			h.lookAgain(c, md, game.ParseLang(m.Lang))
 		} else {
 			c.send(Message{Type: TypeError, Reason: ErrInvalid})
 		}

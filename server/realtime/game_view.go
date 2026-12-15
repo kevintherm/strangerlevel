@@ -11,6 +11,7 @@ import (
 // in the drawer's view until the round ends.
 type GameView struct {
 	Kind    string          `json:"kind,omitempty"`
+	Lang    string          `json:"lang,omitempty"`
 	Phase   string          `json:"phase"`          // asked, versus, play, pause, over, talk (Ngobrol); none when nothing is open
 	By      string          `json:"by,omitempty"`   // asked: who asked, "me" or "them"
 	Left    int             `json:"left,omitempty"` // ms until the phase ends
@@ -56,8 +57,6 @@ type WordleRow struct {
 	Word  string `json:"w"`
 	Marks string `json:"m"`
 }
-
-// QuizView is one Quiz Duel question as a seat sees it.
 type QuizView struct {
 	Cat     WordView   `json:"cat"`
 	Q       WordView   `json:"q"`
@@ -133,7 +132,7 @@ func (r *room) gameView(to chat.Seat, now time.Time) *GameView {
 		return v
 	}
 
-	v.Kind, v.Phase, v.Points = string(m.Kind), string(m.Phase), pairOf(m.Points, to)
+	v.Kind, v.Lang, v.Phase, v.Points = string(m.Kind), string(m.Lang), string(m.Phase), pairOf(m.Points, to)
 	v.Rematch = Pair{Me: flag(m.Rematch[to]), Them: flag(m.Rematch[to.Other()])}
 	if !m.Until.IsZero() {
 		v.Left = int(max(0, m.Until.Sub(now).Milliseconds()))

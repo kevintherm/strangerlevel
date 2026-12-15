@@ -84,7 +84,7 @@ func (m *Match) Play(from chat.Seat, text string, now time.Time) WordResult {
 		return WordShort
 	case m.chain.used[w]:
 		return WordUsed
-	case !Known(w):
+	case !KnownIn(m.Lang, w):
 		return WordUnknown
 	}
 

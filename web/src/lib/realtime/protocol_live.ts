@@ -24,6 +24,7 @@ export type Named = { id: string; en: string };
 /** A game as this phone sees it. Only the drawer gets the word while drawing. */
 export type GameView = {
   kind?: GameKind;
+  lang?: 'id' | 'en';
   phase: GamePhase;
   by?: 'me' | 'them';
   left?: number;
