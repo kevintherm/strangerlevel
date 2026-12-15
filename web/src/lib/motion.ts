@@ -54,23 +54,25 @@ export function dim(_?: Element): TransitionConfig {
 }
 
 /** Rises a little into place: messages, cards, hints. origin is where it grows from. */
-export function rise(_: Element, origin = 'center bottom'): TransitionConfig {
+export function rise(_: Element, origin?: string): TransitionConfig {
   if (still()) return none;
+  const at = typeof origin === 'string' ? origin : 'center bottom';
   return {
     duration: tokens.duration.base,
     easing: ease.emphasized,
-    css: (t, u) => `opacity: ${t}; transform: translateY(${u * 8}px) scale(${0.96 + 0.04 * t}); transform-origin: ${origin}`,
+    css: (t, u) => `opacity: ${t}; transform: translateY(${u * 8}px) scale(${0.96 + 0.04 * t}); transform-origin: ${at}`,
   };
 }
 
 /** Pops out of a point with a little overshoot: the reaction picker and badge. */
-export function pop(_: Element, origin = 'center', { direction }: Options = { direction: 'in' }): TransitionConfig {
+export function pop(_: Element, origin?: string, { direction }: Options = { direction: 'in' }): TransitionConfig {
   if (still()) return none;
+  const at = typeof origin === 'string' ? origin : 'center';
   const out = direction === 'out';
   return {
     duration: out ? tokens.duration.fast : tokens.duration.slow,
     easing: out ? ease.exit : ease.spring,
-    css: (t) => `opacity: ${Math.min(1, t * 2)}; transform: scale(${0.4 + 0.6 * t}); transform-origin: ${origin}`,
+    css: (t) => `opacity: ${Math.min(1, t * 2)}; transform: scale(${0.4 + 0.6 * t}); transform-origin: ${at}`,
   };
 }
 

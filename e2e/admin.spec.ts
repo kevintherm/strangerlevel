@@ -63,6 +63,14 @@ test('the admin moves a running chat up a level and back, and both phones see it
     for (const phone of [alice, bob]) {
       await expect(phone.page.getByText('0 / 12', { exact: true })).toBeVisible();
     }
+
+    // Jumping back up to a level already reached must not break messaging.
+    await panel.getByRole('button', { name: /^Lv 2/ }).click();
+    await expect(alice.page.getByText('12 / 40', { exact: true })).toBeVisible();
+    await sendMessage(alice.page, 'still works after re-leveling');
+    await expect(bob.page.getByText('still works after re-leveling')).toBeVisible();
+    await sendMessage(bob.page, 'loud and clear');
+    await expect(alice.page.getByText('loud and clear')).toBeVisible();
   } finally {
     await Promise.all([alice.close(), bob.close(), admin.ctx.close()]);
   }

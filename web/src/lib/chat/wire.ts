@@ -24,7 +24,7 @@ export class ChatWire {
   /** Enqueues fn so async decryptions and XP events apply in arrival order. */
   enqueue(fn: (gen: number) => void | Promise<void>) {
     const gen = this.#gen;
-    this.#recv = this.#recv.then(() => fn(gen));
+    this.#recv = this.#recv.then(() => fn(gen)).catch(() => {});
   }
 
   async join(roomId: string, peerKey: string | undefined, fresh: boolean) {
@@ -121,6 +121,7 @@ export class ChatWire {
 
   reset(clearKey = true) {
     this.#gen++;
+    this.#recv = Promise.resolve();
     if (clearKey) this.#e2e.clear();
   }
 

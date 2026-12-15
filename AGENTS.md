@@ -553,5 +553,5 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, W
 
 ### D. Bug reports to look into
 
-- **Messages stopped going through** (owner, 2026-12-15): in a chat the owner raised to 1264 turns from the admin dashboard, the two phones stopped sending and receiving. The server logged no error; the room was alive with both phones connected, and its count stopped at 1267 a minute after the raise. Not reproduced: two scripted Chromium phones through the tunnel sent and got every message, before and after raising the level the same way. Next time: which phone and browser, what a sent message shows (nothing, a spinner, "reconnecting"), and screenshots of both phones.
-- Bare `in:rise` and `in:pop` (no origin given) write `transform-origin: [object Object]`; Chrome warns "Invalid keyframe value" and falls back to the center (seen on the encryption notice). Small; `web/src/lib/motion.ts`.
+- Fixed 2026-12-15: jumping a room down and back up a level from `/admin` inserted a duplicate `level-{n}` key in `chat.items`, crashing Svelte's keyed list and leaving `ChatWire.#recv` permanently rejected so no further messages rendered. Deduplicated level cards and guarded `#recv` with `.catch(() => {})` (`web/src/lib/chat/chat.svelte.ts`, `wire.ts`, `e2e/admin.spec.ts`).
+- Fixed 2026-12-15: bare `in:rise` and `in:pop` now check `typeof origin === 'string'` in `web/src/lib/motion.ts` so they never write `transform-origin: [object Object]`.

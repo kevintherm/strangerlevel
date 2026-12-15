@@ -122,7 +122,7 @@ class Chat {
       case 'xp':
         this.#wire.enqueue((gen) => {
           if (gen !== this.#wire.gen) return;
-          if (m.milestone === 'level') this.#insert({ kind: 'level', key: `level-${m.level}`, level: m.level });
+          if (m.milestone === 'level' && !this.items.some((i) => i.key === `level-${m.level}`)) this.#insert({ kind: 'level', key: `level-${m.level}`, level: m.level });
           score.earn(m.level, m.turns, m.start, m.next);
           if (m.milestone) score.celebrate(m.milestone);
         });
