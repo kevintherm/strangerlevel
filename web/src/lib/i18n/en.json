@@ -450,5 +450,19 @@
   "saveLockedBody": "Keep talking and you can save each other.",
   "holdTitle": "Hold to record a voice note",
   "holdBody": "Let go to send. Slide left to cancel.",
-  "holdCancel": "Slide left to cancel"
+  "holdCancel": "Slide left to cancel",
+  "privacy": "Privacy",
+  "consentTitle": "Can we count how the app is used?",
+  "consentBody": "With Google Analytics: the screens you open, the features you use and your kind of phone.",
+  "consentSafe": "Your chats are never part of it.",
+  "consentNo": "No",
+  "consentYes": "Sure",
+  "analyticsTitle": "Analytics",
+  "analyticsGa": "Google Analytics",
+  "analyticsGaSub": "Screens and features used",
+  "analyticsOwn": "Cloudflare and server counts",
+  "analyticsOwnSub": "Always on, no cookies",
+  "analyticsOwnSub2": "They don't know who you are",
+  "analyticsNever": "Chats, contact names and your Google account are never sent to analytics.",
+  "analyticsDone": "Done"
 }

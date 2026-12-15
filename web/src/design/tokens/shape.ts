@@ -45,6 +45,9 @@ export const size = {
   slideCancel: 96, // how far left a held voice note slides to be thrown away
   slideLock: 72, // how far up it slides to keep recording without holding
   tile: 104, // a choice in the composer's + tray
+  switchW: 52, // an on or off switch
+  switchH: 32,
+  knob: 24, // the switch's dot: switchH minus a 4px inset each side
   // Lv 3 games.
   option: 80, // a This or That pick
   versus: 96, // each player on the versus screen

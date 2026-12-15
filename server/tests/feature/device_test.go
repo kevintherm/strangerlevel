@@ -19,6 +19,7 @@ func TestOnlineReportsConnectionsAndCountry(t *testing.T) {
 	client.Get("/online").
 		AssertOK().
 		AssertJSONPath("online", 0).
+		AssertJSONPath("ga", "").
 		AssertHeader("Cache-Control", "no-store")
 }
 

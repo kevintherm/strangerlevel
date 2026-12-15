@@ -13,5 +13,6 @@ func Show(r *web.Request) *web.Response {
 		"online":  services.From(r).Realtime.Online(),
 		"country": r.Header.Get("CF-IPCountry"),
 		"google":  services.From(r).Google,
+		"ga":      services.From(r).GA,
 	}).WithHeader("Cache-Control", "no-store")
 }

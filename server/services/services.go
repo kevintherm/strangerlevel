@@ -20,7 +20,8 @@ import (
 type Services struct {
 	Realtime *realtime.Hub
 	Stats    *models.Stats
-	Google   bool // signing in with Google is set up
+	Google   bool   // signing in with Google is set up
+	GA       string // the Google Analytics measurement ID, or empty: off
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -36,6 +37,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Realtime: hub,
 		Stats:    counts,
 		Google:   env.String("GOOGLE_CLIENT_ID", "") != "",
+		GA:       MeasurementID(env.String("GA_MEASUREMENT_ID", "")),
 	}
 }
 

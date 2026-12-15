@@ -14,6 +14,8 @@
   import Icon from '$lib/components/Icon.svelte';
   import Journey from '$lib/home/Journey.svelte';
   import Staircase from '$lib/home/Staircase.svelte';
+  import AnalyticsLayer from '$lib/analytics/AnalyticsLayer.svelte';
+  import { consent } from '$lib/analytics/consent.svelte';
 
   let online = $state(0);
   let country = $state('');
@@ -73,8 +75,12 @@
     <p class="status" role="status" transition:rise>{i18n.t('reconnecting')}</p>
   {/if}
   <MoodRow />
-  <p class="fine">{i18n.t('homeFine')}</p>
+  <p class="fine">
+    {i18n.t('homeFine')}
+    {#if consent.id}<button class="link" type="button" onclick={() => (consent.sheet = true)}>{i18n.t('privacy')}</button>{/if}
+  </p>
   <Journey />
+  {#if consent.asking}<div style:height="{consent.room}px" aria-hidden="true"></div>{/if}
 </main>
 
 <!-- One branch per sheet: a sheet animates only when its own block opens or closes. -->
@@ -87,6 +93,7 @@
     <AgeSheet onagree={agree} onclose={() => (asking = false)} />
   </div>
 {/if}
+<AnalyticsLayer hidden={!!chat.bannedUntil || asking} />
 
 <style>
   /* The aqua light in the corner, and the scroll edge the header floats on. */
@@ -169,6 +176,15 @@
 
   .status {
     font-size: var(--text-s);
+  }
+
+  /* A 44px target that keeps the fine print's line height: the padding
+     grows the target and the negative margin hands the space back. */
+  .link {
+    padding: var(--spacing-s) 0;
+    margin: calc(var(--spacing-s) * -1) 0;
+    color: var(--color-text);
+    text-decoration: underline;
   }
 
   /* Sheets sit in the app's column, over the whole screen. */

@@ -5,10 +5,17 @@ import { mount } from 'svelte';
 import App from './App.svelte';
 import { i18n } from './lib/i18n/i18n.svelte';
 import { socket } from './lib/realtime/socket.svelte';
+import { consent } from './lib/analytics/consent.svelte';
+import { listen } from './lib/analytics/events';
 
 document.documentElement.lang = i18n.lang;
 // index.html is a static file, so the device cookie arrives with the first
 // /online response; the socket is refused without it.
-fetch('/online', { cache: 'no-store' }).finally(() => socket.connect());
+fetch('/online', { cache: 'no-store' })
+  .then((r) => r.json())
+  .then((body: { ga?: string }) => consent.setup(body.ga ?? ''))
+  .catch(() => {})
+  .finally(() => socket.connect());
+listen();
 
 export default mount(App, { target: document.getElementById('app')! });

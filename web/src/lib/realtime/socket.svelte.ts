@@ -19,6 +19,7 @@ export class Socket {
   #attempt = 0;
   #listeners = new Set<(m: ServerMessage) => void>();
   #openers = new Set<() => void>();
+  #senders = new Set<(m: ClientMessage) => void>();
 
   connect() {
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -44,7 +45,15 @@ export class Socket {
 
   /** Sends m now, or drops it while offline: callers resend on open. */
   send(message: ClientMessage) {
-    if (this.#ws?.readyState === WebSocket.OPEN) this.#ws.send(JSON.stringify(message));
+    if (this.#ws?.readyState !== WebSocket.OPEN) return;
+    this.#ws.send(JSON.stringify(message));
+    for (const sent of this.#senders) sent(message);
+  }
+
+  /** Runs sent after each message that went out (analytics reads only its type). */
+  onSend(sent: (m: ClientMessage) => void) {
+    this.#senders.add(sent);
+    return () => this.#senders.delete(sent);
   }
 
   on(listener: (m: ServerMessage) => void) {

@@ -2,12 +2,34 @@
   import { chat } from '$lib/chat/chat.svelte';
   import { nav } from '$lib/contacts/nav.svelte';
   import { socket } from '$lib/realtime/socket.svelte';
+  import { consent } from '$lib/analytics/consent.svelte';
+  import { view } from '$lib/analytics/screen';
+  import { i18n } from '$lib/i18n/i18n.svelte';
   import Chat from './screens/Chat.svelte';
   import ContactChat from './screens/ContactChat.svelte';
   import Contacts from './screens/Contacts.svelte';
   import Home from './screens/Home.svelte';
   import Replaced from './screens/Replaced.svelte';
   import Searching from './screens/Searching.svelte';
+
+  const screen = $derived(
+    socket.status === 'replaced'
+      ? 'replaced'
+      : chat.phase === 'searching'
+        ? 'searching'
+        : chat.phase === 'chat' || chat.phase === 'ended'
+          ? 'chat'
+          : nav.page === 'contact' && nav.contact
+            ? 'contact_chat'
+            : nav.page === 'contacts'
+              ? 'contacts'
+              : 'home',
+  );
+
+  // One page view per screen, once the person said yes.
+  $effect(() => {
+    if (consent.answer === 'yes' && consent.id) view(screen, i18n.lang);
+  });
 </script>
 
 {#if socket.status === 'replaced'}

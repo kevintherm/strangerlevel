@@ -11,6 +11,8 @@ export interface Phone {
   page: Page;
   frames: Frame[];
   close: () => Promise<void>;
+  /** Google Analytics script loads, when opened with `ga` (stubbed, never fetched). */
+  gaLoads: string[];
 }
 
 export interface PhoneOptions {
@@ -18,6 +20,8 @@ export interface PhoneOptions {
   colorScheme?: 'dark' | 'light';
   /** The browser refuses the mic, as when someone blocked it. */
   micBlocked?: boolean;
+  /** The server says Google Analytics is set up with this measurement ID. */
+  ga?: string;
 }
 
 export async function openPhone(browser: Browser, opts: PhoneOptions = {}): Promise<Phone> {
@@ -29,6 +33,18 @@ export async function openPhone(browser: Browser, opts: PhoneOptions = {}): Prom
   if (opts.micBlocked) {
     await ctx.addInitScript(() => {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+    });
+  }
+  const gaLoads: string[] = [];
+  if (opts.ga) {
+    const id = opts.ga;
+    await ctx.route('**/online', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), ga: id } });
+    });
+    await ctx.route('https://www.googletagmanager.com/**', (route) => {
+      gaLoads.push(route.request().url());
+      return route.fulfill({ contentType: 'text/javascript', body: '' });
     });
   }
   const page = await ctx.newPage();
@@ -44,7 +60,7 @@ export async function openPhone(browser: Browser, opts: PhoneOptions = {}): Prom
   const cta = page.getByRole('button', { name: /Start chatting|Mulai ngobrol/ });
   await expect(cta).toBeEnabled({ timeout: 10_000 });
 
-  return { ctx, page, frames, close: () => ctx.close() };
+  return { ctx, page, frames, gaLoads, close: () => ctx.close() };
 }
 
 export async function startSearch(page: Page) {
