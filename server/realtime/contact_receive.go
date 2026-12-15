@@ -27,6 +27,12 @@ func (h *Hub) contactChat(c *conn, m Message) {
 			out.Msgs = append(out.Msgs, n.Message(m.Contact, c.who))
 		}
 		c.send(out)
+		if m.Before == 0 {
+			h.syncContactLive(c, m.Contact)
+		}
+
+	case TypeGame, TypeInk, TypeCall, TypeSignal:
+		h.handleContactLive(c, m)
 
 	case TypeSay, TypeVoice:
 		h.post(c, m, refuse)
@@ -53,7 +59,7 @@ func (h *Hub) contactChat(c *conn, m Message) {
 			refuse()
 			return
 		}
-		h.tell(c.who, Message{Type: TypeContacts, Contacts: h.people.List(c.who)})
+		h.tell(c.who, Message{Type: TypeContacts, Contacts: h.listContacts(c.who)})
 
 	case TypeForget, TypeBlock, TypeReport:
 		punish := map[string]string{TypeBlock: TypeBlock, TypeReport: TypeReport}[m.Type]
@@ -66,6 +72,7 @@ func (h *Hub) contactChat(c *conn, m Message) {
 			refuse()
 			return
 		}
+		h.dropContactLive(m.Contact)
 		h.tell(c.who, Message{Type: TypeForgot, Contact: m.Contact})
 		h.tell(other, Message{Type: TypeForgot, Contact: m.Contact})
 
@@ -105,6 +112,7 @@ func (h *Hub) post(c *conn, m Message, refuse func()) {
 		return
 	}
 	h.count.Add(stats.ContactNotes, 1)
+	h.syncContactTurns(m.Contact, p.XP.Turns, p.Counted, p.Note.Seq)
 	for _, to := range []string{c.who, p.Other} {
 		h.tell(to, p.Note.Message(m.Contact, to))
 		if p.Counted {

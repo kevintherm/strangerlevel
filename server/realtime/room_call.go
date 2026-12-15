@@ -79,7 +79,7 @@ func (r *room) signalFrom(from chat.Seat, m Message) {
 
 // hangUp ends the call, if there is one, and counts its length.
 func (r *room) hangUp(now time.Time) bool {
-	d, ok := r.call.End(r.log.Last(), now)
+	d, ok := r.call.End(r.lastSeq(), now)
 	if ok && d > 0 {
 		r.hub.count.Add(stats.CallSeconds, int(d.Seconds()))
 	}

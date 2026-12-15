@@ -606,5 +606,9 @@
   "gameVoiceOff": "Matikan suara",
   "gameVoiceAskTitle": "Dia ngajak nyalain suara",
   "gameVoiceAskBody": "Ngobrol langsung sambil main. Bisa dimatiin kapan aja.",
-  "gameVoiceAccept": "Nyalain"
+  "gameVoiceAccept": "Nyalain",
+  "contactOnline": "Online",
+  "contactOffline": "Lagi offline",
+  "contactOfflineTitle": "Lagi nggak online sekarang",
+  "contactOfflineBody": "Tunggu dia online dulu buat main bareng atau video call."
 }

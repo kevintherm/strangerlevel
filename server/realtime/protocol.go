@@ -44,6 +44,7 @@ type Message struct {
 	Name     string        `json:"name,omitempty"`     // rename: the private name
 	Audio    string        `json:"audio,omitempty"`    // voice to a contact: the base64 bundle, not encrypted
 	Signed   bool          `json:"signed,omitempty"`   // hello: signed in with Google
+	Online   bool          `json:"online,omitempty"`   // presence: whether a contact is online right now
 
 	// Lv 3 games (game_view.go).
 	Act  string    `json:"act,omitempty"`  // game: invite, yes, no, cancel, quit, guess, word, rematch; Ngobrol: answer, next, choose, write, lie, swap, stop
@@ -123,6 +124,7 @@ const (
 	TypeBanned    = "banned"    // in reply to find: until
 	TypeOffer     = "offer"     // offer, contact: where saving each other stands
 	TypeForgot    = "forgot"    // contact: deleted, by either of the two
+	TypePresence  = "presence"  // contact, online: a saved contact came online or went offline
 	TypeError     = "error"     // reason: invalid, slow-down or no-room; id
 )
 
@@ -144,6 +146,7 @@ const (
 	ErrSlowDown = "slow-down"
 	ErrEncrypt  = "encrypt"  // past chat.Plain: encrypt the message and resend
 	ErrFiltered = "filtered" // held back before encryption starts (links, phones, @handles, m/f)
+	ErrOffline  = "offline"  // contact isn't online right now for a game or call
 )
 
 // fingerprint lets a phone recognise its own device ID without the server

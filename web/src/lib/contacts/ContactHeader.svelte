@@ -23,7 +23,15 @@
       <Icon name="back" />
     </button>
     <Avatar country={contact?.country} initial={name[0]?.toUpperCase()} />
-    <p class="name">{name}</p>
+    <div class="title">
+      <p class="name">{name}</p>
+      {#if contact}
+        <p class="status" class:on={contact.online}>
+          {#if contact.online}<span class="dot" aria-hidden="true"></span>{/if}
+          {i18n.t(contact.online ? 'contactOnline' : 'contactOffline')}
+        </p>
+      {/if}
+    </div>
     {#if contact}
       <button class="round" type="button" onclick={onmore} aria-label={i18n.t('contactMoreLabel')}>
         <Icon name="more" />
@@ -57,12 +65,36 @@
     background: var(--color-fill);
   }
 
-  .name {
+  .title {
     flex: 1;
     min-width: 0;
+  }
+
+  .name {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
     font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2xs);
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  .status.on {
+    color: var(--color-online);
+    font-weight: var(--weight-medium);
+  }
+
+  .dot {
+    width: var(--spacing-xs);
+    height: var(--spacing-xs);
+    border-radius: var(--radius-pill);
+    background: var(--color-online);
   }
 </style>

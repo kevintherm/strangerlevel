@@ -1,5 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { tokens } from '$design';
+  import CallBar from '$lib/call/CallBar.svelte';
+  import CallScreen from '$lib/call/CallScreen.svelte';
+  import CallSheet from '$lib/call/CallSheet.svelte';
+  import CallSound from '$lib/call/CallSound.svelte';
+  import { call } from '$lib/call/call.svelte';
   import Card from '$lib/chat/Card.svelte';
   import Composer from '$lib/chat/Composer.svelte';
   import { talking } from '$lib/chat/talk.svelte';
@@ -12,8 +18,13 @@
   import { contactName } from '$lib/contacts/names';
   import RenameSheet from '$lib/contacts/RenameSheet.svelte';
   import { talk } from '$lib/contacts/talk.svelte';
+  import GameScreen from '$lib/games/GameScreen.svelte';
+  import GameSheet from '$lib/games/GameSheet.svelte';
+  import { games } from '$lib/games/games.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { dim } from '$lib/motion';
+  import TruthsSheet from '$lib/ngobrol/TruthsSheet.svelte';
+  import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
   import type { ReportReason } from '$lib/realtime/protocol';
   import EmojiSheet from '$lib/reactions/EmojiSheet.svelte';
   import { reactions } from '$lib/reactions/reactions.svelte';
@@ -22,21 +33,28 @@
   import { recorder } from '$lib/voice/recorder.svelte';
 
   let top = $state(0);
+  let bar = $state(0);
   let bottom = $state(0);
-  let sheet = $state<'' | 'more' | 'rename' | 'report'>('');
+  let sheet = $state<'' | 'more' | 'rename' | 'report' | 'game'>('');
 
   const contact = $derived(contacts.find(nav.contact));
+  const calling = $derived(call.live && !call.shown && !call.audioOnly);
 
   $effect(() => {
     const id = nav.contact;
-    // Opening reads the list; it must not reopen every time the list changes.
     untrack(() => {
+      ngobrol.reset();
+      games.useContact(id);
+      call.useContact(id);
       talk.open(id);
       talking.show(talk);
     });
     return () =>
       untrack(() => {
         recorder.cancel();
+        call.useContact(0);
+        games.useContact(0);
+        ngobrol.reset();
         talk.close();
         talking.reset();
       });
@@ -65,21 +83,32 @@
   }
 </script>
 
-<div class="frame" style:--list-top="{top}px" style:--list-bottom="{bottom}px" in:dim {@attach fitVisible}>
+<div class="frame" style:--list-top="{top + (calling ? bar + tokens.spacing.xs : 0)}px" style:--list-bottom="{bottom}px" in:dim {@attach fitVisible}>
   <ContactMessages />
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
   <ContactHeader {contact} onback={() => nav.back()} onmore={() => (sheet = 'more')} bind:height={top} />
+  {#if calling}<CallBar top={top + tokens.spacing.s + tokens.spacing.xs} bind:height={bar} />{/if}
   {#if talk.gone}
     <div class="gone"><Card title={i18n.t('contactGone')} body={i18n.t('contactGoneBody')} /></div>
   {:else}
-    <Composer bind:height={bottom} />
+    <Composer bind:height={bottom} ongame={() => (sheet = 'game')} online={!!contact?.online} />
   {/if}
+
+  {#if games.shown && games.view.phase !== 'none' && games.view.phase !== 'asked'}<GameScreen />{/if}
+  <CallSound />
+  {#if call.shown && (call.ringing || call.live)}<CallScreen onmore={() => (sheet = 'more')} />{/if}
 
   {#if recorder.problem}
     <MicSheet busy={recorder.problem === 'busy'} onclose={() => (recorder.problem = '')} />
   {:else if reactions.all}
     <EmojiSheet seq={reactions.all} />
+  {:else if sheet === 'game'}
+    <GameSheet onclose={shut} />
+  {:else if ngobrol.writing}
+    <TruthsSheet onclose={() => (ngobrol.writing = false)} />
+  {:else if call.sheet}
+    <CallSheet camera={call.sheet === 'camera'} />
   {:else if sheet === 'more'}
     <ContactMoreSheet title={contact ? contactName(contact) : ''} onclose={shut} onpick={pick} />
   {:else if sheet === 'rename'}

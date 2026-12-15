@@ -85,6 +85,10 @@ func (r *room) gameFrom(from chat.Seat, m Message, now time.Time) {
 	case "drop":
 		ok = busy && p.match.Drop(from, m.Opt, now)
 	case "react":
+		if r.contactOnly {
+			ok = busy && (m.Text == "" || chat.ValidEmoji(m.Text)) && r.seats[from].limit.Allow(now) && p.match.ReactWord(from, m.Opt, chat.Reaction{Cipher: m.Text})
+			break
+		}
 		ok = busy && r.keysReady() && m.Text == "" && chat.ValidReact(m.Cipher, m.IV) &&
 			r.seats[from].limit.Allow(now) && p.match.ReactWord(from, m.Opt, chat.Reaction{Cipher: m.Cipher, IV: m.IV})
 	default:
@@ -104,7 +108,7 @@ func (r *room) startGame(kind game.Kind, first chat.Seat, now time.Time) {
 	r.play.asked = false
 	r.hub.count.Add(stats.Game(string(kind)), 1)
 	if kind.Talk() {
-		t := game.StartTalk(kind, first, r.log.Last(), rand.IntN)
+		t := game.StartTalk(kind, first, r.lastSeq(), rand.IntN)
 		t.UseRef(r.allocRef)
 		r.play.match, r.play.talk = nil, t
 		return

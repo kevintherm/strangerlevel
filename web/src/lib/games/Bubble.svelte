@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { tokens } from '$design';
-  import { chat } from '$lib/chat/chat.svelte';
+  import { talking } from '$lib/chat/talk.svelte';
   import { games } from './games.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { rise } from '$lib/motion';
@@ -13,12 +13,12 @@
 
   type Pop = { key: string; mine: boolean; text: string };
   let shown = $state<Pop[]>([]);
-  let seen = chat.items.at(-1)?.key ?? '';
+  let seen = untrack(() => talking.now.items.at(-1)?.key ?? '');
   const timers = new Set<ReturnType<typeof setTimeout>>();
   onDestroy(() => timers.forEach(clearTimeout));
 
   $effect(() => {
-    const last = chat.items.at(-1);
+    const last = talking.now.items.at(-1);
     if (!last || last.key === seen || (last.kind !== 'msg' && last.kind !== 'voice')) return;
     seen = last.key;
     // A missed guess is already on the board.

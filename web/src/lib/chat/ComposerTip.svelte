@@ -8,7 +8,7 @@
 
   // The hint over the composer: what a locked choice needs, how to hold the
   // mic, or that the browser is waiting on its mic prompt.
-  let { height, stranger }: { height: number; stranger: boolean } = $props();
+  let { height }: { height: number } = $props();
 
   const level = $derived(talking.now.score.level);
   const tipKeys = $derived(
@@ -17,7 +17,8 @@
     : tip.now === 'game' ? (['gameLocked', 'gameLockedBody'] as const)
     : tip.now === 'save' ? (['saveLocked', 'saveLockedBody'] as const)
     : tip.now === 'hold' ? (['holdTitle', 'holdBody'] as const)
-    : call.lockTip && stranger ? (['callLocked', 'callLockedBody'] as const)
+    : tip.now === 'offline' ? (['contactOfflineTitle', 'contactOfflineBody'] as const)
+    : call.lockTip ? (['callLocked', 'callLockedBody'] as const)
     : talking.now.score.solo ? (['soloTitle', 'soloBody'] as const)
     : null,
   );

@@ -1,10 +1,9 @@
 <script lang="ts">
   import { tokens } from '$design';
   import Glass from '$lib/chat/Glass.svelte';
-  import { chat } from '$lib/chat/chat.svelte';
+  import { talking } from '$lib/chat/talk.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
-  import { socket } from '$lib/realtime/socket.svelte';
   import { drawing } from './drawing.svelte';
   import { games } from './games.svelte';
 
@@ -32,7 +31,7 @@
     if (!value) return;
     if (mode === 'guess') games.guess(value);
     else if (mode === 'word') games.word(value);
-    else chat.say(value);
+    else talking.now.say(value);
     text = '';
     input?.focus();
   }
@@ -41,12 +40,12 @@
     const s = drawing.last();
     if (!s) return;
     drawing.add({ s, undo: true });
-    socket.send({ t: 'ink', ink: { s, undo: true } });
+    games.ink({ s, undo: true });
   }
 
   function clear() {
     drawing.add({ s: 0, clear: true });
-    socket.send({ t: 'ink', ink: { s: 0, clear: true } });
+    games.ink({ s: 0, clear: true });
   }
 </script>
 

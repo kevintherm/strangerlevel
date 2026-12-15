@@ -59,6 +59,11 @@ class Contacts {
     switch (m.t) {
       case 'hello': this.signed = !!m.signed; break;
       case 'contacts': this.list = m.contacts ?? []; break;
+      case 'presence': {
+        const k = this.find(m.contact);
+        if (k) k.online = m.online;
+        break;
+      }
       case 'room':
         [this.offer, this.saved, this.after] = [m.offer ?? '', m.contact ?? 0, m.after ?? 0];
         break;

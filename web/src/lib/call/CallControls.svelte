@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tokens } from '$design';
-  import { chat } from '$lib/chat/chat.svelte';
+  import { talking } from '$lib/chat/talk.svelte';
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { maxLength } from '$lib/realtime/protocol';
@@ -25,7 +25,7 @@
     event.preventDefault();
     const message = text.trim();
     if (!message) return;
-    chat.say(message);
+    talking.now.say(message);
     text = '';
   }
 </script>

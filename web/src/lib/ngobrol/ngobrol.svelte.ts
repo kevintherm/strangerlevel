@@ -10,15 +10,11 @@ export type TalkCard = { key: string; kind: GameKind; over: boolean; talk: TalkV
 
 /**
  * The Ngobrol games (Same Question, This or That, Two Truths and a Lie):
- * cards in the stranger chat. The server runs them; typed answers and lines
- * are sealed here with the room key, so it never reads them.
+ * cards in the chat. Sealed with the room key in stranger chats; plain in contacts.
  */
 class Ngobrol {
-  /** The composer sends a Same Question answer instead of a message. */
   answering = $state(false);
-  /** The Two Truths sheet is open. */
   writing = $state(false);
-  /** Opened sealed text, by its cipher. */
   texts = $state<Record<string, string>>({});
   kept = $state<TalkCard[]>([]);
 
@@ -29,13 +25,15 @@ class Ngobrol {
     socket.on((m) => this.#receive(m));
   }
 
-  /** The live game's card. */
+  get #scope() {
+    return games.contact ? { contact: games.contact } : {};
+  }
+
   get live(): TalkCard | null {
     const v = games.view;
     return v.talk && v.kind ? { key: 'live', kind: v.kind, over: v.phase === 'over', talk: v.talk, kept: false } : null;
   }
 
-  /** The cards that sit under the chat item with this key ('' for the top). */
   at(key: string): TalkCard[] {
     const all = this.live ? [...this.kept, this.live] : this.kept;
     return all.filter((c) => anchor(c.talk.after) === key);
@@ -45,7 +43,6 @@ class Ngobrol {
     return s ? this.texts[s.cipher] : undefined;
   }
 
-  /** The three Two Truths lines, once opened. */
   lines(s: Sealed | undefined): string[] | undefined {
     const raw = this.text(s);
     if (!raw) return undefined;
@@ -58,37 +55,55 @@ class Ngobrol {
   }
 
   async answer(text: string) {
-    const box = await chat.wire.seal(fit(text, 300));
+    const clean = fit(text, 300);
+    if (games.contact) {
+      this.answering = false;
+      return socket.send({ t: 'game', contact: games.contact, act: 'answer', text: clean });
+    }
+    const box = await chat.wire.seal(clean);
     if (!box) return;
     this.answering = false;
     socket.send({ t: 'game', act: 'answer', ...box });
   }
 
   async write(lines: string[], lie: number) {
-    const box = await chat.wire.seal(JSON.stringify(lines.map((l) => fit(l, 130))));
+    const payload = JSON.stringify(lines.map((l) => fit(l, 130)));
+    if (games.contact) {
+      this.writing = false;
+      return socket.send({ t: 'game', contact: games.contact, act: 'write', text: payload, opt: lie });
+    }
+    const box = await chat.wire.seal(payload);
     if (!box) return;
     this.writing = false;
     socket.send({ t: 'game', act: 'write', ...box, opt: lie });
   }
 
-  next() { socket.send({ t: 'game', act: 'next' }); }
-  swap() { socket.send({ t: 'game', act: 'swap' }); }
-  stop() { socket.send({ t: 'game', act: 'stop' }); }
-  choose(opt: number) { socket.send({ t: 'game', act: 'choose', opt }); }
-  rate(opt: number) { socket.send({ t: 'game', act: 'rate', opt }); }
-  lie(opt: number) { socket.send({ t: 'game', act: 'lie', opt }); }
+  next() { socket.send({ t: 'game', ...this.#scope, act: 'next' }); }
+  swap() { socket.send({ t: 'game', ...this.#scope, act: 'swap' }); }
+  stop() { socket.send({ t: 'game', ...this.#scope, act: 'stop' }); }
+  choose(opt: number) { socket.send({ t: 'game', ...this.#scope, act: 'choose', opt }); }
+  rate(opt: number) { socket.send({ t: 'game', ...this.#scope, act: 'rate', opt }); }
+  lie(opt: number) { socket.send({ t: 'game', ...this.#scope, act: 'lie', opt }); }
+
+  reset() {
+    this.#reset();
+  }
 
   #receive(m: ServerMessage) {
     switch (m.t) {
       case 'room':
+        if (games.contact) break;
         if (m.room !== this.#room) this.#reset();
         this.#room = m.room;
         break;
       case 'ended':
+        if (games.contact) break;
         this.#keep(null);
         this.answering = this.writing = false;
         break;
-      case 'game': this.#game(m.play); break;
+      case 'game':
+        if ((m.contact ?? 0) === games.contact) this.#game(m.play);
+        break;
     }
   }
 
@@ -104,7 +119,6 @@ class Ngobrol {
     if (!now || now.kind !== 'truths' || !t?.write || t.lines) this.writing = false;
   }
 
-  /** Keeps the card that's leaving, if it has something to show. */
   #keep(next: TalkCard | null) {
     const was = this.#last;
     if (!was || (next && same(was, next))) return;
@@ -120,6 +134,10 @@ class Ngobrol {
 
   async #open(s: Sealed) {
     if (s.cipher in this.texts) return;
+    if (!s.iv) {
+      this.texts[s.cipher] = s.cipher;
+      return;
+    }
     this.texts[s.cipher] = (await chat.wire.open(s.cipher, s.iv)) ?? '';
   }
 
@@ -132,13 +150,11 @@ class Ngobrol {
   }
 }
 
-/** Whether two views are the same card: the same game, and for Same Question and Two Truths, the same round. */
 function same(a: TalkCard, b: TalkCard) {
   if (a.kind !== b.kind || (a.over && !b.over)) return false;
   return a.kind === 'thisor' || a.kind === 'rate' ? b.talk.round >= a.talk.round : a.talk.round === b.talk.round;
 }
 
-/** Cuts text to at most max UTF-8 bytes, the limit the server checks. */
 function fit(text: string, max: number) {
   const bytes = new TextEncoder();
   let out = text;

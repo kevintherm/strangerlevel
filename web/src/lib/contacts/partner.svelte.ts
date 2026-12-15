@@ -22,3 +22,6 @@ export function savedName(): string | undefined {
 
 /** What to call the other person: their saved name, else "Orang asing". */
 export const partnerName = () => savedName() ?? i18n.t('stranger');
+
+/** The other person's country code, whether stranger or saved contact. */
+export const partnerCountry = () => (talking.now === talk ? (contacts.find(talk.id)?.country ?? '') : chat.country);

@@ -10,21 +10,24 @@ import (
 func (r *room) talkFrom(from chat.Seat, m Message) bool {
 	t := r.play.talk
 	sealed := game.Sealed{Cipher: m.Cipher, IV: m.IV}
+	if r.contactOnly {
+		sealed = game.Sealed{Cipher: m.Text}
+	}
 	switch m.Act {
 	case "answer":
-		return fits(sealed, game.MaxAnswer) && t.Answer(from, sealed)
+		return r.fitsTalk(sealed, game.MaxAnswer) && t.Answer(from, sealed)
 	case "next":
-		return t.Next(from, r.log.Last())
+		return t.Next(from, r.lastSeq())
 	case "choose":
 		return t.Choose(from, m.Opt)
 	case "rate":
 		return t.Rate(from, m.Opt)
 	case "write":
-		return fits(sealed, game.MaxLines) && t.Write(from, sealed, m.Opt)
+		return r.fitsTalk(sealed, game.MaxLines) && t.Write(from, sealed, m.Opt)
 	case "lie":
 		return t.GuessLie(from, m.Opt)
 	case "swap":
-		return t.Swap(from, r.log.Last())
+		return t.Swap(from, r.lastSeq())
 	case "stop":
 		return t.Stop()
 	}
@@ -32,8 +35,11 @@ func (r *room) talkFrom(from chat.Seat, m Message) bool {
 	return false
 }
 
-// fits checks sealed text and that it's at most max bytes once opened.
-func fits(s game.Sealed, max int) bool {
+// fitsTalk checks sealed text (or plaintext in a contact chat) fits max bytes.
+func (r *room) fitsTalk(s game.Sealed, max int) bool {
+	if r.contactOnly {
+		return len(s.Cipher) > 0 && len(s.Cipher) <= max
+	}
 	n, ok := chat.ValidCipher(s.Cipher, s.IV)
 	return ok && n <= max
 }

@@ -51,6 +51,7 @@ type ContactInfo struct {
 	Next    int      `json:"next"`
 	Unread  int      `json:"unread"`
 	At      int64    `json:"at"` // the last message, Unix milliseconds
+	Online  bool     `json:"online,omitempty"`
 	Last    *Message `json:"last,omitempty"`
 	Other   string   `json:"-"`
 }

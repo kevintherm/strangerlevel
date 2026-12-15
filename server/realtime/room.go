@@ -13,22 +13,24 @@ import (
 // room is one chat between two people. Everything about it lives in its own
 // goroutine, so it needs no locks: other goroutines hand it work through ops.
 type room struct {
-	id      string
-	hub     *Hub
-	seats   [2]*seat
-	turns   chat.Turns
-	log     chat.Log
-	ops     chan func()
-	done    chan struct{}
-	timer   *time.Timer
-	over    bool
-	began   time.Time
-	offer   contact.Offer // saving each other as contacts
-	contact int           // once they did
-	keep    Keeping       // once they did: the chat going into the contact's history
-	play    play          // Lv 3 games
-	call    call.Call     // the Lv 4 video call
-	ring    *time.Timer   // while a call rings: when it's missed
+	id          string
+	hub         *Hub
+	seats       [2]*seat
+	turns       chat.Turns
+	log         chat.Log
+	ops         chan func()
+	done        chan struct{}
+	timer       *time.Timer
+	over        bool
+	began       time.Time
+	offer       contact.Offer // saving each other as contacts
+	contact     int           // once they did
+	contactOnly bool          // live games & calls for a saved contact (no stranger chat)
+	contactSeq  int           // latest message seq in a contact-only room, for card anchors
+	keep        Keeping       // once they did: the chat going into the contact's history
+	play        play          // Lv 3 games
+	call        call.Call     // the Lv 4 video call
+	ring        *time.Timer   // while a call rings: when it's missed
 }
 
 type seat struct {

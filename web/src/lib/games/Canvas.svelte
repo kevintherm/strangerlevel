@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tokens } from '$design';
-  import { socket } from '$lib/realtime/socket.svelte';
   import { drawing, side, widths, type Stroke } from './drawing.svelte';
+  import { games } from './games.svelte';
 
   // The Doodle Duel paper. The drawer draws on it; the guesser watches the
   // same lines arrive. Lines are kept on a 0–1000 square, so both phones
@@ -103,7 +103,7 @@
 
   function flush() {
     if (!pending.length) return;
-    socket.send({ t: 'ink', ink: { s: stroke, c: ink, w: 1, p: pending } });
+    games.ink({ s: stroke, c: ink, w: 1, p: pending });
     pending = [];
   }
 </script>

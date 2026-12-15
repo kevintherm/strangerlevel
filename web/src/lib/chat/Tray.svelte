@@ -6,58 +6,69 @@
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { dim, rise, still } from '$lib/motion';
   import { chat } from './chat.svelte';
-  import { score } from './score.svelte';
+  import { talking } from './talk.svelte';
   import { tip } from './tip.svelte';
 
-  // The stranger chat's "+": games, saving each other and the video call, each
-  // dimmed with the level it opens at until then.
-  let { bottom, onclose, ongame, onsave }: { bottom: number; onclose: () => void; ongame: () => void; onsave: () => void } = $props();
+  // The composer's "+": games, optional saving each other (stranger chat only),
+  // and the video call, each dimmed with the level it opens at until then.
+  let {
+    bottom,
+    onclose,
+    ongame,
+    onsave,
+    online = true,
+  }: { bottom: number; onclose: () => void; ongame: () => void; onsave?: () => void; online?: boolean } = $props();
 
   type Tile = { icon: IconName; label: string; sub: string; locked: boolean; off?: boolean; pick: () => void };
 
   const opens = (n: number) => i18n.t('trayLocked', { n });
+  const level = $derived(talking.now.score.level);
   const going = $derived(call.ringing || call.live);
 
   const tiles = $derived<Tile[]>([
     {
       icon: 'game',
       label: i18n.t('trayGame'),
-      sub: score.level < 3 ? opens(3) : i18n.t('trayGameSub'),
-      locked: score.level < 3,
-      pick: () => (score.level < 3 ? tip.show('game') : ongame()),
+      sub: level < 3 ? opens(3) : !online ? i18n.t('contactOffline') : i18n.t('trayGameSub'),
+      locked: level < 3 || !online,
+      pick: () => (level < 3 ? tip.show('game') : !online ? tip.show('offline') : ongame()),
     },
-    {
-      icon: contacts.offer === 'saved' ? 'personSaved' : contacts.offer === 'asked' ? 'personWait' : 'personAdd',
-      label: i18n.t('traySave'),
-      sub:
-        score.level < 2 ? opens(2)
-        : contacts.offer === 'saved' ? i18n.t('traySaved')
-        : contacts.offer === 'asked' || contacts.offer === 'request' ? i18n.t('trayAsked')
-        : contacts.offer === 'closed' ? i18n.t('trayClosed')
-        : i18n.t('traySaveSub'),
-      locked: score.level < 2,
-      off: contacts.offer === 'asked' || contacts.offer === 'closed',
-      pick: save,
-    },
+    ...(onsave
+      ? [
+          {
+            icon: (contacts.offer === 'saved' ? 'personSaved' : contacts.offer === 'asked' ? 'personWait' : 'personAdd') as IconName,
+            label: i18n.t('traySave'),
+            sub:
+              level < 2 ? opens(2)
+              : contacts.offer === 'saved' ? i18n.t('traySaved')
+              : contacts.offer === 'asked' || contacts.offer === 'request' ? i18n.t('trayAsked')
+              : contacts.offer === 'closed' ? i18n.t('trayClosed')
+              : i18n.t('traySaveSub'),
+            locked: level < 2,
+            off: contacts.offer === 'asked' || contacts.offer === 'closed',
+            pick: save,
+          },
+        ]
+      : []),
     {
       icon: 'video',
       label: i18n.t('trayCall'),
-      sub: score.level < 4 ? opens(4) : going ? i18n.t('trayCallLive') : i18n.t('trayCallSub'),
-      locked: score.level < 4,
+      sub: level < 4 ? opens(4) : !online && !going ? i18n.t('contactOffline') : going ? i18n.t('trayCallLive') : i18n.t('trayCallSub'),
+      locked: level < 4 || (!online && !going),
       pick: video,
     },
   ]);
 
   function save() {
-    if (score.level < 2) return tip.show('save');
-    // Saved, or they asked: back to the card, wherever the chat has scrolled since.
+    if (level < 2) return tip.show('save');
     if (contacts.offer === 'saved' || contacts.offer === 'request')
       document.getElementById('offer-card')?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' });
-    else if (!contacts.offer) onsave();
+    else if (!contacts.offer) onsave?.();
   }
 
   function video() {
-    if (score.level < 4) call.locked(tokens.duration.hint);
+    if (level < 4) call.locked(tokens.duration.hint);
+    else if (!online && !going) tip.show('offline');
     else if (going) call.shown = call.live || call.view.by === 'me';
     else call.sheet = 'ask';
   }
@@ -67,7 +78,7 @@
     tile.pick();
   }
 
-  const live = $derived(chat.phase === 'chat');
+  const live = $derived(!onsave || chat.phase === 'chat');
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
@@ -76,6 +87,7 @@
 <div
   id="composer-tray"
   class="tray"
+  class:two={tiles.length === 2}
   role="group"
   aria-label={i18n.t('plusLabel')}
   style:bottom="calc({bottom}px + var(--spacing-s) + var(--spacing-xs))"
@@ -115,6 +127,10 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: var(--spacing-xs);
+  }
+
+  .tray.two {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   /* Inside the tray: panel radius (32) minus its padding (10). */

@@ -32,7 +32,7 @@ func (h *Hub) receive(c *conn, m Message) {
 		}
 
 	case TypeContacts:
-		c.send(Message{Type: TypeContacts, Contacts: h.people.List(c.who)})
+		c.send(Message{Type: TypeContacts, Contacts: h.listContacts(c.who)})
 
 	case TypeSignOut:
 		h.people.SignOut(c.device)

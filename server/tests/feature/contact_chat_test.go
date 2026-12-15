@@ -31,8 +31,11 @@ func TestContactsChatOverTheSocketWhileBothAreOnline(t *testing.T) {
 	id := people.Save(realtime.Saving{Device: "dev-a", Country: "ID"}, realtime.Saving{Device: "dev-b", Country: "SG"}, chat.SavedTurns{Count: 12, Last: 1, Started: true})
 
 	a, b := connect(t, srv.URL, "dev-a"), connect(t, srv.URL, "dev-b")
+	if p := a.expect(realtime.TypePresence); p.Contact != id || !p.Online {
+		t.Fatalf("a's presence: %+v", p)
+	}
 	a.send(realtime.Message{Type: realtime.TypeContacts})
-	if m := a.expect(realtime.TypeContacts); len(m.Contacts) != 1 || m.Contacts[0].ID != id {
+	if m := a.expect(realtime.TypeContacts); len(m.Contacts) != 1 || m.Contacts[0].ID != id || !m.Contacts[0].Online {
 		t.Fatalf("a's contacts: %+v", m)
 	}
 

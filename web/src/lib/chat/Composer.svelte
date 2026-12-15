@@ -19,13 +19,14 @@
   import Tray from './Tray.svelte';
 
   // Like WhatsApp: "+", the field, and one button that sends what's typed or,
-  // held, records a voice note. ongame and onsave come from the stranger chat,
-  // whose "+" opens games, saving each other and the video call; contact chats have none.
+  // held, records a voice note. ongame enables the "+" tray; onsave adds the
+  // Contacts tile (stranger chat only). online defaults to true for strangers.
   let {
     height = $bindable(0),
     ongame,
     onsave,
-  }: { height?: number; ongame?: () => void; onsave?: () => void } = $props();
+    online = true,
+  }: { height?: number; ongame?: () => void; onsave?: () => void; online?: boolean } = $props();
 
   let text = $state('');
   let input = $state<HTMLInputElement>();
@@ -64,11 +65,11 @@
   }
 </script>
 
-{#if tray && ongame && onsave}
-  <Tray bottom={height} onclose={() => (tray = false)} {ongame} {onsave} />
+{#if tray && ongame}
+  <Tray bottom={height} onclose={() => (tray = false)} {ongame} {onsave} {online} />
 {/if}
 
-<ComposerTip {height} stranger={!!ongame} />
+<ComposerTip {height} />
 
 <Glass class="composer" bind:height enter="up" exit>
   {#if answering}

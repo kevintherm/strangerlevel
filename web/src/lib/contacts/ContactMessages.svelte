@@ -1,29 +1,38 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { tokens } from '$design';
+  import { call } from '$lib/call/call.svelte';
+  import PastCard from '$lib/call/PastCard.svelte';
+  import RingCard from '$lib/call/RingCard.svelte';
   import Card from '$lib/chat/Card.svelte';
   import Message from '$lib/chat/Message.svelte';
   import { levelName, unlockAt } from '$lib/chat/levels';
   import Icon from '$lib/components/Icon.svelte';
+  import InviteCard from '$lib/games/InviteCard.svelte';
+  import ResultCard from '$lib/games/ResultCard.svelte';
+  import { games } from '$lib/games/games.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
+  import TalkCard from '$lib/ngobrol/TalkCard.svelte';
+  import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
   import { dayLabel, sameDay } from './names';
   import { talk } from './talk.svelte';
 
-  // A contact's chat: kept on the server, so it opens with what was said
-  // before, a day at a time, and loads older messages on request.
+  // A contact's chat: kept on the server, loads older pages on demand, and
+  // hosts live games & video calls while both people are online.
   let list: HTMLElement;
   let atEnd = true;
+  const lastCall = $derived((call.view.past?.length ?? 0) - 1);
 
   const at = (i: number) => {
     const item = talk.items[i];
     return item && item.kind !== 'level' ? (item.at ?? 0) : 0;
   };
 
-  // Follow new messages, unless the person scrolled up to read. Older pages
-  // load above without moving what's on screen.
   let firstKey = '';
   $effect.pre(() => {
     void talk.items.length;
+    void games.view;
+    void call.view;
     if (!list) return;
     const key = talk.items[0]?.key ?? '';
     const grewAbove = firstKey && key !== firstKey;
@@ -48,6 +57,9 @@
   {:else}
     <p class="stored"><Icon name="server" size={tokens.size.iconS} />{i18n.t('storedNote')}</p>
   {/if}
+  {#each games.played.filter((p) => !p.after) as played (played.key)}<ResultCard {played} last={played === games.played.at(-1)} />{/each}
+  {#each ngobrol.at('') as card (card.key)}<TalkCard {card} />{/each}
+  {#each call.past('') as p (p.i)}<PastCard ms={p.ms} last={p.i === lastCall} />{/each}
   {#each talk.items as item, i (item.key)}
     {#if item.kind !== 'level'}
       {#if at(i) && !sameDay(at(i), at(i - 1) || 0)}<p class="system">{dayLabel(at(i))}</p>{/if}
@@ -60,7 +72,19 @@
         body={unlock ? i18n.t('levelUpBody', { unlock: i18n.t(unlock.text) }) : ''}
       />
     {/if}
+    {#each games.played.filter((p) => p.after === item.key) as played (played.key)}
+      <ResultCard {played} last={played === games.played.at(-1)} />
+    {/each}
+    {#each ngobrol.at(item.key) as card (card.key)}<TalkCard {card} />{/each}
+    {#each call.past(item.key) as p (p.i)}<PastCard ms={p.ms} last={p.i === lastCall} />{/each}
   {/each}
+
+  {#if !talk.gone && (games.view.phase === 'asked' || (games.live && !games.shown))}
+    <InviteCard />
+  {/if}
+  {#if !talk.gone && call.ringing && !call.audioOnly && (call.view.by === 'them' || !call.shown)}
+    <RingCard />
+  {/if}
 </div>
 
 <style>

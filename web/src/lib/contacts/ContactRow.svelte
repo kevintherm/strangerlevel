@@ -19,7 +19,7 @@
 <button class="row" class:new={contact.unread > 0} type="button" onclick={onopen}>
   <Avatar country={contact.country} initial={name[0]?.toUpperCase()} large />
   <span class="text">
-    <span class="name">{name}</span>
+    <span class="name">{#if contact.online}<span class="dot" aria-label={i18n.t('contactOnline')}></span>{/if}{name}</span>
     {#if preview}<span class="preview">{preview}</span>{/if}
   </span>
   <span class="side">
@@ -61,7 +61,18 @@
   }
 
   .name {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2xs);
     font-weight: var(--weight-medium);
+  }
+
+  .dot {
+    flex-shrink: 0;
+    width: var(--spacing-xs);
+    height: var(--spacing-xs);
+    border-radius: var(--radius-pill);
+    background: var(--color-online);
   }
 
   .preview {

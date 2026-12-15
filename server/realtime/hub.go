@@ -23,6 +23,7 @@ type Hub struct {
 	all     map[*conn]struct{}
 	devices map[string]*conn              // the live connection of each device
 	rooms   map[string]*room              // the room each device is in
+	live    map[int]*room                 // active game/call rooms for saved contacts
 	last    map[string]after              // each device's ended chat, until it looks again
 	owners  map[string]map[*conn]struct{} // each contacts owner's live connections
 	safety  Safety
@@ -42,6 +43,7 @@ func NewHub(safety Safety, saved Saved, count Counter, people Contacts) *Hub {
 		all:     map[*conn]struct{}{},
 		devices: map[string]*conn{},
 		rooms:   map[string]*room{},
+		live:    map[int]*room{},
 		last:    map[string]after{},
 		owners:  map[string]map[*conn]struct{}{},
 		safety:  safety,
@@ -95,17 +97,21 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, device, country stri
 // An older tab of the same device is told it was replaced.
 func (h *Hub) add(c *conn) *room {
 	h.mu.Lock()
-	defer h.mu.Unlock()
-
 	if old := h.devices[c.device]; old != nil {
 		old.close(Message{Type: TypeReplaced}, closeReplaced)
 	}
 	h.done.Add(1)
 	h.all[c] = struct{}{}
 	h.devices[c.device] = c
-	h.own(c)
+	became := h.own(c)
+	rm := h.rooms[c.device]
+	h.mu.Unlock()
 
-	return h.rooms[c.device]
+	if became {
+		h.notifyPresence(c.who, true)
+	}
+
+	return rm
 }
 
 func (h *Hub) remove(c *conn) {
@@ -115,7 +121,7 @@ func (h *Hub) remove(c *conn) {
 		return
 	}
 	delete(h.all, c)
-	h.disown(c)
+	gone := h.disown(c)
 	if h.devices[c.device] == c {
 		delete(h.devices, c.device)
 		delete(h.last, c.device)
@@ -127,6 +133,10 @@ func (h *Hub) remove(c *conn) {
 	h.match.leave(c)
 	if rm != nil {
 		rm.detach(c)
+	}
+	if gone {
+		h.notifyPresence(c.who, false)
+		h.dropOwnerLive(c.who)
 	}
 }
 

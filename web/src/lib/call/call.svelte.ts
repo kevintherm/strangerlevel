@@ -1,4 +1,5 @@
 import { anchor } from '$lib/chat/anchor';
+import { tip } from '$lib/chat/tip.svelte';
 import { socket } from '$lib/realtime/socket.svelte';
 import type { CallView, ServerMessage } from '$lib/realtime/protocol';
 import { media } from './media.svelte';
@@ -7,29 +8,23 @@ import { Peer, type Signal } from './peer';
 const none: CallView = { state: '' };
 
 /**
- * The Lv 4 video call of the stranger chat. The server keeps who asked and
- * whether it's ringing or live, and passes on what the phones say to
- * connect; the video goes phone to phone.
+ * Video calls (Lv 4) and live game voice (Lv 3), scoped to either the stranger
+ * chat (contact === 0) or an open saved contact (contact > 0).
  */
 class Call {
+  contact = $state(0);
   view = $state<CallView>(none);
-  /** The call screen covers the chat. The down arrow uncovers it; the call goes on. */
   shown = $state(false);
-  /** Their video stays blurred until this phone chooses to see it. */
   blurred = $state(true);
-  /** When the live call started, on this phone's clock. */
   since = $state(0);
   remote = $state<MediaStream | null>(null);
-  /** The message field over the call is open. */
   writing = $state(false);
-  /** The sheet the chat shows: asking, or the camera wouldn't open. */
   sheet = $state<'' | 'ask' | 'camera'>('');
-  /** The locked camera button was tapped below Lv 4. */
   lockTip = $state(false);
 
   #peer: Peer | null = null;
   #early: { gen: number; s: Signal }[] = [];
-  #then: 'ask' | 'yes' = 'ask'; // what joining without the camera goes on to do
+  #then: 'ask' | 'yes' = 'ask';
   #room = '';
   #tipTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -37,11 +32,19 @@ class Call {
     socket.on((m) => this.#receive(m));
   }
 
+  /** Switch calls between the stranger chat (0) and an open contact chat. */
+  useContact(id: number) {
+    if (this.contact === id) return;
+    if (this.contact && (this.ringing || this.live)) this.end();
+    this.contact = id;
+    this.#reset();
+  }
+
   get ringing() { return this.view.state === 'ringing'; }
   get live() { return this.view.state === 'live'; }
   get audioOnly() { return !!this.view.audio; }
+  get #scope() { return this.contact ? { contact: this.contact } : {}; }
 
-  /** Finished calls whose cards sit under the chat item with this key ('' for the top). */
   past(key: string) {
     return (this.view.past ?? []).map((p, i) => ({ ...p, i })).filter((p) => anchor(p.after) === key);
   }
@@ -54,13 +57,12 @@ class Call {
 
   async ask() { await this.#join('ask'); }
   async yes() { await this.#join('yes'); }
-  async askVoice() { if (await media.openAudio()) socket.send({ t: 'call', act: 'voice' }); }
-  async yesVoice() { if (await media.openAudio()) socket.send({ t: 'call', act: 'yes' }); }
-  no() { socket.send({ t: 'call', act: 'no' }); }
-  cancel() { socket.send({ t: 'call', act: 'cancel' }); }
-  end() { socket.send({ t: 'call', act: 'end' }); }
+  async askVoice() { if (await media.openAudio()) socket.send({ t: 'call', ...this.#scope, act: 'voice' }); }
+  async yesVoice() { if (await media.openAudio()) socket.send({ t: 'call', ...this.#scope, act: 'yes' }); }
+  no() { socket.send({ t: 'call', ...this.#scope, act: 'no' }); }
+  cancel() { socket.send({ t: 'call', ...this.#scope, act: 'cancel' }); }
+  end() { socket.send({ t: 'call', ...this.#scope, act: 'end' }); }
 
-  /** After the camera sheet: go on with the mic only. */
   async withoutCamera() {
     this.sheet = '';
     await media.withoutCamera();
@@ -83,19 +85,32 @@ class Call {
   }
 
   #act(act: 'ask' | 'yes') {
-    socket.send({ t: 'call', act });
+    socket.send({ t: 'call', ...this.#scope, act });
     this.shown = true;
   }
 
   #receive(m: ServerMessage) {
     switch (m.t) {
       case 'room':
+        if (this.contact) break;
         if (m.room !== this.#room) this.#reset();
         this.#room = m.room;
         break;
-      case 'ended': this.#stop(); break;
-      case 'call': this.#view(m.call); break;
-      case 'signal': this.#signal(m.gen, m.signal); break;
+      case 'ended':
+        if (!this.contact) this.#stop();
+        break;
+      case 'error':
+        if (m.reason === 'offline' && m.contact && m.contact === this.contact) {
+          this.#stop();
+          tip.show('offline');
+        }
+        break;
+      case 'call':
+        if ((m.contact ?? 0) === this.contact) this.#view(m.call);
+        break;
+      case 'signal':
+        if ((m.contact ?? 0) === this.contact) this.#signal(m.gen, m.signal);
+        break;
     }
   }
 
@@ -107,7 +122,7 @@ class Call {
     if (v.state === 'ringing' && v.by === 'me' && !media.stream) {
       if (v.audio) void media.openAudio();
       else {
-        void media.open(); // back after a reload: the preview again
+        void media.open();
         this.shown = true;
       }
     }
@@ -122,7 +137,6 @@ class Call {
     else this.#connect(v);
   }
 
-  /** Back in a live call after a reload: both phones start a new connection. */
   async #rejoin(gen: number, audio = false) {
     if (audio) {
       await media.openAudio();
@@ -130,7 +144,7 @@ class Call {
       this.shown = true;
       if (!(await media.open())) await media.withoutCamera();
     }
-    socket.send({ t: 'call', act: 'restart', gen });
+    socket.send({ t: 'call', ...this.#scope, act: 'restart', gen });
   }
 
   #connect(v: CallView) {
@@ -138,11 +152,11 @@ class Call {
     this.remote = null;
     const gen = v.gen ?? 0;
     const offerer = v.by === 'me';
+    const scope = this.#scope;
     this.#peer = new Peer(gen, offerer, v.ice ?? [], media.stream, {
-      send: (s) => socket.send({ t: 'signal', gen, signal: JSON.stringify(s) }),
-      remote: (stream) => (this.remote = new MediaStream(stream.getTracks())), // a new object for each track, so the screen redraws
-      // The one who asked starts over, so the two don't both ask.
-      failed: () => offerer && this.live && socket.send({ t: 'call', act: 'restart', gen }),
+      send: (s) => socket.send({ t: 'signal', ...scope, gen, signal: JSON.stringify(s) }),
+      remote: (stream) => (this.remote = new MediaStream(stream.getTracks())),
+      failed: () => offerer && this.live && socket.send({ t: 'call', ...scope, act: 'restart', gen }),
     });
     const early = this.#early.filter((e) => e.gen === gen);
     this.#early = [];

@@ -606,5 +606,9 @@
   "gameVoiceOff": "Turn off live voice",
   "gameVoiceAskTitle": "They want live voice",
   "gameVoiceAskBody": "Talk live while playing. Turn off anytime.",
-  "gameVoiceAccept": "Turn on"
+  "gameVoiceAccept": "Turn on",
+  "contactOnline": "Online",
+  "contactOffline": "Offline",
+  "contactOfflineTitle": "Not online right now",
+  "contactOfflineBody": "Wait until they're online to play a game or start a video call."
 }
