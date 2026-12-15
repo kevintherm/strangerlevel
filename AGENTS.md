@@ -47,7 +47,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 | Mood matching | **Back on** (owner, 2026-12-13), built the same day. Five moods on the home screen: Apa aja / Anything (default), Santai / Chill, Deep talk, Curhat / Vent, Flirting. The same mood meets first; Anything meets everyone; after `mood.Patience` (10 s) of waiting, anyone. The pick is remembered on the device. The partner's mood isn't shown in the chat. When the search opens to anyone, a glass card on the search screen says so ("Yang mood Deep talk lagi sepi"), and a chat met that way says "Ketemu di luar mood Deep talk" under its start time, only to the person whose mood was widened (mockup approved and built 2026-12-14). Anything never widens | DECIDED |
 | Country | Each user's country flag is shown, from Cloudflare's `CF-IPCountry` | DECIDED |
 | Flags | Image assets for all countries (not hand-drawn shapes), from `flag-icons` (MIT), one file per country, loaded only when shown | DECIDED |
-| Stranger reveal | **Unblur by level.** What unblurs: owner's leaning is a photo, asked for only once saving as contacts is unlocked and the person has logged in | DECIDED (what: owner's tentative idea, confirm before building) |
+| Stranger reveal | **Symmetric photo unblur (Lv 1 → Lv 4)** (approved and built 2026-12-15): optional photo unlocked at Lv 2 (or in Contacts), no Google login needed (Google sign-in carries it across phones). Strictly symmetric on the server: you only see the partner's photo if both uploaded one; otherwise both stay `?`. Server strips EXIF and pre-blurs 256×256 JPEGs for Lv 1–3, sharp only at Lv 4 (`server/domain/photo/`, `handlers/photo/`, `models/photos.go`, `web/src/lib/photo/`). Tests: `e2e/photo.spec.ts` | DECIDED |
 | Video calls | From Lv 4 in the stranger chat. Mockup "Lv 4 video call" approved by the owner 2026-12-14 ("build it") and built the same day; see "Lv 4 video call" below | DECIDED |
 | Moderation and age | The "Safety and law" plan below, agreed by the owner, except PSE registration | DECIDED |
 | Monetization | None for now | DECIDED |
@@ -61,7 +61,7 @@ Timing matters: the trend is hot now. **Ship fast. Scope ruthlessly.**
 |---|---|---|---|
 | 1 | Orang asing | Strangers | Text chat, **reactions** (stickers parked, see below) |
 | 2 | Kenalan | Acquaintances | Voice notes (+ save as contacts: PROPOSED) |
-| 3 | Teman | Friends | Games together (Doodle Duel, Word Chain, Quiz Duel, Four in a Row, Ngobrol cards) |
+| 3 | Teman | Friends | Games together (Doodle Duel, Word Chain, Quiz Duel, Four in a Row, Wordle Duel, Ngobrol cards) + opt-in live voice during Adu games |
 | 4 | Dekat | Close | Video call |
 
 The code's copy of this table is `server/domain/level/level.go`; change both together.
@@ -136,7 +136,7 @@ There is no reliable public data on how long stranger chats last (one vendor cla
   - Once saved, each can name the other privately ("Kenalan dari Jepang" until then).
   - From then on the other person goes by that name, never "Orang asing": in the stranger chat's header, the call and game screens, and the reply bar ("Bales {name}"), also in the contact's chat. A new name shows at once. Fixed 2026-12-15.
   - A "Kontak" button on home (with the number of new messages) opens the list: name, last message, time, unread count, and the sign-in card under it.
-  - A contact's chat has text, voice notes, reactions and replies, and keeps leveling from where the stranger chat stopped. Its ⋯ menu: rename, delete (for both, history too), block, report.
+  - A contact's chat has text, voice notes, reactions, replies, live online/offline presence (`TypePresence`), Lv 3 games (Adu & Ngobrol) and Lv 4 video calls (`server/realtime/contact_live.go`), and keeps leveling from where the stranger chat stopped. Its `+` tray shows Game (Lv 3+) and Video call (Lv 4+), refusing with an offline toast when the partner isn't online (`e2e/contact-live.spec.ts`, built 2026-12-15). Its ⋯ menu: rename, delete (for both, history too), block, report.
   - Contact chats skip end-to-end encryption.
   - **The stranger chat comes along** (owner, 2026-12-15; it used to start the history over). Once both saved, a phone hands the server the room key (`keep`), and the room opens and keeps what it still remembers, in order: text, voice notes whose audio it still has, replies and reactions. Every later message and reaction in that stranger chat goes in too. Kept messages count as read and don't count turns again. The save sheet, the request card and the encryption sheet say so. Built 2026-12-15.
     - Limit: the room remembers its last 200 messages (`chat.keep`), and voice audio only within `chat.VoiceBudget`; older ones aren't kept.
@@ -144,7 +144,7 @@ There is no reliable public data on how long stranger chats last (one vendor cla
   - What it costs: the server can read every saved chat, so a leak or a legal request exposes them. Under UU PDP the app is responsible for protecting them, and the privacy policy must say so. The app can't call those chats end-to-end encrypted.
   - Stranger chats don't change: still end-to-end encrypted, still never saved.
   - Kept until either person deletes the contact (no time limit yet: PROPOSED to revisit with the privacy policy).
-  - Not built yet: seeing whether a contact is online, push notifications.
+  - Not built yet: push notifications.
 
 ### Safety and law (DECIDED: the agent's proposal, agreed by the owner 2026-12-13; not legal advice)
 
@@ -212,12 +212,15 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
     - A guess in Indonesian, English or another name of the word counts. A right guess gets 20 points plus a point per second left; the drawer gets half. A guess one or two letters off shows "hampir".
     - **Every message the guesser types is a guess** (owner, 2026-12-14: guessers took the field for the chat and couldn't talk). A right one stays hidden; one that misses also goes in the chat as a normal message (encrypted like any other), so the guesser can talk. The server answers each guess `right` or `missed` (`game{reason}`), and the guesser's phone posts the missed one.
     - Four inks, undo and clear. Between rounds the word shows for 4 s.
-  - **Word Chain**: Indonesian sambung kata. The next word starts with the last letter of the one before; 3 letters at least, no repeats, and it must be in the app's word list.
+  - **Word Chain**: Indonesian sambung kata. The next word starts with the last letter of the one before; 3 letters at least, no repeats, and it must be in the app's 40,695-word open-licence Indonesian dictionary (`kata.txt`, merged with LibreOffice `hunspell-id`, LGPL-3.0 in `LICENSE-kata.txt`, expanded 2026-12-15).
+    - A one-time "How to play" intro sheet (`ChainIntro.svelte`, `localStorage` `sl.chain.intro`) opens before the first match, reopenable via `?` in `GameBar`. Built 2026-12-15.
     - A refused word says why and the turn goes on. Running out of time loses a life and passes the turn.
     - 10 s a turn, down to 5 s as the chain grows. 3 lives each. A chain of 80 ends the game: most lives wins.
-    - Tapping the other person's word opens the 6 quick reactions (`game{act: react}`, encrypted with the room key); a badge sits on the word and floats up in a short burst on their phone. Not a turn. Built 2026-12-14.
+    - Tapping the other person's word opens the 6 quick reactions (`game{act: react}`, encrypted with the room key in stranger chats); a badge sits on the word and floats up in a short burst on their phone. Not a turn. Built 2026-12-14.
   - **Quiz Duel**: 7 questions, 10 s each, same question for both. Faster right answer scores more (up to 100 + 20 per second left). About 150 bilingual general-knowledge questions written for the app (`server/domain/game/quiz_q1.go`, `quiz_q2.go`), nothing about either person. Built 2026-12-14.
   - **Four in a Row**: 7×6 board, 20 s a move, 4 in a row wins (full board ties). Both players can chat from the dock while playing. Built 2026-12-14.
+  - **Wordle Duel**: 1v1 Indonesian 5-letter word race (1,912 curated everyday answers in `wordle_words.go`, validated against the 40k dictionary), 6 tries, 90 s clock. Duplicate-safe scoring; opponent sees only your color progress grid, never letters; first to solve wins. QWERTY keyboard with `⌫` on row 3 and a dedicated 1-row 2-col Clear / Enter bar below (`WordleKeys.svelte`), plus a separate minimizable floating chat drawer (`MiniChat.svelte`) with unread preview pill. Approved and built 2026-12-15 (`e2e/wordle.spec.ts`).
+  - **Live voice during Adu games**: opt-in audio-only WebRTC from Lv 3 during any active Adu match (`call{act: 'voice'}`, `Call.Audio`), toggled from `GameBar` (`GameVoice.svelte`, `GameVoiceAsk.svelte`), with green speaking rings in `Players.svelte`, reusing `Peer` + TURN relay without opening the full-screen video call. Approved and built 2026-12-15 (`e2e/four.spec.ts`, `call_test.go`).
 - **Ngobrol**: cards in the chat, no clock, no winner. Built 2026-12-14 ("bikin Ngobrol cards juga").
   - **Same Question**: 5 rounds, each a question a little deeper than the last (`server/domain/game/talk_lines.go`, written for the app; none asks for a name, place, photo or account). The message field answers it ("Jawab Same Question" above it; × goes back to chatting, "Jawab" on the card comes back). Both answers open at once; "Lanjut" needs both, "Udahan" ends it. Each finished round stays in the chat where it was asked.
   - **This or That**: 5 quick picks between two things (about 120 pairs, written for the app; `talk_lines.go`, `talk_pairs.go`). The card shows which rounds matched ("Sama" / "Beda"), then "4 / 5 pilihan kalian sama" and "Main lagi", which asks again.
@@ -232,9 +235,9 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - After: the winner, the points, the score with "+1" and a winning streak. Rematch needs both; the result stays in the chat as a card with its own rematch button.
 - The score lasts the chat and survives a deploy; a game in progress doesn't (it's dropped at a deploy). Not carried over to contacts yet.
 - No coins, no shop, no public rooms. Game moves don't count as turns for XP. Moves and drawings are readable by the server so it can judge.
-- Word lists: written for the app, not taken from a dictionary. About 300 things to draw (`server/domain/game/words.go`, `words_more.go`), about 90 Same Question questions (`talk_lines.go`, `talk_more.go`) and about 4,500 common Indonesian root words for Word Chain (`kata.txt`; tripled 2026-12-14 after testers hit everyday words it didn't have). A word with an affix ("makanan") isn't in it, so the refusal says to try a root word. A bigger open-licence dictionary needs the owner's OK first.
-- Counted daily: games started, per game (`games_doodle`, `games_chain`, `games_quiz`, `games_four`, `games_same`, `games_thisor`, `games_truths`, `games_rate`).
-- Open: live voice during games; games in contact chats.
+- Word lists: about 300 things to draw (`server/domain/game/words.go`, `words_more.go`), about 90 Same Question questions (`talk_lines.go`, `talk_more.go`), 40,695 Indonesian words for Word Chain (`kata.txt`, merged with `hunspell-id` LGPL-3.0), and 1,912 curated 5-letter Indonesian answers for Wordle Duel (`wordle_words.go`).
+- Counted daily: games started, per game (`games_doodle`, `games_chain`, `games_quiz`, `games_four`, `games_wordle`, `games_same`, `games_thisor`, `games_truths`, `games_rate`).
+- Games also work in saved contacts' chats while both are online (`server/realtime/contact_live.go`). Built 2026-12-15.
 
 ### Lv 4 video call (DECIDED: mockup approved 2026-12-14, built the same day)
 
@@ -251,7 +254,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 - A browser that blocks the camera gets a sheet with three steps, and "Masuk tanpa kamera" (mic only, or just watching).
 - The call belongs to the stranger chat: ending the chat ends it. A dropped or reloaded phone comes back into the call during the 5-minute hold. A deploy keeps it (the video goes phone to phone, so it doesn't even blink).
 - Nothing is recorded. Reports can't include video. A call isn't a turn. Counted daily: `calls` and `call_seconds`.
-- Not built: dropping to voice only on a bad connection (the mockup's idea); a failed connection just reconnects. Calls with saved contacts, and a time limit per call: open.
+- Not built: dropping to voice only on a bad connection (the mockup's idea); a failed connection just reconnects. Video calls with saved contacts are built (2026-12-15, while both are online); a time limit per call remains open.
 - Known risks: not tested on a real iPhone or between two mobile networks yet. The relay shows the VPS's real IP to phones that use it (Cloudflare doesn't carry UDP), and it has no TCP or TLS fallback, so a network that blocks UDP can't connect through it.
 
 ### Parked ideas (do NOT build unless the owner revives them)
@@ -447,17 +450,18 @@ server/                     Laravel Go app (module "app"); server/AGENTS.md has 
   domain/mood/              moods and who meets whom
   domain/contact/           saving each other: the offer, contact names
   domain/game/              Lv 3 games: Doodle Duel, Word Chain, the Ngobrol cards, their word lists, the score
-  domain/call/              the Lv 4 video call: asking, ringing, live, reconnecting, past calls
-  models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts), contacts*.go and logins.go (contacts, their chats, Google sign-ins), admin*.go (who is an admin, what the dashboard reads)
-  realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat)
+  domain/call/              the Lv 4 video call and Lv 3 game voice: asking, ringing, live, reconnecting, past calls
+  domain/photo/             256×256 square crop/resize, EXIF-stripping JPEG re-encode, server-side Lv 1–3 blur
+  models/                   safety.go (blocks, reports, bans), rooms.go (rooms saved at a deploy), stats.go (daily counts), contacts*.go and logins.go (contacts, their chats, Google sign-ins), photos.go (profile photos & blur variants), admin*.go (who is an admin, what the dashboard reads)
+  realtime/                 hub, conn, protocol, matchmaker, room (+ room_chat, contact_live, photos)
   relay/                    the TURN relay for video calls (pion/turn)
-  handlers/                 device/, socket/, online/, spa/, account/ (Google sign-in), voice/ (a contact's voice notes), admin/ (the dashboard's API)
+  handlers/                 device/, socket/, online/, spa/, account/ (Google sign-in), voice/ (a contact's voice notes), photo/ (symmetric Lv 1–4 photo upload/serve), admin/ (the dashboard's API)
   database/migrations/
   tests/feature/            HTTP tests; tests/spike/ runs the real binary (-tags spike)
   public/                   build output of web/ (ignored by git)
 web/                        Svelte app
   src/design/               tokens/, css.ts, index.ts, global.css
-  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), games/ (game list, invite and result cards, the game screen), call/ (video call: WebRTC, camera, call screen, cards), ngobrol/ (Same Question, This or That, Two Truths cards), analytics/ (the consent banner, Google Analytics and its events), admin/ (the owner's dashboard), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
+  src/lib/                  components/, chat/ (chat state, Web Crypto E2E, chat UI), safety/ (18+ check, report, block, ban sheets), reactions/ (picker, badge, every-emoji sheet), reply/ (swipe, quote, reply bar), mood/ (home mood row, fallback card), contacts/ (saving, the list, a contact's chat), photo/ (symmetric Lv 1–4 unblur store & sheet), games/ (game list, invite and result cards, the game screen, Wordle Duel, MiniChat, live voice), call/ (video call: WebRTC, camera, call screen, cards), ngobrol/ (Same Question, This or That, Two Truths, Rate It cards), analytics/ (the consent banner, Google Analytics and its events), admin/ (the owner's dashboard), voice/ (record, play, voice note UI), realtime/, i18n/ (id.json, en.json)
   src/screens/              one component per screen
   design.plugin.ts          turns the tokens into CSS variables at build time
   emoji.plugin.ts           builds the emoji list for the "+" sheet at build time
@@ -519,15 +523,13 @@ Applies to backend and frontend source (`.go`, `.ts`, `.svelte`, `.css`, `.js`, 
 
 ## 7. Open decisions (owner must decide)
 
-1. **Unblur: confirm the photo idea.** Owner's leaning: the photo is asked for after saving as contacts unlocks and after login. Login is optional now (Google, 2026-12-14), so this needs deciding: once two people are contacts, or only once signed in? Open detail: what's shown blurred before that (nothing? a generated avatar?).
-2. **Games** (§2, "Lv 3 games"): live voice during games or not; games in contacts' chats or not; whether to bring in a bigger Indonesian dictionary for Word Chain.
-3. **Video calls** (§2, "Lv 4 video call"): video calls with saved contacts or not; a time limit per call or not.
-4. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
-5. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
+1. **Video call time limit**: whether to cap a video call's duration or leave it unlimited.
+2. **Frontend**: keep the Svelte single-page app, or go back to Svelte through Inertia?
+3. **Brand**: final name casing ("strangerlevel" vs "StrangerLevel"), domain, logo. The domain goes on a Cloudflare account the owner controls.
 
-## 8. Next up (the plan, written 2026-12-14)
+## 8. Next up (updated 2026-12-15)
 
-Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, Word Chain reactions, Quiz Duel, Four in a Row and Rate It are built and pushed (text, reactions, replies, voice notes, contacts, 8 games, video calls, safety, stats). Nothing runs on the real VPS yet. In order:
+Where things stand: Lv 1–4 plus past-Lv-4 XP, symmetric Lv 1–4 photo unblur, live presence/games/video calls in contacts, 9 games (including 40k-word Word Chain with intro, Wordle Duel + minimizable floating chat, live voice during Adu games), admin dashboard, analytics consent + GA4, safety and stats are all built and pushed. Nothing runs on the real VPS yet. In order:
 
 ### A. Launch (needs the owner first)
 
@@ -540,9 +542,7 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, W
 
 ### B. Offered, not decided
 
-
 - A testing-only setting for Google's public STUN server, so calls connect across Wi-Fi networks before the VPS. Off by default: it shows each phone's IP to Google.
-- A short "how to play" for Word Chain before the first game (testers asked how it works). Needs a mockup.
 
 ### C. Local testing notes
 
