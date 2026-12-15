@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pick } from './helpers';
 
 async function enterRoom(page: Page, onMsg: (m: Record<string, unknown>, send: (x: Record<string, unknown>) => void) => void) {
   let send!: (x: Record<string, unknown>) => void;
@@ -83,7 +84,7 @@ test('Rate It card opens from game list, accepts 1-10 ratings, and shows reveale
     }
   });
   try {
-    await page.getByRole('button', { name: 'Play a game' }).click();
+    await pick(page, 'Game');
     await page.getByRole('button', { name: /Rate It/ }).click();
 
     const card = page.getByRole('region', { name: 'Rate It' });

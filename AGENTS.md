@@ -78,14 +78,21 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 ### Voice notes (DECIDED: mockup approved 2026-12-13, built the same day)
 
 - Unlock at Lv 2. Below that the mic stays locked; a tap shows "Voice note kebuka di Lv 2" for `duration.hint` (3 s).
-- **Tap to record**, no hold-to-record. While recording: the bin deletes it, the arrow sends it. No listen-back before sending.
+- **Hold to record, like WhatsApp** (owner, 2026-12-15; it was tap to record). Mockup "Composer kayak WhatsApp" approved and built 2026-12-15:
+  - The composer is one row: "+" (stranger chat only), the field, and one aqua button. Empty field: a mic. Typing: send.
+  - Hold the mic to record, let go to send. Slide left past `size.slideCancel` (96 px) to throw it away; slide up past `size.slideLock` (72 px) to keep recording without holding, then the bin deletes it and the arrow sends it.
+  - Holding send (with text typed) for `duration.hold` also records; the text stays. A short press sends the text.
+  - A quick tap on the mic says "Tahan buat rekam voice note" ("Lepas buat kirim. Geser ke kiri buat batal.").
+  - A keyboard can't hold: Enter on the mic records until the bin or send.
+  - Gesture: `web/src/lib/chat/hold.svelte.ts`; held bar `voice/HoldBar.svelte`.
+- No listen-back before sending.
 - **One minute at most.** At 1:00 recording stops and waits for send or delete. Under a second is thrown away.
 - Encrypted on the phone with the room key, like messages past `chat.Plain`. The bundle holds the audio type, the waveform (28 bars) and the audio, so the server sees only the size and the length.
 - The server keeps voice notes **in memory only**, for resending after a reconnect, and drops them when the chat ends (a deploy, which ends chats today, drops them too). Past `chat.VoiceBudget` (4 MB per room) the oldest lose their audio and show "can't be played anymore".
 - A voice note counts as one turn for XP, like a message.
 - A browser that blocks the mic gets a sheet with three steps to allow it. A mic that's busy (another app, a call) or missing gets its own sheet.
   - The steps depend on who said no (`web/src/lib/components/allow.ts`): the browser, for this site (the icon left of the address, then allow), or the phone, for the whole browser (phone Settings, Apps, the browser, Permissions). The browser saying it would still ask, yet refusing, means the phone blocked it. The camera sheet of the video call does the same. Added 2026-12-14 after a tester got the sheet with no prompt ever shown.
-- If the browser hasn't answered its mic prompt after `duration.micWait` (1.2 s), a tip says to allow it, and another tap on the mic asks again (some browsers fold the prompt away).
+- If the browser hasn't answered its mic prompt after `duration.micWait` (1.2 s), a tip says to allow it, and another press on the mic asks again (some browsers fold the prompt away). Letting go while the prompt is up records nothing once it's answered (`recorder.drop`).
 - Known risk: the phone records what its browser can (WebM/Opus on Chrome and Firefox, MP4 on older Safari). A phone that can't play the other's format can't play that voice note. Not tested on real iPhones yet.
 
 ### Reactions (DECIDED: mockup approved 2026-12-13, built the same day)
@@ -108,12 +115,12 @@ There is no reliable public data on how long stranger chats last (one vendor cla
 
 ### Swipe to reply (DECIDED: mockup approved 2026-12-14, built the same day)
 
-- From Lv 1. Swipe any message to the right, yours or theirs. An arrow grows beside it and fills in once letting go would reply (`size.swipe`, 64 px), with a short buzz. Up and down stay the list's scroll.
+- From Lv 1. Swipe their message to the right, and your own to the left, away from the side it sits on (owner, 2026-12-15; both went right until then). An arrow grows beside it, on the side it moves away from, and fills in once letting go would reply (`size.swipe`, 64 px), with a short buzz. Up and down stay the list's scroll.
 - The message being replied to shows above the message field ("Bales orang asing"); × or Escape cancels it. Keyboards get a hidden "Bales" button by each message, like "React".
 - A sent reply carries the quote on top inside its bubble, 2 lines at most; above a voice note's pill, since the pill has no room. A quoted voice note shows the mic and its length. Tapping a quote scrolls to the original and lights it up (`duration.flash`).
 - Only the quoted message's number (`re`) goes to the server; each phone draws the quote from its own copy, so encrypted text stays encrypted. One the phone no longer has shows "Pesan ini udah nggak ada".
 - A reply is a message like any other for XP.
-- Known risk: on iPhone, a swipe that starts at the very left edge is Safari's back gesture. Rejoin covers it; not tested on a real iPhone yet.
+- Known risk: on iPhone, a swipe that starts at the very left edge is Safari's back gesture, and one from the very right edge its forward gesture. Rejoin covers the back one; not tested on a real iPhone yet.
 
 ### Contacts and history
 
@@ -123,8 +130,8 @@ There is no reliable public data on how long stranger chats last (one vendor cla
   - Needs a Google Cloud OAuth client ID set up on an account the owner controls: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `server/.env`, redirect URL `<APP_URL>/auth/google/callback`. Without them the sign-in button is hidden and everything else works.
   - Signing out leaves the contacts in the account; the browser starts over with none.
 - Mockup "Lv 2 save as contacts" on the canvas, approved by the owner 2026-12-14 ("yes build all three") and built the same day:
-  - From Lv 2 a person icon in the stranger chat's header asks; a sheet first says what saving means. The other gets a card with Simpan / Nggak dulu.
-  - While it waits for an answer (yours or theirs), the card floats over the composer, so it can't scroll out of reach (owner, 2026-12-14: in the chat it scrolled away and people thought it was broken). Once saved it stays in the chat where it was asked, and the person icon scrolls back to it.
+  - From Lv 2 "Kontak" in the composer's "+" asks (it was a person icon in the header until 2026-12-15); a sheet first says what saving means. The other gets a card with Simpan / Nggak dulu.
+  - While it waits for an answer (yours or theirs), the card floats over the composer, so it can't scroll out of reach (owner, 2026-12-14: in the chat it scrolled away and people thought it was broken). Once saved it stays in the chat where it was asked, and "Kontak" in the "+" scrolls back to it.
   - One ask per chat. A no, or taking the ask back, closes it for that chat and tells nobody.
   - Once saved, each can name the other privately ("Kenalan dari Jepang" until then).
   - From then on the other person goes by that name, never "Orang asing": in the stranger chat's header, the call and game screens, and the reply bar ("Bales {name}"), also in the contact's chat. A new name shows at once. Fixed 2026-12-15.
@@ -176,7 +183,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 
 - Owner, 2026-12-14: game names stay **English**; **no truth or dare** (in a stranger chat, dares push toward sharing photos or socials). Games must feel like a real product, like Hago, not a chat feature.
 - The first mockup ("Lv 3 games": game cards in the chat) was too light; "Lv 3 game mode" replaces its list.
-- A game button in the stranger chat's composer, from Lv 3. Below that it's locked and a tap says "Game kebuka di Lv 3". It opens "Main bareng": the score between the two ("Skor kalian"), then each game with its own score.
+- "Game" in the composer's "+", from Lv 3. Below that it's dimmed ("Kebuka di Lv 3") and a tap says "Game kebuka di Lv 3". It opens "Main bareng": the score between the two ("Skor kalian"), then each game with its own score.
 - **Adu**: real-time 1v1 games, full screen.
   - **Doodle Duel**: 4 rounds of 60 s, taking turns to draw (the one who asked first). The drawer sees the word; the guesser sees "_" per letter, and the first letter at half time.
     - A guess in Indonesian, English or another name of the word counts. A right guess gets 20 points plus a point per second left; the drawer gets half. A guess one or two letters off shows "hampir".
@@ -208,7 +215,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 
 ### Lv 4 video call (DECIDED: mockup approved 2026-12-14, built the same day)
 
-- A camera button in the stranger chat's header. Below Lv 4 it's locked; a tap says "Video call kebuka di Lv 4" over the composer. Past Lv 4 the turn count keeps climbing every 50 turns (§2 "Level visibility").
+- "Video call" in the composer's "+" (a camera button in the header until 2026-12-15). Below Lv 4 it's dimmed ("Kebuka di Lv 4"); a tap says "Video call kebuka di Lv 4" over the composer. Past Lv 4 the turn count keeps climbing every 50 turns (§2 "Level visibility").
 - The button opens a sheet first (you check your camera first; their video starts blurred; nothing is recorded), then "Ajak video call".
   - The sheet's third line in the mockup said the video doesn't go through our server. That's not true when the relay is used, so it says "Videonya nggak direkam di mana pun" instead.
 - The other gets a card in the chat (Angkat / Nggak dulu) and a short buzz on Android. A no, or 30 s without an answer (`call.RingFor`), ends it quietly.
@@ -251,6 +258,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 | Wordmark | "stranger / level", lowercase, 2 lines | IN MOCKUP |
 | Home | As the "Main" mockup (owner, 2026-12-15: the app had drifted from it): the aqua glow in the corner, the scroll edge under the chips, wordmark, staircase, pitch, CTA with an arrow, moods, fine print, then the level journey card with the XP note. The mockup's FAQ and privacy links wait for those pages. Built 2026-12-15 (`web/src/lib/home/`) | DECIDED |
 | Desktop width | The app's column is up to 720 px (`layout.maxWidth`; it was 480), centered. Phones fill it as before (owner, 2026-12-15) | DECIDED |
+| Composer | Like WhatsApp (owner, 2026-12-15: "too cramped"): "+", the field, one button that sends or, held, records. The stranger chat's "+" opens a glass tray of three: Game (Lv 3), Kontak (Lv 2), Video call (Lv 4), each dimmed with the level it opens at until then. The header keeps the name, level and ⋯. Built 2026-12-15 (`web/src/lib/chat/Composer.svelte`, `Tray.svelte`) | DECIDED |
 | Voice note bubble | A pill (`radius.xl`, 28) with no tail corner, so the 44px play button sits concentric at `layout.voiceInset` (6). Play button, waveform, time. Mine: aqua with a dark button. Sending: a spinning ring on the button | DECIDED |
 | Chat opening line | The time the chat started ("21.42"). Older chats (only once history exists): the day ("Kemarin", "Senin"), then the date past a week | DECIDED (day and date: PROPOSED) |
 
@@ -507,7 +515,6 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, game answer reactions/replies, W
 
 ### B. Offered, not decided
 
-- **Composer like WhatsApp** (owner, 2026-12-15: "too cramped"): holding send records a voice note, a "+" expands the rest. Changes the decided tap-to-record, so mockup first, then the owner's OK.
 
 - A testing-only setting for Google's public STUN server, so calls connect across Wi-Fi networks before the VPS. Off by default: it shows each phone's IP to Google.
 - A short "how to play" for Word Chain before the first game (testers asked how it works). Needs a mockup.

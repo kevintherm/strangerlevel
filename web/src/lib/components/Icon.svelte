@@ -52,6 +52,8 @@
     four: 'M4 4h16v16H4zM8.5 8.5h.01M12 8.5h.01M15.5 8.5h.01M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01',
     arrowDown: 'M12 4v14M6 12l6 6 6-6',
     forward: 'M5 12h14M13 6l6 6-6 6',
+    plus: 'M12 5v14M5 12h14',
+    up: 'M6 15l6-6 6 6',
   } as const;
 
   export type IconName = keyof typeof paths | 'more' | 'play' | 'pause';

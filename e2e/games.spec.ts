@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { climb, matchPair } from './helpers';
+import { climb, matchPair, pick } from './helpers';
 
 const shots = process.env.E2E_SHOTS;
 const shot = async (page: Page, name: string) => {
@@ -21,14 +21,14 @@ test('two friends play Doodle Duel at Lv 3, and the chat goes on', async ({ brow
   test.setTimeout(240_000);
   const [alice, bob] = await matchPair(browser);
   try {
-    // Locked below Lv 3: the button only says when games open.
-    await alice.page.getByRole('button', { name: 'Games open at Lv 3' }).click();
+    // Locked below Lv 3: the "+" only says when games open.
+    await pick(alice.page, 'Game');
     await expect(alice.page.getByRole('status').getByText('Games open at Lv 3')).toBeVisible();
 
     await climb(alice.page, bob.page, 40, 'Lv 3');
 
     // Alice picks Doodle Duel; Bob is asked first.
-    await alice.page.getByRole('button', { name: 'Play a game' }).click();
+    await pick(alice.page, 'Game');
     const sheet = alice.page.getByRole('dialog', { name: 'Play together' });
     await shot(alice.page, 'sheet');
     await sheet.getByRole('button', { name: /Doodle Duel/ }).click();
@@ -86,7 +86,7 @@ test('two friends play Doodle Duel at Lv 3, and the chat goes on', async ({ brow
     await bob.page.getByRole('button', { name: 'Back to the chat' }).click();
     await bob.page.getByRole('button', { name: 'Stop' }).click();
     await alice.page.getByRole('button', { name: 'Back to chatting' }).click();
-    await alice.page.getByRole('button', { name: 'Play a game' }).click();
+    await pick(alice.page, 'Game');
     await alice.page.getByRole('dialog', { name: 'Play together' }).getByRole('button', { name: /Word Chain/ }).click();
     await bob.page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(alice.page.getByText('Your turn')).toBeVisible({ timeout: 6000 });

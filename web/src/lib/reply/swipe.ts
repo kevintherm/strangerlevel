@@ -2,12 +2,13 @@ import { tokens } from '$design';
 import { still } from '$lib/motion';
 
 /**
- * Swipe a message to the right to reply to it. While it slides, the node
+ * Swipe a message to reply to it: theirs to the right, your own to the left
+ * (`way` -1), away from the side it sits on. While it slides, the node
  * gets --pull (0 to 1) for the arrow beside it, and data-armed once letting
  * go would start the reply. Up and down stay the list's scroll: the node
  * needs touch-action: pan-y.
  */
-export function swipe(onreply: () => void, enabled: () => boolean) {
+export function swipe(onreply: () => void, enabled: () => boolean, way: () => 1 | -1 = () => 1) {
   return (node: HTMLElement) => {
     const slop = tokens.size.dragSlop;
     const reach = tokens.size.swipe;
@@ -17,7 +18,7 @@ export function swipe(onreply: () => void, enabled: () => boolean) {
     let dragged = false;
 
     function slide(x: number) {
-      node.style.translate = x ? `${x}px 0` : '';
+      node.style.translate = x ? `${x * way()}px 0` : '';
       node.style.setProperty('--pull', String(Math.min(1, x / reach)));
       if (x >= reach === armed) return;
       armed = x >= reach;
@@ -34,7 +35,7 @@ export function swipe(onreply: () => void, enabled: () => boolean) {
 
     function move(e: PointerEvent) {
       if (!start || e.pointerId !== start.id) return;
-      const dx = e.clientX - start.x;
+      const dx = (e.clientX - start.x) * way();
       if (!dragging) {
         if (Math.abs(e.clientY - start.y) > slop) return void (start = null); // a scroll
         if (dx < slop) return;

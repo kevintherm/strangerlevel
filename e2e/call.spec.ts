@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { climb, matchPair, sendMessage } from './helpers';
+import { climb, matchPair, pick, sendMessage } from './helpers';
 
 // Reaching Lv 4 takes 100 turns, a turn at most every 3 seconds: over five
 // minutes. So this runs only when asked: E2E_SLOW=1 npm run e2e.
@@ -26,15 +26,15 @@ test('two strangers at Lv 4 video call, blurred until they look', async ({ brows
   test.setTimeout(480_000);
   const [alice, bob] = await matchPair(browser);
   try {
-    // Locked below Lv 4: the button only says when calls open.
-    await alice.page.getByRole('button', { name: 'Video calls open at Lv 4' }).click();
+    // Locked below Lv 4: the "+" only says when calls open.
+    await pick(alice.page, 'Video call');
     await expect(alice.page.getByRole('status').getByText('Video calls open at Lv 4')).toBeVisible();
 
     await climb(alice.page, bob.page, 100, 'Lv 4');
     await expect(alice.page.getByText('100', { exact: true })).toBeVisible();
 
     // Alice asks; she sees her own camera while it rings.
-    await alice.page.getByRole('button', { name: 'Video call', exact: true }).click();
+    await pick(alice.page, 'Video call');
     await shot(alice.page, 'ask');
     await alice.page.getByRole('button', { name: 'Ask for a video call' }).click();
     await expect(alice.page.getByText("This is what they'll see.")).toBeVisible();

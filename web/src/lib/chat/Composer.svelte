@@ -4,52 +4,41 @@
   import { maxAnswer, maxLength } from '$lib/realtime/protocol';
   import { games } from '$lib/games/games.svelte';
   import AnswerBar from '$lib/ngobrol/AnswerBar.svelte';
-  import { call } from '$lib/call/call.svelte';
   import { ngobrol } from '$lib/ngobrol/ngobrol.svelte';
-  import { tokens } from '$design';
-  import { dim, rise } from '$lib/motion';
+  import { dim } from '$lib/motion';
   import ReplyBar from '$lib/reply/ReplyBar.svelte';
   import { reply } from '$lib/reply/reply.svelte';
+  import HoldBar from '$lib/voice/HoldBar.svelte';
   import RecordBar from '$lib/voice/RecordBar.svelte';
   import { recorder } from '$lib/voice/recorder.svelte';
+  import ComposerTip from './ComposerTip.svelte';
   import Glass from './Glass.svelte';
+  import { hold } from './hold.svelte';
   import { talking } from './talk.svelte';
+  import { tip } from './tip.svelte';
+  import Tray from './Tray.svelte';
 
-  // ongame: the stranger chat's game button (Lv 3 games); contact chats have none.
-  let { height = $bindable(0), ongame }: { height?: number; ongame?: () => void } = $props();
+  // Like WhatsApp: "+", the field, and one button that sends what's typed or,
+  // held, records a voice note. ongame and onsave come from the stranger chat,
+  // whose "+" opens games, saving each other and the video call; contact chats have none.
+  let {
+    height = $bindable(0),
+    ongame,
+    onsave,
+  }: { height?: number; ongame?: () => void; onsave?: () => void } = $props();
 
   let text = $state('');
   let input = $state<HTMLInputElement>();
+  let tray = $state(false);
 
   const voiceOpen = $derived(talking.now.score.level >= 2);
-  const gameOpen = $derived(talking.now.score.level >= 3);
+  const typed = $derived(!!text.trim());
   const recording = $derived(recorder.state === 'recording' || recorder.state === 'full');
-  let tip = $state<'' | 'mic' | 'game'>('');
-  let tipTimer: ReturnType<typeof setTimeout> | undefined;
+  // Locked by sliding up, started from a keyboard, or a minute is up: the bin and send finish it.
+  const barred = $derived(recording && (!hold.held || recorder.state === 'full'));
 
-  // A locked button only says when it opens, for a few seconds.
-  function locked(which: 'mic' | 'game') {
-    tip = tip === which ? '' : which;
-    clearTimeout(tipTimer);
-    if (tip) tipTimer = setTimeout(() => (tip = ''), tokens.duration.hint);
-  }
-  const mic = () => (voiceOpen ? void recorder.start() : locked('mic'));
-  const game = () => (gameOpen ? ongame?.() : locked('game'));
-
-  const tipKeys = $derived(
-    tip === 'mic' ? (['micLocked', 'micTipBody'] as const)
-    : tip === 'game' ? (['gameLocked', 'gameLockedBody'] as const)
-    : call.lockTip && ongame ? (['callLocked', 'callLockedBody'] as const)
-    : talking.now.score.solo ? (['soloTitle', 'soloBody'] as const)
-    : recorder.waiting ? (['micAskTitle', 'micAskBody'] as const)
-    : null,
-  );
   // A Same Question round is open: the field sends the answer (stranger chat only).
   const answering = $derived(!!ongame && ngobrol.answering && !!games.view.talk?.question);
-
-  $effect(() => {
-    if ((tip === 'mic' && voiceOpen) || (tip === 'game' && gameOpen)) tip = '';
-  });
 
   function send(event: SubmitEvent) {
     event.preventDefault();
@@ -60,16 +49,26 @@
     text = '';
     input?.focus();
   }
+
+  function press(event: PointerEvent) {
+    tray = false;
+    if (voiceOpen) hold.press(event, typed, () => tip.show('hold'));
+  }
+
+  function tap(event: MouseEvent) {
+    if (hold.swallow()) return event.preventDefault();
+    if (typed) return; // the form sends it
+    if (!voiceOpen) tip.show('mic');
+    // A keyboard can't hold: it records until the bin or send.
+    else if (event.detail === 0) void recorder.start();
+  }
 </script>
 
-{#if tipKeys}
-  {#key tipKeys[0]}
-    <div class="tip" role="status" transition:rise style:bottom="calc({height}px + var(--spacing-s) + var(--spacing-xs))">
-      <p class="tip-title">{i18n.t(tipKeys[0])}</p>
-      <p>{i18n.t(tipKeys[1])}</p>
-    </div>
-  {/key}
+{#if tray && ongame && onsave}
+  <Tray bottom={height} onclose={() => (tray = false)} {ongame} {onsave} />
 {/if}
+
+<ComposerTip {height} stranger={!!ongame} />
 
 <Glass class="composer" bind:height enter="up" exit>
   {#if answering}
@@ -77,38 +76,42 @@
   {:else if reply.to}
     <ReplyBar />
   {/if}
-  {#if recording}
-  <RecordBar />
+  {#if barred}
+    <RecordBar />
   {:else}
-  <form onsubmit={send} in:dim>
-    {#if ongame}
-      <button class="mic" class:open={gameOpen} type="button" onclick={game} aria-label={gameOpen ? i18n.t('gameOpen') : i18n.t('gameLocked')}>
-        <Icon name="game" />
+    <form onsubmit={send} in:dim>
+      {#if hold.held}
+        <HoldBar />
+      {:else}
+        {#if ongame}
+          <button class="plus" class:open={tray} type="button" aria-expanded={tray} aria-label={i18n.t(tray ? 'plusClose' : 'plusLabel')} onclick={() => (tray = !tray)}>
+            <Icon name="plus" />
+          </button>
+        {/if}
+        <label class="hidden" for="chat-input">{i18n.t(answering ? 'talkAnswerLabel' : 'messageLabel')}</label>
+        <input
+          id="chat-input"
+          bind:this={input}
+          bind:value={text}
+          placeholder={i18n.t(answering ? 'talkAnswerHere' : 'messagePlaceholder')}
+          maxlength={answering ? maxAnswer : maxLength}
+          autocomplete="off"
+          enterkeyhint="send"
+        />
+      {/if}
+      <button
+        class="main"
+        class:held={hold.held}
+        class:locked={!typed && !voiceOpen}
+        type={typed ? 'submit' : 'button'}
+        aria-label={typed ? i18n.t('send') : voiceOpen ? i18n.t('micRecord') : i18n.t('micLocked')}
+        onpointerdown={press}
+        onclick={tap}
+        oncontextmenu={(e) => e.preventDefault()}
+      >
+        <Icon name={typed ? 'send' : 'mic'} />
       </button>
-    {/if}
-    <button
-      class="mic"
-      class:open={voiceOpen}
-      type="button"
-      onclick={mic}
-      aria-label={voiceOpen ? i18n.t('micRecord') : i18n.t('micLocked')}
-    >
-      <Icon name="mic" />
-    </button>
-    <label class="hidden" for="chat-input">{i18n.t(answering ? 'talkAnswerLabel' : 'messageLabel')}</label>
-    <input
-      id="chat-input"
-      bind:this={input}
-      bind:value={text}
-      placeholder={i18n.t(answering ? 'talkAnswerHere' : 'messagePlaceholder')}
-      maxlength={answering ? maxAnswer : maxLength}
-      autocomplete="off"
-      enterkeyhint="send"
-    />
-    <button class="send" type="submit" aria-label={i18n.t('send')} disabled={!text.trim()}>
-      <Icon name="send" />
-    </button>
-  </form>
+    </form>
   {/if}
 </Glass>
 
@@ -132,14 +135,17 @@
     border-radius: var(--radius-pill);
   }
 
-  .mic {
-    border: 1.5px solid var(--color-border);
-    color: var(--color-muted);
+  .plus {
+    background: var(--color-fill);
+    transition:
+      rotate var(--duration-base) var(--easing-standard),
+      background var(--duration-base) var(--easing-standard);
   }
 
-  .mic.open {
-    border-color: var(--color-accent-text);
-    color: var(--color-accent-text);
+  .plus.open {
+    rotate: 45deg;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
   }
 
   input {
@@ -156,36 +162,30 @@
     color: var(--color-muted);
   }
 
-  .send {
+  /* Held, it grows under the finger without moving the row. */
+  .main {
     background: var(--color-accent);
     color: var(--color-on-accent);
-    transition: opacity var(--duration-fast) var(--easing-standard);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition:
+      width var(--duration-fast) var(--easing-standard),
+      height var(--duration-fast) var(--easing-standard),
+      margin var(--duration-fast) var(--easing-standard);
   }
 
-  .send:disabled {
-    opacity: 0.5;
-    cursor: default;
+  .main.held {
+    width: var(--size-hold);
+    height: var(--size-hold);
+    margin: calc((var(--size-touch) - var(--size-hold)) / 2);
   }
 
-  .tip {
-    position: absolute;
-    left: var(--spacing-s);
-    max-width: calc(100% - 2 * var(--spacing-s));
-    padding: var(--spacing-s) var(--spacing-m);
-    border-radius: var(--radius-bubble);
-    background: var(--glass-fill);
-    border: 1px solid var(--glass-border);
-    box-shadow: inset 0 1px 0 var(--glass-edge);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    z-index: var(--layer-sticky);
+  .main.locked {
+    background: none;
+    border: 1.5px solid var(--color-border);
     color: var(--color-muted);
-    font-size: var(--text-s);
-  }
-
-  .tip-title {
-    color: var(--color-text);
-    font-weight: var(--weight-bold);
   }
 
   .hidden {

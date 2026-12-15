@@ -8,8 +8,8 @@ const sampleEvery = 100; // ms between level samples
 const liveBars = 30;
 
 /**
- * Records one voice note at a time. A tap starts it; it stops itself at a
- * minute and waits there to be sent or deleted.
+ * Records one voice note at a time, while the button is held or, once
+ * locked, until sent or deleted. It stops itself at a minute and waits there.
  */
 class Recorder {
   state = $state<'idle' | 'starting' | 'recording' | 'full'>('idle');
@@ -32,12 +32,14 @@ class Recorder {
   #startedAt = 0;
   #done: Promise<Blob> = Promise.resolve(new Blob());
   #asks = 0;
+  #drop = false;
 
   // A tap while the browser hasn't answered asks again: some browsers fold
   // their prompt away, and the mic would look dead. The latest ask wins.
   async start() {
     if (this.state === 'recording' || this.state === 'full') return;
     const ask = ++this.#asks;
+    this.#drop = false;
     this.state = 'starting';
     setTimeout(() => (this.waiting = this.state === 'starting' && ask === this.#asks), tokens.duration.micWait);
     let stream: MediaStream;
@@ -52,6 +54,10 @@ class Recorder {
       return;
     }
     if (ask !== this.#asks || this.state !== 'starting') return stream.getTracks().forEach((t) => t.stop());
+    if (this.#drop) {
+      stream.getTracks().forEach((t) => t.stop());
+      return this.#clear();
+    }
     this.waiting = false;
     try {
       this.#record(stream);
@@ -87,6 +93,12 @@ class Recorder {
     this.elapsed = 0;
     this.state = 'recording';
     this.#timer = setInterval(() => this.#sample(), sampleEvery);
+  }
+
+  /** Let go before the mic opened: keep the browser's prompt, but record nothing once it answers. */
+  drop() {
+    if (this.state === 'starting') this.#drop = true;
+    else this.cancel();
   }
 
   cancel() {

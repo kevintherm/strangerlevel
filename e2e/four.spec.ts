@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pick } from './helpers';
 
 test('Four in a Row drops discs, switches turns, allows chatting, and finishes on win', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
@@ -43,7 +44,7 @@ test('Four in a Row drops discs, switches turns, allows chatting, and finishes o
     await page.getByRole('button', { name: /I'm 18\+ and agree/ }).click();
     await expect(page.locator('#chat-input')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Play a game' }).click();
+    await pick(page, 'Game');
     await page.getByRole('button', { name: /Four in a Row/ }).click();
 
     await expect(page.getByRole('status').filter({ hasText: 'Your turn' })).toBeVisible();

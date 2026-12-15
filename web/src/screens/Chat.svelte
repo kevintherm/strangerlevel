@@ -83,7 +83,7 @@
   <div class="fade top" aria-hidden="true"></div>
   <div class="fade bottom" aria-hidden="true"></div>
 
-  <ChatHeader onclose={close} onmore={() => (sheet = 'more')} onsave={() => (sheet = 'offer')} bind:height={top} />
+  <ChatHeader onclose={close} onmore={() => (sheet = 'more')} bind:height={top} />
   {#if behind}
     <CallBar top={top + tokens.spacing.s + tokens.spacing.xs} bind:height={bar} />
     <CallSound />
@@ -94,7 +94,7 @@
       <button class="find" type="button" onclick={() => chat.find()}>{i18n.t('findNew')}</button>
     </Glass>
   {:else}
-    <Composer bind:height={bottom} ongame={() => (games.live ? (games.shown = true) : (sheet = 'games'))} />
+    <Composer bind:height={bottom} ongame={() => (games.live ? (games.shown = true) : (sheet = 'games'))} onsave={() => (sheet = 'offer')} />
   {/if}
 
   {#if asking}

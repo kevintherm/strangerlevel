@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { climb, matchPair } from './helpers';
+import { climb, matchPair, pick } from './helpers';
 
 const shots = process.env.E2E_SHOTS;
 const shot = async (page: Page, name: string) => {
@@ -10,7 +10,7 @@ const shot = async (page: Page, name: string) => {
 
 /** Opens the game sheet and asks for a Ngobrol game; the other says yes. */
 async function ask(asker: Page, other: Page, game: string) {
-  await asker.getByRole('button', { name: 'Play a game' }).click();
+  await pick(asker, 'Game');
   await asker.getByRole('dialog', { name: 'Play together' }).getByRole('button', { name: new RegExp(game) }).click();
   await other.getByRole('button', { name: 'Play', exact: true }).click();
 }

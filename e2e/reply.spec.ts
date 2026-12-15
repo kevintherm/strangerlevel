@@ -1,15 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { matchPair, sendMessage, type Phone } from './helpers';
 
-// Drags a message to the right, the way a thumb would.
+// Drags a message sideways, the way a thumb would: right by default, left when by < 0.
 async function swipe(page: Page, message: Locator, by = 110) {
   await page.waitForTimeout(400); // the list settles after the reply bar opens or closes
   const box = await message.boundingBox();
   if (!box) throw new Error('message not on screen');
   const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + 20, y);
+  const x0 = by < 0 ? box.x + box.width - 20 : box.x + 20;
+  await page.mouse.move(x0, y);
   await page.mouse.down();
-  for (let x = 1; x <= 10; x++) await page.mouse.move(box.x + 20 + (by * x) / 10, y);
+  for (let x = 1; x <= 10; x++) await page.mouse.move(x0 + (by * x) / 10, y);
   await page.mouse.up();
 }
 
@@ -21,6 +22,14 @@ test('swipe to reply: quote, cancel, keyboard, and only the number goes to the s
   try {
     await sendMessage(alice.page, 'halo dari jakarta');
     await expect(bubble(bob, 'halo dari jakarta')).toBeVisible();
+
+    // Your own message swipes the other way: right does nothing, left replies.
+    const mineBar = alice.page.getByRole('status').filter({ hasText: 'Replying to yourself' });
+    await swipe(alice.page, bubble(alice, 'halo dari jakarta'));
+    await expect(mineBar).toBeHidden();
+    await swipe(alice.page, bubble(alice, 'halo dari jakarta'), -110);
+    await expect(mineBar).toContainText('halo dari jakarta');
+    await alice.page.getByRole('button', { name: 'Cancel reply' }).click();
 
     // A short drag doesn't reply; a long one does, and × takes it back.
     await swipe(bob.page, bubble(bob, 'halo dari jakarta'), 30);

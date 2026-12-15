@@ -71,11 +71,11 @@
       e.preventDefault();
       show();
     }}
-    {@attach swipe(() => reply.start(seq), () => seq !== 0 && !reactions.open)}
+    {@attach swipe(() => reply.start(seq), () => seq !== 0 && !reactions.open, () => (from === 'me' ? -1 : 1))}
   >
     {@render children()}
     <ReactBadge {pair} {from} />
-    <ReplyArrow />
+    <ReplyArrow mine={from === 'me'} />
     {#if open}
       <ReactionBar {seq} mine={pair.me} {below} origin={`${side} ${below ? 'top' : 'bottom'}`} />
     {/if}

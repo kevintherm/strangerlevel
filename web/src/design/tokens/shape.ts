@@ -41,6 +41,10 @@ export const size = {
   waveBar: 3,
   waveGap: 2,
   recDot: 10,
+  hold: 64, // the voice note button grows under the finger while held
+  slideCancel: 96, // how far left a held voice note slides to be thrown away
+  slideLock: 72, // how far up it slides to keep recording without holding
+  tile: 104, // a choice in the composer's + tray
   // Lv 3 games.
   option: 80, // a This or That pick
   versus: 96, // each player on the versus screen

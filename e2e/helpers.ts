@@ -65,6 +65,12 @@ export async function matchPair(browser: Browser, opts: PhoneOptions = {}): Prom
   return [alice, bob];
 }
 
+/** Opens the composer's "+" and taps one of its choices (Game, Contact, Video call). */
+export async function pick(page: Page, choice: 'Game' | 'Contact' | 'Video call') {
+  await page.getByRole('button', { name: 'Game, contact, video call' }).click();
+  await page.getByRole('group', { name: 'Game, contact, video call' }).getByRole('button', { name: new RegExp(`^${choice}`) }).click();
+}
+
 export async function sendMessage(page: Page, text: string) {
   const input = page.locator('#chat-input');
   await input.fill(text);

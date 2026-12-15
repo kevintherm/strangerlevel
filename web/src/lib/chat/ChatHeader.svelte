@@ -5,16 +5,13 @@
   import { chat } from './chat.svelte';
   import Glass from './Glass.svelte';
   import LevelRow from './LevelRow.svelte';
-  import SaveButton from '$lib/contacts/SaveButton.svelte';
-  import CallButton from '$lib/call/CallButton.svelte';
   import { partnerName } from '$lib/contacts/partner.svelte';
 
   let {
     onclose,
     onmore,
-    onsave,
     height = $bindable(0),
-  }: { onclose: () => void; onmore: () => void; onsave: () => void; height?: number } = $props();
+  }: { onclose: () => void; onmore: () => void; height?: number } = $props();
 
   const status = $derived(
     chat.phase === 'ended'
@@ -40,8 +37,6 @@
       <p class="name">{partnerName()}</p>
       <p class="status"><span class="dot" class:live={status.live}></span>{status.text}</p>
     </div>
-    <SaveButton {onsave} />
-    <CallButton />
     {#if chat.ended !== 'reported'}
       <button class="round" type="button" onclick={onmore} aria-label={i18n.t('moreLabel')}>
         <Icon name="more" />

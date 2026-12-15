@@ -18,11 +18,16 @@ test('voice notes: locked at Lv 1, then recorded, encrypted, sent and played', a
 
     await climbToLevelTwo(alice.page, bob.page);
 
-    // Alice records about two seconds and sends it.
-    await alice.page.getByRole('button', { name: 'Record a voice note' }).click();
-    await expect(alice.page.getByRole('timer')).toBeVisible();
+    // A quick tap only says to hold it.
+    const mic = alice.page.getByRole('button', { name: 'Record a voice note' });
+    await mic.click();
+    await expect(alice.page.getByRole('status').getByText('Hold to record a voice note')).toBeVisible();
+
+    // Alice holds the mic about two seconds and lets go: it sends.
+    await mic.hover();
+    await alice.page.mouse.down();
     await expect(alice.page.getByRole('timer')).toHaveAccessibleName('Recording, 0:02', { timeout: 5_000 });
-    await alice.page.getByRole('button', { name: 'Send voice note' }).click();
+    await alice.page.mouse.up();
     await expect(alice.page.locator('#chat-input')).toBeVisible();
 
     // Bob gets it and plays it.
@@ -52,11 +57,11 @@ test('voice notes: locked at Lv 1, then recorded, encrypted, sent and played', a
     await expect(sheet).toBeHidden();
 
     // A mic another app holds gets its own explanation.
-    const mic = bob.page.getByRole('button', { name: 'Record a voice note' });
+    const bobMic = bob.page.getByRole('button', { name: 'Record a voice note' });
     await bob.page.evaluate(() => {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('in use', 'NotReadableError'));
     });
-    await mic.click();
+    await bobMic.click();
     const busy = bob.page.getByRole('dialog', { name: "The mic can't be used" });
     await busy.getByRole('button', { name: 'OK' }).click();
     await expect(busy).toBeHidden();
@@ -67,18 +72,45 @@ test('voice notes: locked at Lv 1, then recorded, encrypted, sent and played', a
       navigator.mediaDevices.getUserMedia = () =>
         ++asks === 1 ? new Promise(() => {}) : Promise.reject(new DOMException('blocked', 'NotAllowedError'));
     });
-    await mic.click();
+    await bobMic.click();
     await expect(bob.page.getByText('Allow the mic first')).toBeVisible();
-    await mic.click();
+    await bobMic.click();
     await expect(sheet).toBeVisible();
     await expect(bob.page.getByText('Allow the mic first')).toBeHidden();
     await sheet.getByRole('button', { name: 'OK' }).click();
 
-    // Deleting a recording sends nothing.
-    await alice.page.getByRole('button', { name: 'Record a voice note' }).click();
-    await alice.page.getByRole('button', { name: 'Delete recording' }).click();
+    // Sliding left throws it away.
+    const box = (await mic.boundingBox())!;
+    await mic.hover();
+    await alice.page.mouse.down();
+    await expect(alice.page.getByRole('timer')).toBeVisible();
+    await alice.page.mouse.move(box.x - 120, box.y + box.height / 2, { steps: 6 });
     await expect(alice.page.locator('#chat-input')).toBeVisible();
-    expect(alice.frames.filter((f) => f.dir === 'sent' && f.data.t === 'voice')).toHaveLength(1);
+    await alice.page.mouse.up();
+
+    // Sliding up keeps it recording; then the bin deletes it.
+    await mic.hover();
+    await alice.page.mouse.down();
+    await expect(alice.page.getByRole('timer')).toBeVisible();
+    await alice.page.mouse.move(box.x + box.width / 2, box.y - 100, { steps: 6 });
+    await alice.page.mouse.up();
+    await alice.page.getByRole('button', { name: 'Delete recording' }).click();
+
+    // A keyboard can't hold: Enter records until send.
+    await mic.focus();
+    await alice.page.keyboard.press('Enter');
+    await expect(alice.page.getByRole('timer')).toHaveAccessibleName('Recording, 0:01', { timeout: 5_000 });
+    await alice.page.getByRole('button', { name: 'Send voice note' }).click();
+    await expect(alice.page.locator('#chat-input')).toBeVisible();
+
+    // Holding send records too, and what's typed stays.
+    await alice.page.locator('#chat-input').fill('still here');
+    await alice.page.getByRole('button', { name: 'Send' }).hover();
+    await alice.page.mouse.down();
+    await expect(alice.page.getByRole('timer')).toHaveAccessibleName('Recording, 0:01', { timeout: 5_000 });
+    await alice.page.mouse.up();
+    await expect(alice.page.locator('#chat-input')).toHaveValue('still here');
+    await expect.poll(() => alice.frames.filter((f) => f.dir === 'sent' && f.data.t === 'voice').length).toBe(3);
   } finally {
     await Promise.all(phones.map((p) => p.close()));
   }

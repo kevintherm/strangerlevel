@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { climbToLevelTwo, matchPair, sendMessage } from './helpers';
+import { climbToLevelTwo, matchPair, pick, sendMessage } from './helpers';
 
 async function leave(page: Page) {
   await page.getByRole('button', { name: 'End chat' }).first().click();
@@ -21,12 +21,13 @@ test('two strangers save each other at Lv 2, then talk again from Contacts', asy
   test.setTimeout(120_000);
   const [alice, bob] = await matchPair(browser);
   try {
-    const save = (page: Page) => page.getByRole('button', { name: 'Save as contact' });
-    await expect(save(alice.page)).toBeHidden();
+    // Below Lv 2 the "+" only says when saving opens.
+    await pick(alice.page, 'Contact');
+    await expect(alice.page.getByRole('status').getByText('Saving contacts opens at Lv 2')).toBeVisible();
     await climbToLevelTwo(alice.page, bob.page);
 
     // Alice asks; the sheet says what it means first.
-    await save(alice.page).click();
+    await pick(alice.page, 'Contact');
     const sheet = alice.page.getByRole('dialog', { name: 'Save as contacts?' });
     await expect(sheet.getByText(/kept on the server/)).toBeVisible();
     await sheet.getByRole('button', { name: 'Ask to save contacts' }).click();
@@ -37,7 +38,6 @@ test('two strangers save each other at Lv 2, then talk again from Contacts', asy
     await bob.page.getByRole('button', { name: 'Save', exact: true }).click();
     for (const phone of [alice, bob]) {
       await expect(phone.page.getByRole('heading', { name: "You're contacts now" })).toBeVisible();
-      await expect(phone.page.getByRole('button', { name: 'Saved as contact' })).toBeVisible();
     }
     await alice.page.getByLabel('Give them a name').fill('Coffee friend');
     await alice.page.getByRole('button', { name: 'Save', exact: true }).click();
