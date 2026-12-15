@@ -49,6 +49,26 @@ class Media {
     this.camOn = false;
   }
 
+  /** Opens only the mic for live voice during games. False if blocked or missing. */
+  async openAudio(): Promise<boolean> {
+    if (this.stream) return true;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.problem = 'missing';
+      return false;
+    }
+    try {
+      this.#set(await navigator.mediaDevices.getUserMedia({ audio: voice }));
+      this.camOn = false;
+      return true;
+    } catch (err) {
+      const name = err instanceof DOMException ? err.name : '';
+      const refused = name === 'NotAllowedError' || name === 'SecurityError';
+      if (refused) this.blocked = await blockedBy('microphone');
+      this.problem = refused ? 'blocked' : 'missing';
+      return false;
+    }
+  }
+
   get hasCamera() {
     return !!this.stream?.getVideoTracks().length;
   }

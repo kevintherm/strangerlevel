@@ -600,5 +600,11 @@
   "gameChatTitle": "In-game chat",
   "gameChatSub": "Game keeps running behind",
   "gameChatMin": "Minimize chat",
-  "gameChatEmpty": "No messages yet."
+  "gameChatEmpty": "No messages yet.",
+  "gameVoiceOn": "Turn on live voice",
+  "gameVoiceCancel": "Cancel voice request",
+  "gameVoiceOff": "Turn off live voice",
+  "gameVoiceAskTitle": "They want live voice",
+  "gameVoiceAskBody": "Talk live while playing. Turn off anytime.",
+  "gameVoiceAccept": "Turn on"
 }

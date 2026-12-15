@@ -39,7 +39,8 @@
 
   const ended = $derived(chat.phase === 'ended');
   // The call goes on behind the chat: its bar sits under the header.
-  const behind = $derived(call.live && !call.shown && !ended);
+  const behind = $derived(call.live && !call.shown && !call.audioOnly && !ended);
+  const sound = $derived(call.live && (!call.shown || call.audioOnly) && !ended);
   const listTop = $derived(behind ? top + tokens.spacing.xs + bar : top);
   // Saving each other, while it waits for an answer: floats over the composer.
   const asking = $derived(!ended && (contacts.offer === 'asked' || contacts.offer === 'request'));
@@ -86,8 +87,8 @@
   <ChatHeader onclose={close} onmore={() => (sheet = 'more')} bind:height={top} />
   {#if behind}
     <CallBar top={top + tokens.spacing.s + tokens.spacing.xs} bind:height={bar} />
-    <CallSound />
   {/if}
+  {#if sound}<CallSound />{/if}
 
   {#if ended}
     <Glass edge="sheet" bind:height={bottom} enter="up" exit>
@@ -129,7 +130,7 @@
     <GameScreen />
   {/if}
 
-  {#if call.shown && (call.live || (call.ringing && call.view.by === 'me')) && !ended}
+  {#if call.shown && !call.audioOnly && (call.live || (call.ringing && call.view.by === 'me')) && !ended}
     <CallScreen onmore={more} />
   {/if}
 </div>

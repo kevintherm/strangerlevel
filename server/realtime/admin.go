@@ -120,7 +120,7 @@ func (r *room) setTurns(n int, now time.Time) {
 		p.asked, p.match, p.talk = false, nil, nil
 		r.gameChanged(now)
 	}
-	if !lv.Allows(level.Video) && r.hangUp(now) {
+	if (!lv.Allows(level.Games) || (!lv.Allows(level.Video) && !r.call.Audio)) && r.hangUp(now) {
 		r.callChanged(now)
 	}
 }

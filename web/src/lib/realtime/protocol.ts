@@ -89,13 +89,14 @@ export type ClientMessage =
   | { t: 'game'; act: 'write'; cipher: string; iv: string; opt: number }
   | { t: 'game'; act: 'react'; opt: number; cipher?: string; iv?: string }
   | { t: 'ink'; ink: Ink }
-  | { t: 'call'; act: 'ask' | 'yes' | 'no' | 'cancel' | 'end' }
+  | { t: 'call'; act: 'ask' | 'voice' | 'yes' | 'no' | 'cancel' | 'end' }
   | { t: 'call'; act: 'restart'; gen: number }
   | { t: 'signal'; gen: number; signal: string };
 
 /** The Lv 4 video call (server/realtime/room_call.go). by: who asked; that phone makes the offer. */
 export type CallView = {
   state: '' | 'ringing' | 'live';
+  audio?: boolean;
   by?: 'me' | 'them';
   ms?: number;
   gen?: number;

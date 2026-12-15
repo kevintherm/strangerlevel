@@ -40,6 +40,7 @@ type Past struct {
 // Call is the call of one chat. Its zero value is no call.
 type Call struct {
 	State State
+	Audio bool      // true for audio-only live voice during an Adu game
 	From  chat.Seat // who asked; that phone makes the offer
 	At    time.Time // ringing: when it started; live: when it was picked up
 	// Gen counts the connections a live call has had. A phone that reloads
@@ -52,11 +53,20 @@ type Call struct {
 // Ask starts ringing from seat from. If the other was already ringing, the
 // two asks meet and the call goes live.
 func (c *Call) Ask(from chat.Seat, now time.Time) bool {
+	return c.ask(from, false, now)
+}
+
+// AskAudio starts an audio-only live voice request during an Adu game.
+func (c *Call) AskAudio(from chat.Seat, now time.Time) bool {
+	return c.ask(from, true, now)
+}
+
+func (c *Call) ask(from chat.Seat, audio bool, now time.Time) bool {
 	switch {
 	case c.State == None:
-		c.State, c.From, c.At = Ringing, from, now
+		c.State, c.Audio, c.From, c.At = Ringing, audio, from, now
 		return true
-	case c.State == Ringing && c.From != from:
+	case c.State == Ringing && c.Audio == audio && c.From != from:
 		c.pickUp(now)
 		return true
 	}
@@ -107,10 +117,13 @@ func (c *Call) End(after int, now time.Time) (time.Duration, bool) {
 		return 0, true
 	case Live:
 		d := now.Sub(c.At)
-		c.State = None
-		c.Past = append(c.Past, Past{After: after, Ms: int(d.Milliseconds())})
-		if len(c.Past) > MaxPast {
-			c.Past = c.Past[len(c.Past)-MaxPast:]
+		audio := c.Audio
+		c.State, c.Audio = None, false
+		if !audio {
+			c.Past = append(c.Past, Past{After: after, Ms: int(d.Milliseconds())})
+			if len(c.Past) > MaxPast {
+				c.Past = c.Past[len(c.Past)-MaxPast:]
+			}
 		}
 		return d, true
 	}

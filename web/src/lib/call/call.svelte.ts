@@ -39,6 +39,7 @@ class Call {
 
   get ringing() { return this.view.state === 'ringing'; }
   get live() { return this.view.state === 'live'; }
+  get audioOnly() { return !!this.view.audio; }
 
   /** Finished calls whose cards sit under the chat item with this key ('' for the top). */
   past(key: string) {
@@ -53,6 +54,8 @@ class Call {
 
   async ask() { await this.#join('ask'); }
   async yes() { await this.#join('yes'); }
+  async askVoice() { if (await media.openAudio()) socket.send({ t: 'call', act: 'voice' }); }
+  async yesVoice() { if (await media.openAudio()) socket.send({ t: 'call', act: 'yes' }); }
   no() { socket.send({ t: 'call', act: 'no' }); }
   cancel() { socket.send({ t: 'call', act: 'cancel' }); }
   end() { socket.send({ t: 'call', act: 'end' }); }
@@ -102,24 +105,31 @@ class Call {
     if (v.state === '') return this.#stop();
     if (v.state === 'ringing' && v.by === 'them' && was.state !== 'ringing') navigator.vibrate?.([200, 100, 200]);
     if (v.state === 'ringing' && v.by === 'me' && !media.stream) {
-      void media.open(); // back after a reload: the preview again
-      this.shown = true;
+      if (v.audio) void media.openAudio();
+      else {
+        void media.open(); // back after a reload: the preview again
+        this.shown = true;
+      }
     }
     if (v.state !== 'live') return;
     this.since = Date.now() - (v.ms ?? 0);
-    if (was.state === 'ringing') {
+    if (was.state === 'ringing' && !v.audio) {
       this.shown = true;
       this.blurred = true;
     }
     if (this.#peer?.gen === v.gen) return;
-    if (was.state === '' || !media.stream) void this.#rejoin(v.gen ?? 0);
+    if (was.state === '' || !media.stream) void this.#rejoin(v.gen ?? 0, !!v.audio);
     else this.#connect(v);
   }
 
   /** Back in a live call after a reload: both phones start a new connection. */
-  async #rejoin(gen: number) {
-    this.shown = true;
-    if (!(await media.open())) await media.withoutCamera();
+  async #rejoin(gen: number, audio = false) {
+    if (audio) {
+      await media.openAudio();
+    } else {
+      this.shown = true;
+      if (!(await media.open())) await media.withoutCamera();
+    }
     socket.send({ t: 'call', act: 'restart', gen });
   }
 

@@ -109,7 +109,7 @@
   {#if chat.phase === 'chat' && (games.view.phase === 'asked' || (games.live && !games.shown))}
     <InviteCard />
   {/if}
-  {#if chat.phase === 'chat' && call.ringing && (call.view.by === 'them' || !call.shown)}<RingCard />{/if}
+  {#if chat.phase === 'chat' && call.ringing && !call.audioOnly && (call.view.by === 'them' || !call.shown)}<RingCard />{/if}
 
 
   {#if chat.phase === 'chat' && chat.awayUntil}

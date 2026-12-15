@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { tokens } from '$design';
+  import { call } from '$lib/call/call.svelte';
   import { talking } from '$lib/chat/talk.svelte';
   import { dim } from '$lib/motion';
   import Bubble from './Bubble.svelte';
@@ -10,6 +11,7 @@
   import Four from './Four.svelte';
   import GameBar from './GameBar.svelte';
   import GameDock from './GameDock.svelte';
+  import GameVoiceAsk from './GameVoiceAsk.svelte';
   import { games } from './games.svelte';
   import MiniChat from './MiniChat.svelte';
   import { gameNames } from './names';
@@ -113,6 +115,7 @@
     {/if}
   {/if}
   {#if chainHelp}<ChainIntro onclose={closeHelp} />{/if}
+  {#if board && call.ringing && call.audioOnly && call.view.by === 'them'}<GameVoiceAsk />{/if}
   {#if !wordle}<Bubble />{/if}
 </div>
 

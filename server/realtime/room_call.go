@@ -5,15 +5,17 @@ import (
 
 	"app/domain/call"
 	"app/domain/chat"
+	"app/domain/game"
 	"app/domain/level"
 	"app/domain/stats"
 )
 
 // CallView is the Lv 4 video call as one person sees it.
 type CallView struct {
-	State string     `json:"state"`        // ringing, live, or empty for none
-	By    string     `json:"by,omitempty"` // who asked: "me" or "them"; that phone makes the offer
-	Ms    int        `json:"ms,omitempty"` // live: how long it has been going
+	State string     `json:"state"`           // ringing, live, or empty for none
+	Audio bool       `json:"audio,omitempty"` // true for audio-only live voice during games
+	By    string     `json:"by,omitempty"`    // who asked: "me" or "them"; that phone makes the offer
+	Ms    int        `json:"ms,omitempty"`    // live: how long it has been going
 	Gen   int        `json:"gen,omitempty"`
 	Past  []PastCall `json:"past,omitempty"`
 	ICE   []ICE      `json:"ice,omitempty"` // where to reach the relay, while there is a call
@@ -47,6 +49,8 @@ func (r *room) callFrom(from chat.Seat, m Message, now time.Time) {
 	switch m.Act {
 	case "ask":
 		ok = r.turns.Level().Allows(level.Video) && c.Ask(from, now)
+	case "voice":
+		ok = r.turns.Level().Allows(level.Games) && r.play.match != nil && r.play.match.Phase != game.Over && c.AskAudio(from, now)
 	case "yes", "no":
 		ok = c.Answer(from, m.Act == "yes", now)
 	case "cancel":
@@ -121,7 +125,7 @@ func (r *room) sendCall(to chat.Seat, now time.Time, again bool) {
 		v.Past = append(v.Past, PastCall{After: p.After, Ms: p.Ms})
 	}
 	if c.State != call.None {
-		v.By, v.Gen = side(c.From, to), c.Gen
+		v.Audio, v.By, v.Gen = c.Audio, side(c.From, to), c.Gen
 		if r.hub.relay != nil {
 			v.ICE = r.hub.relay.ICE(r.id)
 		}

@@ -6,6 +6,7 @@ import (
 
 	"app/domain/call"
 	"app/domain/chat"
+	"app/domain/game"
 	"app/domain/level"
 )
 
@@ -118,5 +119,38 @@ func TestAnUnansweredCallRingsOut(t *testing.T) {
 	rm.do(func() { rm.ringOut(rm.call.At.Add(call.RingFor)) })
 	if va, vb := calls(a, b); va.State != "" || vb.State != "" || len(va.Past) != 0 {
 		t.Fatalf("rang out: %+v / %+v", va, vb)
+	}
+}
+
+func TestLiveVoiceDuringAduGameWorksAtLevelThree(t *testing.T) {
+	h, base := testHub(t)
+	a, b := pair(t, base)
+	reach(t, h, "device-a", level.Friends)
+
+	// Refused before an Adu game is active.
+	a.send(Message{Type: TypeCall, Act: "voice"})
+	if e := a.expect(TypeError); e.Reason != ErrInvalid {
+		t.Fatalf("outside game = %+v, want invalid", e)
+	}
+
+	// Start Four in a Row at Lv 3, then ask for live voice.
+	a.send(Message{Type: TypeGame, Act: "invite", Game: string(game.Four)})
+	a.expect(TypeGame)
+	b.expect(TypeGame)
+	b.send(Message{Type: TypeGame, Act: "yes"})
+	a.expect(TypeGame)
+	b.expect(TypeGame)
+
+	a.send(Message{Type: TypeCall, Act: "voice"})
+	if va, vb := calls(a, b); va.State != "ringing" || !va.Audio || va.By != "me" || vb.By != "them" {
+		t.Fatalf("voice ring: %+v / %+v", va, vb)
+	}
+	b.send(Message{Type: TypeCall, Act: "yes"})
+	if va, vb := calls(a, b); va.State != "live" || !va.Audio || !vb.Audio || va.Gen != 1 {
+		t.Fatalf("voice live: %+v / %+v", va, vb)
+	}
+	a.send(Message{Type: TypeCall, Act: "end"})
+	if va, vb := calls(a, b); va.State != "" || len(va.Past) != 0 || vb.State != "" {
+		t.Fatalf("voice ended: %+v / %+v", va, vb)
 	}
 }

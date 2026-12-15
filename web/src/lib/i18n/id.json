@@ -600,5 +600,11 @@
   "gameChatTitle": "Chat sambil main",
   "gameChatSub": "Game tetap jalan di belakang",
   "gameChatMin": "Minimize chat",
-  "gameChatEmpty": "Belum ada pesan di sini."
+  "gameChatEmpty": "Belum ada pesan di sini.",
+  "gameVoiceOn": "Nyalain suara sambil main",
+  "gameVoiceCancel": "Batal ajak suara",
+  "gameVoiceOff": "Matikan suara",
+  "gameVoiceAskTitle": "Dia ngajak nyalain suara",
+  "gameVoiceAskBody": "Ngobrol langsung sambil main. Bisa dimatiin kapan aja.",
+  "gameVoiceAccept": "Nyalain"
 }

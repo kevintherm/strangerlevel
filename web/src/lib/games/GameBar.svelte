@@ -5,6 +5,7 @@
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { clock, secondsLeft } from './clock.svelte';
   import { games } from './games.svelte';
+  import GameVoice from './GameVoice.svelte';
   import { gameNames } from './names';
 
   // The game's floating top bar: back to the chat, the game, the round or
@@ -58,6 +59,7 @@
         {#if unread > 0 && !chatOpen}<span class="dot">{unread}</span>{/if}
       </button>
     {/if}
+    <GameVoice />
     {#if v.phase === 'play' && ring}
       <div class="ring" role="timer" aria-label={i18n.t('gameSecondsLeft', { n: time.left })}>
         <svg width={tokens.size.touch} height={tokens.size.touch} aria-hidden="true">

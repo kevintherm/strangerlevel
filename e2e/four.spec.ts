@@ -73,3 +73,65 @@ test('Four in a Row drops discs, switches turns, allows chatting, and finishes o
     await ctx.close();
   }
 });
+
+test('Live voice during Adu games asks, accepts, mutes, and hangs up without opening video', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', permissions: ['microphone'] });
+  const page = await ctx.newPage();
+  const sent: Record<string, unknown>[] = [];
+  const play = {
+    kind: 'four',
+    phase: 'play',
+    left: 20_000,
+    turn: true,
+    points: { me: 0, them: 0 },
+    wins: { me: 0, them: 0 },
+    rematch: { me: 0, them: 0 },
+    lives: { me: 0, them: 0 },
+    four: { board: '0'.repeat(42), moves: 0, last: -1 },
+  };
+  let send!: (x: Record<string, unknown>) => void;
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    send = (x) => ws.send(JSON.stringify(x));
+    ws.send(JSON.stringify({ t: 'hello', device: 'test-dev' }));
+    ws.onMessage((raw) => {
+      const m = JSON.parse(String(raw)) as Record<string, unknown>;
+      sent.push(m);
+      if (m.t === 'find') {
+        ws.send(JSON.stringify({ t: 'room', room: 'r-gvoice', level: 3, turns: 42, start: 40, next: 100, country: 'ID' }));
+      } else if (m.t === 'key') {
+        ws.send(JSON.stringify({ t: 'key', key: m.key }));
+      } else if (m.t === 'call' && m.act === 'yes') {
+        send({ t: 'call', call: { state: 'live', audio: true, by: 'them', gen: 1, ms: 0 } });
+      } else if (m.t === 'call' && m.act === 'end') {
+        send({ t: 'call', call: { state: '' } });
+      }
+    });
+  });
+
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start chatting' }).click();
+    await page.getByRole('button', { name: /I'm 18\+ and agree/ }).click();
+    await expect(page.locator('#chat-input')).toBeVisible();
+
+    send({ t: 'game', play: { ...play, phase: 'versus', left: 3000 } });
+    send({ t: 'game', play });
+    await expect(page.getByRole('button', { name: 'Turn on live voice' })).toBeVisible();
+
+    // Partner asks for live voice -> accept -> mute -> hang up.
+    send({ t: 'call', call: { state: 'ringing', audio: true, by: 'them', gen: 0 } });
+    const ask = page.getByRole('dialog', { name: 'They want live voice' });
+    await expect(ask).toBeVisible();
+    await ask.getByRole('button', { name: 'Turn on' }).click();
+
+    await expect(page.getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
+    expect(sent.some((m) => m.t === 'call' && m.act === 'yes')).toBe(true);
+    await page.getByRole('button', { name: 'Mute', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Turn off live voice' }).click();
+    await expect(page.getByRole('button', { name: 'Turn on live voice' })).toBeVisible();
+    expect(sent.some((m) => m.t === 'call' && m.act === 'end')).toBe(true);
+  } finally {
+    await ctx.close();
+  }
+});

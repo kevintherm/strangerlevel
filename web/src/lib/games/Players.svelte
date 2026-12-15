@@ -1,5 +1,7 @@
 <script lang="ts">
   import Icon from '$lib/components/Icon.svelte';
+  import { call } from '$lib/call/call.svelte';
+  import { media } from '$lib/call/media.svelte';
   import { i18n } from '$lib/i18n/i18n.svelte';
   import { games } from './games.svelte';
 
@@ -7,6 +9,7 @@
   const v = $derived(games.view);
   const chain = $derived(v.kind === 'chain');
   const score = $derived(v.kind === 'four' ? (v.each?.four ?? { me: 0, them: 0 }) : v.points);
+  const talking = $derived(call.live && call.audioOnly);
   const heart = 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z';
 </script>
 
@@ -19,13 +22,13 @@
 {/snippet}
 
 <div class="players">
-  <span class="me"><Icon name="person" /></span>
+  <span class="me" class:live={talking && media.micOn}><Icon name="person" /></span>
   <span class="name">{i18n.t('gameYou')}</span>
   {#if chain}{@render lives(v.lives.me, true)}{:else}<b class="mine">{score.me}</b>{/if}
   <span class="gap"></span>
   {#if chain}{@render lives(v.lives.them, false)}{:else}<b>{score.them}</b>{/if}
   <span class="name">{i18n.t('gameThem')}</span>
-  <span class="them">?</span>
+  <span class="them" class:live={talking}>?</span>
 </div>
 
 <style>
@@ -56,6 +59,11 @@
     border: 1.5px solid var(--color-border);
     color: var(--color-muted);
     font: var(--weight-bold) var(--text-l) / var(--leading-none) var(--font-display);
+  }
+
+  .me.live,
+  .them.live {
+    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-online);
   }
 
   .name {
