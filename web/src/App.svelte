@@ -9,6 +9,7 @@
   import ContactChat from './screens/ContactChat.svelte';
   import Contacts from './screens/Contacts.svelte';
   import Home from './screens/Home.svelte';
+  import Privacy from './screens/Privacy.svelte';
   import Replaced from './screens/Replaced.svelte';
   import Searching from './screens/Searching.svelte';
 
@@ -23,7 +24,9 @@
             ? 'contact_chat'
             : nav.page === 'contacts'
               ? 'contacts'
-              : 'home',
+              : nav.page === 'privacy'
+                ? 'privacy'
+                : 'home',
   );
 
   // One page view per screen, once the person said yes.
@@ -42,6 +45,8 @@
   {#key nav.contact}<ContactChat />{/key}
 {:else if nav.page === 'contacts'}
   <Contacts />
+{:else if nav.page === 'privacy'}
+  <Privacy />
 {:else}
   <Home />
 {/if}

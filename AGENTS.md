@@ -153,7 +153,7 @@ Indonesia's PP 17/2025 ("PP Tunas") and Permenkomdigi 9/2026 class any service w
 1. **18+ only.** That avoids building parental-consent flows.
 2. **Age gate, one tap:** before the first match, "Saya 18+ dan setuju aturan" / "I'm 18+ and agree to the rules". Asked on the first tap of "Mulai ngobrol", with four short rules, and remembered on the device (`localStorage`). If Komdigi later requires stronger checks, revisit. Built 2026-12-13.
 3. **PSE registration: not doing it for now** (owner's call). Known risk: under Permenkominfo 5/2020, Komdigi can block an unregistered service in Indonesia. Revisit if the app takes off or a notice arrives; registering then is possible.
-4. **Privacy policy** under UU PDP: anonymous device ID, no stranger chat content stored, saved contacts' chats stored readable on the server, including the stranger chat they saved each other in, what reports keep and for how long.
+4. **Privacy policy** under UU PDP: anonymous device ID, no stranger chat content stored, saved contacts' chats stored readable on the server (including the stranger chat they saved each other in), EXIF-stripped blurred photos & unrecorded calls, what reports keep and for how long, and analytics opt-in. Mockup approved and built at `/privacy` 2026-12-16 (`web/src/screens/Privacy.svelte`, `e2e/privacy.spec.ts`).
 5. **Before encryption starts** (first 6 messages, `chat.Plain`), the server holds back links, phone numbers, `@usernames` and "m or f" / ASL (`server/domain/safety/filter.go`, returns `error{reason: filtered}`). Built 2026-12-13.
 6. **Report:** from the chat's ⋯ menu, then one tap on a reason (spam, abuse, sexual, minor, other). A report also blocks. The server keeps the reporter and reported device, the reason, the chat's first 6 messages (`chat.Plain`, the ones before encryption) and the time, for 30 days. Encrypted messages can't be seen; that's the accepted trade-off. Built 2026-12-13.
 7. **Auto-ban:** 3 reports from different devices within 24 h bans the device for 30 days.
@@ -535,7 +535,7 @@ Where things stand: Lv 1–4 plus past-Lv-4 XP, symmetric Lv 1–4 photo unblur,
 1. **Domain** (owner): buy it, put it on a Cloudflare account the owner controls (§7 item 5).
 2. **First VPS deploy**: SSH access to Sumopod, Caddy as its own service, `server/.env` (APP_KEY, APP_URL, Google OAuth if wanted), firewall open for 80/443, the relay's UDP 18001–18002 and 49160–49400, `TURN_PUBLIC_IP`/`TURN_HOST` set. Then `DEPLOY_HOST=user@vps sh deploy/deploy.sh` and check a deploy keeps a chat alive.
 3. **Bot check** (decided, §2 item 9, not built): Cloudflare Turnstile, invisible, once a day for a new device, before matching. Needs the domain for its keys.
-4. **Privacy policy** (decided, §2 item 4, not built): a new page, so mockup first. Says what's kept: anonymous device ID, reports for 30 days, saved contacts' chats readable on the server, and that Google Analytics and Cloudflare count visits.
+4. **Privacy policy** (built 2026-12-16 at `/privacy`, linked from Home's fine print; `e2e/privacy.spec.ts`).
 5. **Real-phone pass**: iPhone Safari (voice note format, swipe-to-reply against the back gesture), and a video call between two mobile networks through the relay.
 6. **Analytics** (decided 2026-12-15, not built): turn on Cloudflare Web Analytics with the domain; set `GA_MEASUREMENT_ID` once the owner has a measurement ID (the banner and GA are built).
 

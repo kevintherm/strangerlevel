@@ -11,6 +11,7 @@
   import { dim, rise } from '$lib/motion';
   import ContactsButton from '$lib/contacts/ContactsButton.svelte';
   import { contacts } from '$lib/contacts/contacts.svelte';
+  import { nav } from '$lib/contacts/nav.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import Journey from '$lib/home/Journey.svelte';
@@ -81,7 +82,10 @@
   <MoodRow />
   <p class="fine">
     {i18n.t('homeFine')}
-    {#if consent.id}<button class="link" type="button" onclick={() => (consent.sheet = true)}>{i18n.t('privacy')}</button>{/if}
+    <span class="fine-links">
+      <a class="link" href="/privacy" onclick={(e) => { e.preventDefault(); nav.go('privacy'); }}>{i18n.t('privacyPolicy')}</a>
+      {#if consent.id}<button class="link" type="button" onclick={() => (consent.sheet = true)}>{i18n.t('privacy')}</button>{/if}
+    </span>
   </p>
   <Journey />
   {#if consent.asking}<div style:height="{consent.room}px" aria-hidden="true"></div>{/if}
@@ -167,6 +171,7 @@
 
   /* A 44px target that keeps the fine print's line height: the padding
      grows the target and the negative margin hands the space back. */
+  .fine-links { display: inline-flex; flex-wrap: wrap; gap: var(--spacing-m); margin-left: var(--spacing-xs); }
   .link {
     padding: var(--spacing-s) 0;
     margin: calc(var(--spacing-s) * -1) 0;

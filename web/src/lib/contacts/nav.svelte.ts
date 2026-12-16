@@ -1,10 +1,9 @@
-export type Page = 'home' | 'contacts' | 'contact';
+export type Page = 'home' | 'contacts' | 'contact' | 'privacy';
 type State = { page?: Page; contact?: number } | null;
 
 /**
- * Which page shows when no stranger chat is on: home, the contacts or one
- * contact's chat. Each is a history entry, so the phone's back button steps
- * back through them instead of leaving the app.
+ * Which page shows when no stranger chat is on: home, the contacts, one
+ * contact's chat, or /privacy. Each is a history entry so Back works cleanly.
  */
 class Nav {
   page = $state<Page>('home');
@@ -15,8 +14,11 @@ class Nav {
   constructor() {
     if (typeof window === 'undefined') return;
     addEventListener('popstate', (e) => this.#apply(e.state as State));
-    // A reload stays on the page it was on.
-    this.#apply(history.state as State);
+    if (location.pathname === '/privacy') {
+      this.page = 'privacy';
+    } else {
+      this.#apply(history.state as State);
+    }
     const back = new URLSearchParams(location.search).get('contacts');
     if (back !== null) {
       history.replaceState({ page: 'home' }, '', '/');
@@ -26,17 +28,21 @@ class Nav {
   }
 
   go(page: Page, contact = 0) {
-    history.pushState({ page, contact }, '');
+    history.pushState({ page, contact }, '', page === 'privacy' ? '/privacy' : '/');
     this.#apply({ page, contact });
   }
 
   back() {
-    if (history.state?.page && history.state.page !== 'home') history.back();
-    else this.#apply(null);
+    if (history.state?.page && history.state.page !== 'home') {
+      history.back();
+    } else {
+      if (location.pathname !== '/') history.replaceState({ page: 'home' }, '', '/');
+      this.#apply(null);
+    }
   }
 
   #apply(state: State) {
-    this.page = state?.page ?? 'home';
+    this.page = state?.page ?? (location.pathname === '/privacy' ? 'privacy' : 'home');
     this.contact = state?.contact ?? 0;
   }
 }
